@@ -22,7 +22,7 @@ class MoneyTrackerApplicationTests extends IntegrationTest {
         Integer userPerms = jdbc.queryForObject("""
                 SELECT count(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id WHERE r.name = 'USER'
                 """, Integer.class);
-        assertThat(adminPerms).isEqualTo(13);
+        assertThat(adminPerms).isEqualTo(14); // 13 from V2 plus support:manage from V7
         assertThat(userPerms).isEqualTo(9);
     }
 

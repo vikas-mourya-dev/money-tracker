@@ -78,6 +78,9 @@ public class PrivacyService {
         out.put("notifications", rows("""
                 SELECT id, type, channel, status, payload::text AS payload, created_at, sent_at, read_at
                 FROM notifications WHERE user_id = ? AND channel = 'IN_APP' ORDER BY created_at""", userId));
+        out.put("supportTickets", rows("""
+                SELECT id, kind, subject, message, app_version, device, status, created_at FROM support_tickets
+                WHERE user_id = ? ORDER BY created_at""", userId));
         out.put("activity", rows("""
                 SELECT action, entity, entity_id, created_at FROM audit_log WHERE actor_id = ?
                 ORDER BY created_at""", userId));

@@ -52,6 +52,7 @@ One package per feature under `com.moneytracker`:
 | `dashboard`, `report` | Dashboard summary, reports, CSV/PDF export, summary emails | 5 |
 | `privacy` | Download all your data, delete your account | 6 |
 | `sync` | Offline sync and guest import for the Android app | M3 |
+| `support` | Help and support tickets | M4 |
 
 ## Database
 
@@ -138,6 +139,10 @@ Emails from these features:
 ## Sync for the Android app
 
 `POST /api/v1/sync/push`, `GET /api/v1/sync/pull?cursor=` and `POST /api/v1/import/guest` keep the phone's offline copy in step with the server: versions catch conflicting edits, the cursor returns only committed changes, deletes included, and guest data moves into a new account in one call. Money is in paise and times in epoch milliseconds. Full contract: [docs/sync-contract.md](docs/sync-contract.md).
+
+## Help and support
+
+`POST /api/v1/support/tickets` with `{kind: QUESTION|BUG|FEATURE, subject (≤120), message (≤4000), appVersion, device, logs (≤20 KB, optional)}` answers 201 `{id, createdAt}` and emails every ADMIN. `GET /api/v1/support/tickets` lists your own. Admins and SUPPORT staff (`support:manage`) use `GET /api/v1/admin/support/tickets?status=OPEN`, `GET /api/v1/admin/support/tickets/{id}` (with logs) and `PATCH` with `{status: OPEN|CLOSED}`. Ten tickets an hour per user.
 
 ## Your data
 

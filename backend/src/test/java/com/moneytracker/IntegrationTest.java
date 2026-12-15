@@ -78,7 +78,7 @@ public abstract class IntegrationTest {
     }
 
     /** A signed-up user with a bearer token, for the money tests. */
-    protected record UserSession(String token, java.util.UUID userId) {
+    public record UserSession(String token, java.util.UUID userId) {
     }
 
     protected UserSession newUser() throws Exception {
