@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_home_greeting_morning">Good morning</string>
+    <string name="feature_home_greeting_afternoon">Good afternoon</string>
+    <string name="feature_home_greeting_evening">Good evening</string>
+    <string name="feature_home_total_balance">Total balance</string>
+    <string name="feature_home_income">Income this month</string>
+    <string name="feature_home_spent">Spent this month</string>
+    <string name="feature_home_quick_food">Food</string>
+    <string name="feature_home_quick_groceries">Groceries</string>
+    <string name="feature_home_quick_transport">Transport</string>
+    <string name="feature_home_quick_shopping">Shopping</string>
+    <string name="feature_home_quick_bills">Bills</string>
+    <string name="feature_home_empty_title">No transactions yet</string>
+    <string name="feature_home_empty_message">Tap + to log your first expense. It takes three taps.</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_more_manage">Manage</string>
+    <string name="feature_more_sources">Sources</string>
+    <string name="feature_more_sources_sub">Cash, bank, cards, wallets and default source</string>
+    <string name="feature_more_categories">Categories</string>
+    <string name="feature_more_categories_sub">Create your own expense and income categories</string>
+    <string name="feature_more_budgets">Budgets and goals</string>
+    <string name="feature_more_budgets_sub">Monthly limits and savings goals</string>
+    <string name="feature_more_recurring">Recurring</string>
+    <string name="feature_more_recurring_sub">Rent, salary, subscriptions</string>
+    <string name="feature_more_support">Help and support</string>
+    <string name="feature_more_support_sub">FAQ, contact us, report a bug</string>
+    <string name="feature_more_soon">Soon</string>
+    <string name="feature_more_appearance">Appearance</string>
+    <string name="feature_more_mode_system">System</string>
+    <string name="feature_more_mode_light">Light</string>
+    <string name="feature_more_mode_dark">Dark</string>
+    <string name="feature_more_color_theme">Colour theme</string>
+    <string name="feature_more_theme_mint">Mint</string>
+    <string name="feature_more_theme_ocean">Ocean</string>
+    <string name="feature_more_theme_sunset">Sunset</string>
+    <string name="feature_more_theme_grape">Grape</string>
+    <string name="feature_more_theme_graphite">Graphite</string>
+    <string name="feature_more_theme_rose">Rose</string>
+    <string name="feature_more_dynamic_color">Wallpaper colours</string>
+    <string name="feature_more_dynamic_color_sub">Use Material You colours from your wallpaper</string>
+    <string name="feature_more_amoled">Pure black</string>
+    <string name="feature_more_amoled_sub">True black backgrounds in dark mode</string>
+</resources>
