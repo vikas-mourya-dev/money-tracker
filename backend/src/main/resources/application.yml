@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: money-tracker
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/moneytracker}
+    username: ${DB_USERNAME:moneytracker}
+    password: ${DB_PASSWORD:moneytracker}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  docker:
+    compose:
+      # Starts compose.yaml automatically when you run the app locally; turn off with DOCKER_COMPOSE_ENABLED=false.
+      enabled: ${DOCKER_COMPOSE_ENABLED:true}
+      lifecycle-management: start-only
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  base-currency-default: INR
