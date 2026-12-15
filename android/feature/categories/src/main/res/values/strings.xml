@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_categories_title">Categories</string>
+    <string name="feature_categories_back">Back</string>
+    <string name="feature_categories_expense">Expense</string>
+    <string name="feature_categories_income">Income</string>
+    <string name="feature_categories_add">New category</string>
+    <string name="feature_categories_edit">Edit category</string>
+    <string name="feature_categories_mine">Your categories</string>
+    <string name="feature_categories_built_in">Built in</string>
+    <string name="feature_categories_archived">Archived</string>
+    <string name="feature_categories_archive">Archive</string>
+    <string name="feature_categories_restore">Restore</string>
+    <string name="feature_categories_name">Name</string>
+    <string name="feature_categories_icon">Icon</string>
+    <string name="feature_categories_color">Colour</string>
+    <string name="feature_categories_save">Save</string>
+    <string name="feature_categories_error_blank">Give this category a name.</string>
+    <string name="feature_categories_error_taken">A category with this name already exists.</string>
+    <string name="feature_categories_limit_title">Guest limit reached</string>
+    <string name="feature_categories_limit_message">Guests can create up to %1$d categories of their own. Signing in (coming soon) removes the limit.</string>
+    <string name="feature_categories_ok">OK</string>
+</resources>

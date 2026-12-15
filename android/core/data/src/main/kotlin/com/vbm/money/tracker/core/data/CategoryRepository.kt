@@ -1,0 +1,95 @@
+package com.vbm.money.tracker.core.data
+
+import androidx.room.withTransaction
+import com.vbm.money.tracker.core.database.MoneyDatabase
+import com.vbm.money.tracker.core.database.entity.CategoryEntity
+import com.vbm.money.tracker.core.database.entity.OutboxEntity
+import com.vbm.money.tracker.core.database.entity.SyncStatus
+import com.vbm.money.tracker.core.model.Category
+import com.vbm.money.tracker.core.model.CategoryType
+import com.vbm.money.tracker.core.model.GuestLimitReachedException
+import com.vbm.money.tracker.core.model.GuestLimits
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** System categories plus the user's own. Only the user's own can be changed. */
+@Singleton
+class CategoryRepository @Inject constructor(
+    private val db: MoneyDatabase,
+    private val env: Environment,
+    private val accountMode: AccountMode,
+) {
+    private val dao = db.categoryDao()
+
+    fun observe(type: CategoryType, includeArchived: Boolean = false): Flow<List<Category>> =
+        dao.observe(type.name, includeArchived).map { rows -> rows.map { it.toModel() } }
+
+    suspend fun get(id: UUID): Category? = dao.getById(id.toString())?.toModel()
+
+    suspend fun create(name: String, type: CategoryType, icon: String?, color: String?, parentId: UUID? = null): UUID {
+        val id = env.newId()
+        db.withTransaction {
+            if (accountMode.isGuest() && dao.countCustom() >= GuestLimits.MAX_CUSTOM_CATEGORIES) {
+                throw GuestLimitReachedException(GuestLimitReachedException.Limit.CUSTOM_CATEGORIES)
+            }
+            val cleanName = name.trim()
+            checkName(type, cleanName, id.toString())
+            val now = env.now()
+            dao.upsert(
+                CategoryEntity(
+                    id = id.toString(),
+                    isSystem = false,
+                    parentId = parentId?.toString(),
+                    name = cleanName,
+                    type = type.name,
+                    icon = icon,
+                    color = color,
+                    archived = false,
+                    sortOrder = dao.maxSortOrder(type.name) + 1,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+            queue(id.toString())
+        }
+        return id
+    }
+
+    suspend fun update(id: UUID, name: String, icon: String?, color: String?) {
+        db.withTransaction {
+            val current = editable(id) ?: return@withTransaction
+            val cleanName = name.trim()
+            checkName(enumValueOf<CategoryType>(current.type), cleanName, current.id)
+            dao.upsert(
+                current.copy(name = cleanName, icon = icon, color = color, updatedAt = env.now(), syncStatus = SyncStatus.PENDING),
+            )
+            queue(current.id)
+        }
+    }
+
+    suspend fun setArchived(id: UUID, archived: Boolean) {
+        db.withTransaction {
+            val current = editable(id) ?: return@withTransaction
+            dao.upsert(current.copy(archived = archived, updatedAt = env.now(), syncStatus = SyncStatus.PENDING))
+            queue(current.id)
+        }
+    }
+
+    private suspend fun editable(id: UUID): CategoryEntity? {
+        val current = dao.getById(id.toString()) ?: return null
+        if (current.isSystem) throw ValidationException(ValidationException.Reason.SYSTEM_CATEGORY_READ_ONLY)
+        return current
+    }
+
+    private suspend fun checkName(type: CategoryType, name: String, exceptId: String) {
+        if (name.isBlank()) throw ValidationException(ValidationException.Reason.NAME_BLANK)
+        if (dao.countWithName(type.name, name, exceptId) > 0) throw ValidationException(ValidationException.Reason.NAME_TAKEN)
+    }
+
+    private suspend fun queue(id: String) = db.outboxDao().enqueue(
+        OutboxEntity(entity = OutboxEntity.CATEGORY, entityId = id, createdAt = env.now()),
+    )
+}

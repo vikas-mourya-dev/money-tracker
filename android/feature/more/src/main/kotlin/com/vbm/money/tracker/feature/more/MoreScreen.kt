@@ -45,10 +45,16 @@ import com.vbm.money.tracker.core.model.ColorTheme
 import com.vbm.money.tracker.core.model.ThemeMode
 
 @Composable
-fun MoreScreen(viewModel: MoreViewModel = hiltViewModel()) {
+fun MoreScreen(
+    onOpenSources: () -> Unit,
+    onOpenCategories: () -> Unit,
+    viewModel: MoreViewModel = hiltViewModel(),
+) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     MoreContent(
         appearance = appearance,
+        onOpenSources = onOpenSources,
+        onOpenCategories = onOpenCategories,
         onThemeMode = viewModel::setThemeMode,
         onColorTheme = viewModel::setColorTheme,
         onDynamicColor = viewModel::setDynamicColor,
@@ -58,8 +64,6 @@ fun MoreScreen(viewModel: MoreViewModel = hiltViewModel()) {
 
 /** Sections that arrive in later milestones; shown so the layout is real, but not tappable yet. */
 private val comingSoon = listOf(
-    Triple(ScribbleIcons.Wallet, R.string.feature_more_sources, R.string.feature_more_sources_sub),
-    Triple(ScribbleIcons.Shopping, R.string.feature_more_categories, R.string.feature_more_categories_sub),
     Triple(ScribbleIcons.Investment, R.string.feature_more_budgets, R.string.feature_more_budgets_sub),
     Triple(ScribbleIcons.Bills, R.string.feature_more_recurring, R.string.feature_more_recurring_sub),
     Triple(ScribbleIcons.Support, R.string.feature_more_support, R.string.feature_more_support_sub),
@@ -68,6 +72,8 @@ private val comingSoon = listOf(
 @Composable
 internal fun MoreContent(
     appearance: Appearance,
+    onOpenSources: () -> Unit,
+    onOpenCategories: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
     onColorTheme: (ColorTheme) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
@@ -76,6 +82,12 @@ internal fun MoreContent(
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.md)) {
         item { SectionTitle(stringResource(R.string.feature_more_manage)) }
+        item(key = "sources") {
+            NavRow(ScribbleIcons.Wallet, stringResource(R.string.feature_more_sources), stringResource(R.string.feature_more_sources_sub), onOpenSources)
+        }
+        item(key = "categories") {
+            NavRow(ScribbleIcons.Shopping, stringResource(R.string.feature_more_categories), stringResource(R.string.feature_more_categories_sub), onOpenCategories)
+        }
         comingSoon.forEach { (glyph, title, sub) ->
             item(key = title) { ComingSoonRow(glyph, stringResource(title), stringResource(sub)) }
         }
@@ -149,6 +161,15 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
+private fun NavRow(glyph: ScribbleGlyph, title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        onClick = onClick,
+        supportingContent = { Text(subtitle) },
+        leadingContent = { ScribbleIcon(glyph, contentDescription = null) },
+    ) { Text(title) }
+}
+
+@Composable
 private fun ComingSoonRow(glyph: ScribbleGlyph, title: String, subtitle: String) {
     ListItem(
         supportingContent = { Text(subtitle) },
@@ -210,6 +231,6 @@ private val ColorTheme.label: Int
 @Composable
 private fun MorePreview() {
     MoneyTrackerTheme {
-        MoreContent(Appearance(), {}, {}, {}, {})
+        MoreContent(Appearance(), {}, {}, {}, {}, {}, {})
     }
 }
