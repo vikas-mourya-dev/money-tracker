@@ -14,6 +14,8 @@
     <groupId>com.moneytracker</groupId>
     <artifactId>money-tracker-backend</artifactId>
     <version>0.1.0-SNAPSHOT</version>
+    <!-- war: deploys to an external Tomcat 11 (webapps/money-tracker.war); still runs alone with java -jar. -->
+    <packaging>war</packaging>
     <name>money-tracker-backend</name>
     <description>Money Tracker REST API</description>
 
@@ -26,6 +28,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Tomcat provides the server when the war is deployed; Spring Boot still embeds it for java -jar. -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -123,6 +131,7 @@
     </dependencies>
 
     <build>
+        <finalName>money-tracker</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

@@ -11,8 +11,8 @@ RUN ./mvnw -B -q package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN useradd --system --uid 1001 app
-COPY --from=build /app/target/money-tracker-backend-*.jar app.jar
+COPY --from=build /app/target/money-tracker.war app.war
 USER app
 EXPOSE 8080
 ENV DOCKER_COMPOSE_ENABLED=false
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-jar", "/app/app.war"]
