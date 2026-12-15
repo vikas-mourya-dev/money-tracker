@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_reports_title">Reports</string>
+    <string name="feature_reports_coming_soon">Income vs expense, category and source breakdowns and CSV or PDF export arrive in milestone M2.</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_dashboard_title">Dashboard</string>
+    <string name="feature_dashboard_coming_soon">Net worth, balances per source, spend by category and budget progress arrive in milestone M2.</string>
+</resources>
