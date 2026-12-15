@@ -7,6 +7,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object DashboardRoute
 
-fun NavGraphBuilder.dashboardScreen() {
-    composable<DashboardRoute> { DashboardScreen() }
+fun NavGraphBuilder.dashboardScreen(onAdd: () -> Unit, onOpenReports: () -> Unit) {
+    composable<DashboardRoute> { DashboardScreen(onAdd = onAdd, onOpenReports = onOpenReports) }
 }

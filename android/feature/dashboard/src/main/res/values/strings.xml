@@ -1,5 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_dashboard_title">Dashboard</string>
-    <string name="feature_dashboard_coming_soon">Net worth, balances per source, spend by category and budget progress arrive in milestone M2.</string>
+    <string name="feature_dashboard_previous_month">Previous month</string>
+    <string name="feature_dashboard_next_month">Next month</string>
+    <string name="feature_dashboard_net_worth">Net worth</string>
+    <string name="feature_dashboard_income">Income</string>
+    <string name="feature_dashboard_spent">Spent</string>
+    <string name="feature_dashboard_net">Left over</string>
+    <string name="feature_dashboard_saved">You kept %1$d%% of your income</string>
+    <string name="feature_dashboard_overspent">You spent more than you earned</string>
+    <string name="feature_dashboard_vs_last_month_up">%1$d%% more than last month</string>
+    <string name="feature_dashboard_vs_last_month_down">%1$d%% less than last month</string>
+    <string name="feature_dashboard_where_it_went">Where it went</string>
+    <string name="feature_dashboard_spent_total">spent</string>
+    <string name="feature_dashboard_other">Other</string>
+    <string name="feature_dashboard_spend_chart">Spending by category: %1$s</string>
+    <string name="feature_dashboard_daily">Daily spending</string>
+    <string name="feature_dashboard_daily_chart">Daily spending for %1$s. Highest %2$s on %3$s. Average %4$s a day.</string>
+    <string name="feature_dashboard_average">Average %1$s a day</string>
+    <string name="feature_dashboard_insights">Insights</string>
+    <string name="feature_dashboard_see_reports">See full reports</string>
+    <string name="feature_dashboard_empty_title">Nothing this month yet</string>
+    <string name="feature_dashboard_empty_message">Add an expense or income and your month comes to life here.</string>
+    <string name="feature_dashboard_add_first">Add a transaction</string>
+    <string name="feature_dashboard_insight_category_up">%1$s is %2$d%% above last month</string>
+    <string name="feature_dashboard_insight_category_down">%1$s is %2$d%% below last month</string>
+    <string name="feature_dashboard_insight_spending_up">Spending is up %1$d%% on last month</string>
+    <string name="feature_dashboard_insight_spending_down">Spending is down %1$d%% on last month</string>
+    <string name="feature_dashboard_insight_top">%1$s takes %2$d%% of your spending</string>
+    <string name="feature_dashboard_insight_no_spend">%1$d no-spend days so far</string>
+    <string name="feature_dashboard_insight_pace">About %1$s a day</string>
+    <string name="feature_dashboard_insight_pace_projected">About %1$s a day, on track for %2$s this month</string>
+    <plurals name="feature_dashboard_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="feature_dashboard_across_sources">
+        <item quantity="one">Across %1$d source</item>
+        <item quantity="other">Across %1$d sources</item>
+    </plurals>
 </resources>

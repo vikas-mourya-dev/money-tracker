@@ -4,9 +4,9 @@ Native Kotlin + Jetpack Compose app. Package name and application id: `com.vbm.m
 (debug builds add `.debug`). The full plan lives in the
 [Android app plan](https://claude.ai/artifact/4WAUhkGnDL9T7NYp8oiKi9).
 
-Done so far: **M0, foundations** (project setup, design system, app shell) and **M1, offline
+Done so far: **M0, foundations** (project setup, design system, app shell), **M1, offline
 core and guest mode** (local database, sources, custom categories, the add sheet and the Home
-list). Everything works offline; sign-in and sync with the backend come in M3.
+list) and **M2, dashboard and reports** (charts, breakdowns, insights and CSV export). Everything works offline; sign-in and sync with the backend come in M3.
 
 ## Guest mode
 
@@ -50,8 +50,8 @@ recorded images live in each module's `screenshots/` folder.
 | `feature:sources` | Sources (cash, bank, card, wallet): balances, default pay-from and receive-into |
 | `feature:categories` | Built-in and custom categories with icon and colour picker |
 | `feature:onboarding` | First-run intro and "start as guest" |
-| `feature:dashboard` | Dashboard |
-| `feature:reports` | Reports |
+| `feature:dashboard` | Net worth, month summary, spending donut, daily bars, insights |
+| `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV export |
 | `feature:more` | Links to sources and categories, appearance settings, budgets and support (coming) |
 | `build-logic` | Gradle convention plugins shared by the modules |
 
@@ -65,4 +65,7 @@ recorded images live in each module's `screenshots/` folder.
   they look hand-drawn but identical on every launch. `ScribbleIcons.forKey()` maps the icon
   keys the backend stores on categories to drawings. `DrawInScribbleIcon` animates the pen
   stroke, for example when a tab is selected.
+- **Charts** (`core:designsystem/chart`) are drawn on a Compose Canvas with no chart library:
+  a donut, grouped bars and share bars. They draw in once, and every chart has a TalkBack
+  description plus a list of the same numbers beside it.
 - **Motion** respects the system "remove animations" setting.
