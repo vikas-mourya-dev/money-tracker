@@ -1,12 +1,14 @@
 package com.vbm.money.tracker.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,14 +19,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,6 +33,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -42,66 +42,103 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vbm.money.tracker.R
-import com.vbm.money.tracker.core.designsystem.component.EmptyState
 import com.vbm.money.tracker.core.designsystem.icon.DrawInScribbleIcon
 import com.vbm.money.tracker.core.designsystem.icon.ScribbleIcon
 import com.vbm.money.tracker.core.designsystem.icon.ScribbleIcons
 import com.vbm.money.tracker.core.designsystem.theme.Motion
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTheme
 import com.vbm.money.tracker.core.designsystem.theme.Spacing
+import com.vbm.money.tracker.feature.categories.CategoriesRoute
+import com.vbm.money.tracker.feature.categories.categoriesScreen
 import com.vbm.money.tracker.feature.dashboard.dashboardScreen
 import com.vbm.money.tracker.feature.home.HomeRoute
 import com.vbm.money.tracker.feature.home.homeScreen
 import com.vbm.money.tracker.feature.more.moreScreen
+import com.vbm.money.tracker.feature.onboarding.OnboardingRoute
+import com.vbm.money.tracker.feature.onboarding.onboardingScreen
 import com.vbm.money.tracker.feature.reports.reportsScreen
+import com.vbm.money.tracker.feature.sources.SourcesRoute
+import com.vbm.money.tracker.feature.sources.sourcesScreen
+import com.vbm.money.tracker.feature.transactions.AddTransactionContent
+import java.util.UUID
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoneyTrackerApp(navController: NavHostController = rememberNavController()) {
-    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+fun MoneyTrackerApp(
+    startWithOnboarding: Boolean,
+    navController: NavHostController = rememberNavController(),
+) {
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    var sheetTransaction by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheetCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val haptics = LocalHapticFeedback.current
-    val openAdd = {
+    fun openSheet(transactionId: UUID? = null, categoryId: UUID? = null) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        showAddSheet = true
+        sheetTransaction = transactionId?.toString()
+        sheetCategory = categoryId?.toString()
+        sheetOpen = true
     }
+
     val reduced = MoneyTheme.reducedMotion
     val fade = if (reduced) 0 else Motion.SHORT_MS
+    val backStack by navController.currentBackStackEntryAsState()
+    val showBar = backStack?.destination.isTopLevel()
 
     Scaffold(
-        bottomBar = { BottomBar(navController, onAddClick = openAdd) },
+        bottomBar = {
+            AnimatedVisibility(showBar, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+                BottomBar(navController, backStack?.destination, onAddClick = { openSheet() })
+            }
+        },
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = HomeRoute,
+            startDestination = if (startWithOnboarding) OnboardingRoute else HomeRoute,
             modifier = Modifier.padding(padding),
             enterTransition = { fadeIn(tween(fade)) + scaleIn(tween(fade), initialScale = 0.98f) },
             exitTransition = { fadeOut(tween(fade)) },
         ) {
-            homeScreen(onAddClick = { openAdd() })
+            onboardingScreen(onFinished = {
+                navController.navigate(HomeRoute) { popUpTo(OnboardingRoute) { inclusive = true } }
+            })
+            homeScreen(onAdd = { openSheet(categoryId = it) }, onEdit = { openSheet(transactionId = it) })
             dashboardScreen()
             reportsScreen()
-            moreScreen()
+            moreScreen(
+                onOpenSources = { navController.navigate(SourcesRoute) },
+                onOpenCategories = { navController.navigate(CategoriesRoute) },
+            )
+            sourcesScreen(onBack = navController::popBackStack)
+            categoriesScreen(onBack = navController::popBackStack)
         }
     }
 
-    if (showAddSheet) {
+    if (sheetOpen) {
         ModalBottomSheet(
-            onDismissRequest = { showAddSheet = false },
+            onDismissRequest = { sheetOpen = false },
             sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
         ) {
-            AddTransactionPlaceholder()
+            AddTransactionContent(
+                transactionId = sheetTransaction?.let(UUID::fromString),
+                presetCategoryId = sheetCategory?.let(UUID::fromString),
+                onDone = { sheetOpen = false },
+                onAddSource = {
+                    sheetOpen = false
+                    navController.navigate(SourcesRoute)
+                },
+            )
         }
     }
 }
 
-@Composable
-private fun BottomBar(navController: NavHostController, onAddClick: () -> Unit) {
-    val backStack by navController.currentBackStackEntryAsState()
-    val current = backStack?.destination
-    val tabs = TopLevelDestination.entries
+private fun NavDestination?.isTopLevel(): Boolean =
+    this != null && TopLevelDestination.entries.any { tab -> hierarchy.any { it.hasRoute(tab.route::class) } }
 
+@Composable
+private fun BottomBar(navController: NavHostController, current: NavDestination?, onAddClick: () -> Unit) {
     NavigationBar {
-        tabs.forEachIndexed { index, tab ->
+        TopLevelDestination.entries.forEachIndexed { index, tab ->
             if (index == 2) AddButton(onAddClick)
             val selected = current?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
             NavigationBarItem(
@@ -121,7 +158,7 @@ private fun BottomBar(navController: NavHostController, onAddClick: () -> Unit) 
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.AddButton(onClick: () -> Unit) {
+private fun RowScope.AddButton(onClick: () -> Unit) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         FloatingActionButton(
             onClick = onClick,
@@ -132,32 +169,5 @@ private fun androidx.compose.foundation.layout.RowScope.AddButton(onClick: () ->
         ) {
             ScribbleIcon(ScribbleIcons.Add, contentDescription = stringResource(R.string.nav_add), size = 28.dp, strokeWidth = 2.4.dp)
         }
-    }
-}
-
-/** M0 stand-in for the add sheet: the type tabs are real, the form arrives in M1. */
-@Composable
-private fun AddTransactionPlaceholder() {
-    var type by rememberSaveable { mutableIntStateOf(0) }
-    val types = listOf(R.string.add_expense, R.string.add_income, R.string.add_transfer)
-    Column(
-        Modifier.fillMaxWidth().padding(bottom = Spacing.xl),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Text(
-            stringResource(R.string.add_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
-        SecondaryTabRow(selectedTabIndex = type) {
-            types.forEachIndexed { i, label ->
-                Tab(selected = type == i, onClick = { type = i }, text = { Text(stringResource(label)) })
-            }
-        }
-        EmptyState(
-            glyph = listOf(ScribbleIcons.Shopping, ScribbleIcons.Cash, ScribbleIcons.Bank)[type],
-            title = stringResource(types[type]),
-            message = stringResource(R.string.add_coming_soon),
-        )
     }
 }

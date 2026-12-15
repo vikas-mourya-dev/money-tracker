@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_sources_title">Sources</string>
+    <string name="feature_sources_back">Back</string>
+    <string name="feature_sources_add">Add source</string>
+    <string name="feature_sources_edit">Edit source</string>
+    <string name="feature_sources_save">Save</string>
+    <string name="feature_sources_name">Name, for example HDFC savings</string>
+    <string name="feature_sources_opening_balance">Balance today</string>
+    <string name="feature_sources_archived">Archived</string>
+    <string name="feature_sources_archive">Archive</string>
+    <string name="feature_sources_unarchive">Restore</string>
+    <string name="feature_sources_make_default_source">Use for paying by default</string>
+    <string name="feature_sources_make_default_destination">Use for receiving by default</string>
+    <string name="feature_sources_badge_pays">Pays</string>
+    <string name="feature_sources_badge_receives">Receives</string>
+    <string name="feature_sources_type_cash">Cash</string>
+    <string name="feature_sources_type_bank">Bank</string>
+    <string name="feature_sources_type_card">Card</string>
+    <string name="feature_sources_type_wallet">Wallet</string>
+    <string name="feature_sources_type_loan">Loan</string>
+    <string name="feature_sources_type_investment">Investment</string>
+    <string name="feature_sources_error_blank">Give this source a name.</string>
+    <string name="feature_sources_error_taken">You already have a source with this name.</string>
+    <string name="feature_sources_limit_title">Guest limit reached</string>
+    <string name="feature_sources_limit_message">Guests can keep up to %1$d sources. Signing in (coming soon) removes the limit and backs up your data.</string>
+    <string name="feature_sources_ok">OK</string>
+</resources>

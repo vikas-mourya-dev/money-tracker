@@ -25,7 +25,7 @@ class MoreScreenshotTest {
     private fun shot(name: String, appearance: Appearance, dark: Boolean) {
         compose.setContent {
             MoneyTrackerTheme(appearance, darkTheme = dark) {
-                Surface { MoreContent(appearance, {}, {}, {}, {}) }
+                Surface { MoreContent(appearance, {}, {}, {}, {}, {}, {}) }
             }
         }
         compose.onRoot().captureRoboImage("screenshots/more/more_$name.png")

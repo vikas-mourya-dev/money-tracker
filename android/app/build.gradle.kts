@@ -36,6 +36,11 @@ dependencies {
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:reports"))
     implementation(project(":feature:more"))
+    implementation(project(":feature:transactions"))
+    implementation(project(":feature:sources"))
+    implementation(project(":feature:categories"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":core:data"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

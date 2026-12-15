@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_transactions_new">New transaction</string>
+    <string name="feature_transactions_edit">Edit transaction</string>
+    <string name="feature_transactions_expense">Expense</string>
+    <string name="feature_transactions_income">Income</string>
+    <string name="feature_transactions_transfer">Transfer</string>
+    <string name="feature_transactions_paid_from">Paid from</string>
+    <string name="feature_transactions_received_in">Received in</string>
+    <string name="feature_transactions_from">From</string>
+    <string name="feature_transactions_to">To</string>
+    <string name="feature_transactions_note">Note</string>
+    <string name="feature_transactions_save">Save</string>
+    <string name="feature_transactions_today">Today</string>
+    <string name="feature_transactions_yesterday">Yesterday</string>
+    <string name="feature_transactions_backspace">Delete digit. Hold to clear.</string>
+    <string name="feature_transactions_no_sources">Add a money source first, like cash or a bank account.</string>
+    <string name="feature_transactions_add_source">Add a source</string>
+    <string name="feature_transactions_error_amount">Enter an amount above zero.</string>
+    <string name="feature_transactions_error_source">Pick where the money comes from.</string>
+    <string name="feature_transactions_error_destination">Pick where the money goes.</string>
+    <string name="feature_transactions_error_same">From and To must be different sources.</string>
+    <string name="feature_transactions_error_category">That category doesn\'t fit this type.</string>
+    <string name="feature_transactions_error_generic">This can\'t be saved. Check the details.</string>
+</resources>
