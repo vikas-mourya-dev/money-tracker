@@ -126,6 +126,18 @@ class SessionRepository @Inject constructor(
      */
     suspend fun signOut() {
         store.current()?.let { s -> runCatching { apiCall { api.logout(RefreshRequest(s.refreshToken)) } } }
+        endLocally()
+    }
+
+    /** Keeps the new tokens the server sent, for example after a password change. */
+    internal suspend fun adopt(response: AuthResponseDto) {
+        val session = response.toSession()
+        store.save(session)
+        cached = session
+    }
+
+    /** Forgets the session and the phone's copy of the data, without asking the server. */
+    internal suspend fun endLocally() {
         store.clear()
         cached = null
         local.wipe()

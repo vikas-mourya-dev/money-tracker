@@ -6,4 +6,24 @@
     <string name="nav_add">Add transaction</string>
     <string name="nav_reports">Reports</string>
     <string name="nav_more">More</string>
+
+    <string name="channel_budgets">Budget alerts</string>
+    <string name="channel_bills">Bills and recurring payments</string>
+    <string name="channel_security">Account security</string>
+    <string name="alert_budget_overall">Overall budget</string>
+    <string name="alert_budget_title">%1$s budget is at %2$d%%</string>
+    <string name="alert_budget_text">%1$s spent of %2$s, %3$s</string>
+    <string name="alert_recurring_title">Coming up: %1$s</string>
+    <string name="alert_recurring_text">%1$s due on %2$s</string>
+    <string name="alert_paused_title">%1$s was paused</string>
+    <string name="alert_paused_rule">A recurring payment</string>
+    <string name="alert_paused_text">It couldn\'t be added. Open the app to check it.</string>
+    <string name="alert_device_title">New sign-in to your account</string>
+    <string name="alert_device_text">Signed in on %1$s. If this wasn\'t you, change your password.</string>
+    <string name="alert_device_unknown">a new device</string>
+
+    <string name="lock_title">Money Tracker is locked</string>
+    <string name="lock_body">Unlock with your fingerprint, face or screen lock.</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock Money Tracker</string>
 </resources>

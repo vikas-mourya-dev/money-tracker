@@ -1,4 +1,6 @@
 [versions]
+androidxBiometric = "1.4.0"
+androidxAppcompat = "1.8.0"
 agp = "9.5.3"
 # Kotlin 2.5 waits until Hilt can read its metadata (Hilt 2.61 supports up to 2.4).
 kotlin = "2.4.21"
@@ -29,6 +31,10 @@ androidxCredentials = "1.6.0"
 googleId = "1.2.1"
 
 [libraries]
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "androidxAppcompat" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "androidxBiometric" }
+androidx-lifecycle-process = { group = "androidx.lifecycle", name = "lifecycle-process", version.ref = "androidxLifecycle" }
+androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "androidxActivity" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "converter-kotlinx-serialization", version.ref = "retrofit" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }

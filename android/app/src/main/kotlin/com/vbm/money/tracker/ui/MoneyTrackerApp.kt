@@ -57,6 +57,11 @@ import com.vbm.money.tracker.feature.dashboard.dashboardScreen
 import com.vbm.money.tracker.feature.home.HomeRoute
 import com.vbm.money.tracker.feature.home.homeScreen
 import com.vbm.money.tracker.feature.more.moreScreen
+import com.vbm.money.tracker.feature.settings.SettingsRoute
+import com.vbm.money.tracker.feature.settings.settingsScreen
+import com.vbm.money.tracker.feature.support.ContactRoute
+import com.vbm.money.tracker.feature.support.SupportRoute
+import com.vbm.money.tracker.feature.support.supportScreens
 import com.vbm.money.tracker.feature.onboarding.OnboardingRoute
 import com.vbm.money.tracker.feature.onboarding.onboardingScreen
 import com.vbm.money.tracker.feature.reports.ReportsRoute
@@ -136,6 +141,17 @@ fun MoneyTrackerApp(
                 onOpenCategories = { navController.navigate(CategoriesRoute) },
                 onSignIn = { signUp -> navController.navigate(AuthRoute(signUp)) },
                 onSignedOut = { navController.startOver(OnboardingRoute) },
+                onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenSupport = { navController.navigate(SupportRoute) },
+            )
+            settingsScreen(
+                onBack = navController::popBackStack,
+                onStartOver = { navController.startOver(OnboardingRoute) },
+            )
+            supportScreens(
+                onBack = navController::popBackStack,
+                onContact = { kind -> navController.navigate(ContactRoute(kind)) },
+                onSignIn = { navController.navigate(AuthRoute()) },
             )
             sourcesScreen(onBack = navController::popBackStack)
             categoriesScreen(onBack = navController::popBackStack)

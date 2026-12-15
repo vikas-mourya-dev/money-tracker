@@ -101,8 +101,17 @@ class ReportRepository @Inject constructor(
     suspend fun exportCsv(requested: DateSpan): String {
         val earliest = if (accountMode.isGuest()) today().minusDays(GuestLimits.REPORT_HISTORY_DAYS - 1L) else null
         val (from, to) = clip(requested, earliest).millis()
-        val rows = dao.rowsBetween(from, to)
-        return buildString {
+        return toCsv(dao.rowsBetween(from, to))
+    }
+
+    /**
+     * Every transaction on the phone as CSV. Unlike reports this isn't limited for guests: it is
+     * their backup, and the data is theirs.
+     */
+    suspend fun exportAllCsv(): String = toCsv(dao.rowsBetween(Long.MIN_VALUE, Long.MAX_VALUE))
+
+    private fun toCsv(rows: List<com.vbm.money.tracker.core.database.dao.TransactionRow>): String =
+        buildString {
             appendLine("date,type,amount,currency,category,from,to,payee,note")
             rows.forEach { r ->
                 val t = r.transaction
@@ -115,7 +124,6 @@ class ReportRepository @Inject constructor(
                 )
             }
         }
-    }
 
     private fun clip(span: DateSpan, earliest: LocalDate?): ClippedSpan = when {
         earliest == null || !span.start.isBefore(earliest) -> ClippedSpan(span)

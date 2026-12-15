@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import com.vbm.money.tracker.core.datastore.UserPreferencesRepository
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import com.vbm.money.tracker.core.data.ServerAlerts
 import javax.inject.Inject
 
 sealed interface MainUiState {
@@ -20,6 +22,7 @@ sealed interface MainUiState {
         val showOnboarding: Boolean,
         /** Signed in with guest data whose fate the person hasn't chosen yet. */
         val showGuestDataChoice: Boolean,
+        val appLockOn: Boolean = false,
     ) : MainUiState
 }
 
@@ -28,14 +31,21 @@ class MainActivityViewModel @Inject constructor(
     appearanceRepository: AppearanceRepository,
     preferences: UserPreferencesRepository,
     sessions: SessionRepository,
+    private val alerts: ServerAlerts,
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> = combine(
         appearanceRepository.appearance,
         preferences.onboardingDone,
         preferences.guestDataChoicePending,
         sessions.user,
-    ) { a, done, choosing, user ->
-        MainUiState.Ready(a, showOnboarding = !done, showGuestDataChoice = choosing && user != null) as MainUiState
+        preferences.appLock,
+    ) { a, done, choosing, user, lock ->
+        MainUiState.Ready(a, showOnboarding = !done, showGuestDataChoice = choosing && user != null, appLockOn = lock.enabled) as MainUiState
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+
+    /** The person opened a phone notification: mark it read on the server too. */
+    fun alertOpened(id: String) {
+        viewModelScope.launch { alerts.markRead(id) }
+    }
 }

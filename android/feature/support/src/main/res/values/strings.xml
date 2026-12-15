@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_support_title">Help and support</string>
+    <string name="feature_support_back">Back</string>
+    <string name="feature_support_faq">Common questions</string>
+    <string name="feature_support_contact">Contact us</string>
+    <string name="feature_support_ask">Ask a question</string>
+    <string name="feature_support_ask_sub">We reply by email</string>
+    <string name="feature_support_bug">Report a bug</string>
+    <string name="feature_support_bug_sub">Tell us what went wrong</string>
+    <string name="feature_support_feature">Suggest a feature</string>
+    <string name="feature_support_feature_sub">What would make the app better for you?</string>
+    <string name="feature_support_guest_note">Sign in to send a message, so we know where to reply.</string>
+    <string name="feature_support_about">About</string>
+    <string name="feature_support_version">Version</string>
+    <string name="feature_support_whats_new">What\'s new</string>
+    <string name="feature_support_privacy">Privacy</string>
+    <string name="feature_support_privacy_sub">What the app keeps and where</string>
+    <string name="feature_support_close">Close</string>
+    <string name="feature_support_expand">Show answer</string>
+    <string name="feature_support_collapse">Hide answer</string>
+
+    <string name="feature_support_q1">What can I do without an account?</string>
+    <string name="feature_support_a1">Everything basic: add income, spending and transfers, use up to 3 sources and 5 custom categories, and see reports for the last 90 days. Your data stays on this phone only. Export it from Settings as a backup.</string>
+    <string name="feature_support_q2">What happens to my guest data when I sign in?</string>
+    <string name="feature_support_a2">The app asks whether to move it into your account or start fresh. Moving keeps everything; a source or category with a name your account already uses gets \"(phone)\" added.</string>
+    <string name="feature_support_q3">Does the app work offline?</string>
+    <string name="feature_support_a3">Yes. Every change is saved on the phone first and syncs when you\'re back online. More shows how many changes are waiting.</string>
+    <string name="feature_support_q4">What is a source?</string>
+    <string name="feature_support_a4">Anywhere money sits: cash, a bank account, a card or a wallet. Set a default source so new spending is filled in for you.</string>
+    <string name="feature_support_q5">Two phones changed the same thing. Which one wins?</string>
+    <string name="feature_support_a5">The newer change. If the server refuses a change, it stays on this phone and More counts it as a sync problem.</string>
+    <string name="feature_support_q6">How do I keep the app private?</string>
+    <string name="feature_support_a6">Turn on App lock in Settings. The app then asks for your fingerprint, face or screen lock when it opens and hides its content in recent apps.</string>
+    <string name="feature_support_q7">How do I delete my data?</string>
+    <string name="feature_support_a7">In Settings: Delete account removes your account and all its data from the server. As a guest, Erase this phone removes everything kept on the phone.</string>
+
+    <string name="feature_support_changelog">Version %1$s\n\n• Sign in with email or Google, sync across phones, bring your guest data along.\n• Dashboard with charts and insights; reports for any period with CSV export.\n• Settings: app lock, phone notifications, email alerts, export and delete your data.\n• Help and support, right in the app.</string>
+    <string name="feature_support_privacy_text">Your money data is kept on this phone in the app\'s private storage. As a guest it never leaves the phone unless you export it.\n\nWhen you sign in, your sources, categories and transactions sync to the Money Tracker server whose address is set in the app. Your sign-in tokens are encrypted with a key kept in the phone\'s secure hardware.\n\nThe app has no ads and no tracking. A support message only includes diagnostics if you tick the box, and they hold no amounts or names.\n\nYou can export everything or delete your account from Settings at any time.</string>
+
+    <string name="feature_support_contact_ask">Ask a question</string>
+    <string name="feature_support_contact_bug">Report a bug</string>
+    <string name="feature_support_contact_feature">Suggest a feature</string>
+    <string name="feature_support_subject">Subject</string>
+    <string name="feature_support_message">Message</string>
+    <string name="feature_support_message_hint_bug">What did you do, what did you expect, and what happened instead?</string>
+    <string name="feature_support_message_hint">Write as much as you like</string>
+    <string name="feature_support_diagnostics">Include diagnostics</string>
+    <string name="feature_support_diagnostics_sub">App version, phone model and sync state. No amounts or names.</string>
+    <string name="feature_support_diagnostics_show">See what\'s sent</string>
+    <string name="feature_support_send">Send</string>
+    <string name="feature_support_sent_title">Thanks, we got it</string>
+    <string name="feature_support_sent_body">We\'ll reply to %1$s. Your reference is %2$s.</string>
+    <string name="feature_support_done">Done</string>
+    <string name="feature_support_offline">Can\'t reach the server. Your message is still here: try again when you\'re online.</string>
+    <string name="feature_support_count">%1$d / %2$d</string>
+    <string name="feature_support_kind_question">Question</string>
+    <string name="feature_support_kind_bug">Bug</string>
+    <string name="feature_support_kind_idea">Idea</string>
+</resources>

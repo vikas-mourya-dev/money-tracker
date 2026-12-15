@@ -53,6 +53,51 @@ object ScribbleIcons {
         line(9.5f, 14.5f, 6f, 18f)
         line(14.5f, 14.5f, 18f, 18f)
     }
+    val Lock = scribbleGlyph("lock") {
+        line(5.5f, 11f, 18.5f, 11f, 18.5f, 20.5f, 5.5f, 20.5f, 5.5f, 11f)
+        line(8.5f, 11f, 8.5f, 7.5f, 10f, 4.5f, 12f, 4f, 14f, 4.5f, 15.5f, 7.5f, 15.5f, 11f)
+        line(12f, 14.5f, 12f, 17f)
+    }
+    val Bell = scribbleGlyph("bell") {
+        line(5f, 17f, 6.5f, 15f, 6.5f, 10.5f, 8f, 6.5f, 12f, 4.5f, 16f, 6.5f, 17.5f, 10.5f, 17.5f, 15f, 19f, 17f, 5f, 17f)
+        line(10f, 19.5f, 12f, 20.8f, 14f, 19.5f)
+    }
+    val Mail = scribbleGlyph("mail") {
+        line(3.5f, 6f, 20.5f, 6f, 20.5f, 18f, 3.5f, 18f, 3.5f, 6f)
+        line(3.8f, 6.5f, 12f, 13f, 20.2f, 6.5f)
+    }
+    val Download = scribbleGlyph("download") {
+        line(12f, 3.5f, 12f, 15f)
+        line(7.5f, 10.5f, 12f, 15f, 16.5f, 10.5f)
+        line(4.5f, 16f, 4.5f, 20f, 19.5f, 20f, 19.5f, 16f)
+    }
+    val Trash = scribbleGlyph("trash") {
+        line(4f, 6.5f, 20f, 6.5f)
+        line(9.5f, 6.5f, 9.5f, 4f, 14.5f, 4f, 14.5f, 6.5f)
+        line(6f, 6.5f, 7f, 20.5f, 17f, 20.5f, 18f, 6.5f)
+        line(10f, 10f, 10.3f, 17f)
+        line(14f, 10f, 13.7f, 17f)
+    }
+    val Info = scribbleGlyph("info") {
+        circle(12f, 12f, 8.5f)
+        line(12f, 11f, 12f, 16.5f)
+        circle(12f, 7.8f, 0.6f)
+    }
+    val Bug = scribbleGlyph("bug") {
+        circle(12f, 13.5f, 5f)
+        line(9.5f, 8.5f, 10.5f, 6.5f, 13.5f, 6.5f, 14.5f, 8.5f)
+        line(12f, 9f, 12f, 18.5f)
+        line(7f, 13.5f, 3.5f, 13.5f)
+        line(17f, 13.5f, 20.5f, 13.5f)
+        line(7.8f, 10f, 4.5f, 8f)
+        line(16.2f, 10f, 19.5f, 8f)
+        line(7.8f, 17f, 4.5f, 19f)
+        line(16.2f, 17f, 19.5f, 19f)
+    }
+    val Person = scribbleGlyph("person") {
+        circle(12f, 8f, 4f)
+        line(4.5f, 20.5f, 5.5f, 16.5f, 8.5f, 14f, 12f, 13.5f, 15.5f, 14f, 18.5f, 16.5f, 19.5f, 20.5f)
+    }
     val Search = scribbleGlyph("search") {
         circle(10.5f, 10.5f, 6.5f)
         line(15.3f, 15.3f, 20.5f, 20.5f)
@@ -243,6 +288,7 @@ object ScribbleIcons {
     /** Every icon in the set, for previews and tests. */
     val all: List<ScribbleGlyph> = listOf(
         Home, Dashboard, Add, Reports, More, Settings, Support, Search, Back, Check,
+        Lock, Bell, Mail, Download, Trash, Info, Bug, Person,
         ChevronLeft, ChevronRight, Share, Calendar, Idea, TrendUp, TrendDown,
         Cash, Bank, Card, Wallet, Investment,
         Food, Groceries, Transport, Shopping, Health, Gift, Travel, Bills,

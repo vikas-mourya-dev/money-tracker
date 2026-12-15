@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.vbm.money.tracker.core.data.AlertPresenter
 import com.vbm.money.tracker.core.data.BuildDefaults
 import com.vbm.money.tracker.core.data.SyncScheduler
 import dagger.Binds
@@ -23,9 +24,12 @@ class MoneyTrackerApplication : Application(), Configuration.Provider {
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
+    @Inject lateinit var appLock: AppLock
+
     override fun onCreate() {
         super.onCreate()
         syncScheduler.start()
+        appLock.start()
     }
 }
 
@@ -39,10 +43,14 @@ class AppBuildDefaults @Inject constructor() : BuildDefaults {
         .joinToString(" ")
         .replaceFirstChar { it.uppercase() }
         .take(120)
+    override val appVersion: String = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    override val deviceDescription: String = "$deviceName, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppModule {
     @Binds abstract fun buildDefaults(impl: AppBuildDefaults): BuildDefaults
+
+    @Binds abstract fun alertPresenter(impl: SystemAlertPresenter): AlertPresenter
 }

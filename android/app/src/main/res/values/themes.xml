@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Compose draws everything; this theme only covers the window before Compose runs. -->
-    <style name="Theme.MoneyTracker" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- Compose draws everything; this theme covers the window before Compose runs. It is an
+         AppCompat theme because the fingerprint dialog on older Android versions needs one. -->
+    <style name="Theme.MoneyTracker" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
