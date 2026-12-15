@@ -12,8 +12,32 @@ list) and **M2, dashboard and reports** (charts, breakdowns, insights and CSV ex
 
 Without signing in, data is kept in a local SQLite database (`guest.db`, through Room) with
 these limits: 3 sources, 5 custom categories and 90 days of reports. Every change is also
-written to a `sync_outbox` table in the same transaction, so signing in later (M3) can push
+written to a `sync_outbox` table in the same transaction, so signing in later can push
 it all to the backend. Ids are UUIDs made on the phone, money is stored in paise.
+
+## Signing in and sync
+
+- Sign in with email and password or Google. Tokens are kept in DataStore, encrypted with an
+  Android Keystore key. A 401 refreshes the access token once; a failed refresh signs out.
+- After the first sign-in, a phone with guest data asks to **move it into the account**
+  (`POST /api/v1/import/guest`, renamed duplicates get " (phone)") or **start fresh**.
+- Sync pushes the outbox (`/api/v1/sync/push`, 500 per kind) and pulls changes since the last
+  cursor (`/api/v1/sync/pull`). WorkManager runs it hourly and a few seconds after each change.
+  Conflicts go to the newer edit (by `updatedAt`); refused rows stay on the phone and are counted
+  in More. Signing out clears the phone's copy. The contract is in `backend/docs/sync-contract.md`.
+
+### Settings in `local.properties` (not committed)
+
+```properties
+# Where the backend runs. Debug defaults to http://10.0.2.2:8080/money-tracker/ (the emulator's host).
+moneytracker.serverAddress=http://192.168.1.20:8080/money-tracker/
+# The Web client id from Google Cloud; the Google button is hidden when this is empty.
+moneytracker.googleWebClientId=1234-abc.apps.googleusercontent.com
+```
+
+The server address can also be changed in the app (sign-in screen or More). Plain `http` is
+allowed because the backend runs on a home PC without TLS; anyone on the same network can read
+that traffic, so use `https` if the server is ever reachable from outside.
 
 ## Requirements
 
@@ -42,17 +66,19 @@ recorded images live in each module's `screenshots/` folder.
 | `app` | Entry point, splash, onboarding gate, bottom navigation, add sheet host |
 | `core:model` | Plain models shared by every module (money types, appearance, guest limits) |
 | `core:database` | Room database, DAOs, built-in categories seeded on first launch, sync outbox |
-| `core:data` | Repositories with validation and guest limits; the only way features touch data |
+| `core:data` | Repositories with validation and guest limits, session, sync engine, guest import; the only way features touch data |
 | `core:designsystem` | Theme, 6 colour presets, light/dark/pure black, type, shapes, motion, scribble icons, shared components |
-| `core:datastore` | Settings saved on the device (DataStore) |
+| `core:datastore` | Settings and the encrypted sign-in session (DataStore, Android Keystore) |
+| `core:network` | Retrofit and OkHttp client for the backend: auth, sync and guest import, token refresh |
 | `feature:home` | Home: balance, quick add, search and filters, list by day, swipe to delete with undo |
 | `feature:transactions` | Add and edit sheet: keypad with sums, category, source, date, note |
 | `feature:sources` | Sources (cash, bank, card, wallet): balances, default pay-from and receive-into |
 | `feature:categories` | Built-in and custom categories with icon and colour picker |
+| `feature:auth` | Sign in, create account, Google, forgot password, move guest data |
 | `feature:onboarding` | First-run intro and "start as guest" |
 | `feature:dashboard` | Net worth, month summary, spending donut, daily bars, insights |
 | `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV export |
-| `feature:more` | Links to sources and categories, appearance settings, budgets and support (coming) |
+| `feature:more` | Links to sources and categories, account and sync, appearance settings, budgets and support (coming) |
 | `build-logic` | Gradle convention plugins shared by the modules |
 
 ## Design system notes

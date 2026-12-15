@@ -16,7 +16,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.YearMonth
@@ -36,8 +35,8 @@ class ReportRepository @Inject constructor(
     fun today(): LocalDate = LocalDate.now(env.clock)
 
     /** The earliest day a guest may see in reports, or null when signed in. */
-    fun observeEarliestAllowed(): Flow<LocalDate?> = flow {
-        emit(if (accountMode.isGuest()) today().minusDays(GuestLimits.REPORT_HISTORY_DAYS - 1L) else null)
+    fun observeEarliestAllowed(): Flow<LocalDate?> = accountMode.observeGuest().map { guest ->
+        if (guest) today().minusDays(GuestLimits.REPORT_HISTORY_DAYS - 1L) else null
     }
 
     fun observeReport(requested: DateSpan): Flow<Report> = observeEarliestAllowed().flatMapLatest { earliest ->

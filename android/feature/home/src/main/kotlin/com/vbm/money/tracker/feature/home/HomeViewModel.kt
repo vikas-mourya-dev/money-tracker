@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -63,7 +62,7 @@ class HomeViewModel @Inject constructor(
     private val zone: ZoneId = env.zone
     val filter = MutableStateFlow(HomeFilter())
 
-    private val guest = flow { emit(accountMode.isGuest()) }
+    private val guest = accountMode.observeGuest()
 
     /** Most used expense categories first, topped up with the first system ones for new users. */
     private val quickAdd: Flow<List<Category>> = combine(

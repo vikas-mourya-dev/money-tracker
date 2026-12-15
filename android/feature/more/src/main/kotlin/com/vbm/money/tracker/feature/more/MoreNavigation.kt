@@ -7,6 +7,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object MoreRoute
 
-fun NavGraphBuilder.moreScreen(onOpenSources: () -> Unit, onOpenCategories: () -> Unit) {
-    composable<MoreRoute> { MoreScreen(onOpenSources = onOpenSources, onOpenCategories = onOpenCategories) }
+fun NavGraphBuilder.moreScreen(
+    onOpenSources: () -> Unit,
+    onOpenCategories: () -> Unit,
+    onSignIn: (signUp: Boolean) -> Unit,
+    onSignedOut: () -> Unit,
+) {
+    composable<MoreRoute> {
+        MoreScreen(onOpenSources = onOpenSources, onOpenCategories = onOpenCategories, onSignIn = onSignIn, onSignedOut = onSignedOut)
+    }
 }

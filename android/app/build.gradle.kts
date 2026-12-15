@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.moneytracker.android.application)
     alias(libs.plugins.moneytracker.android.compose)
@@ -5,18 +7,36 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Private build settings live in local.properties (not committed) or as -P flags.
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun setting(name: String, fallback: String = ""): String =
+    (providers.gradleProperty(name).orNull ?: localProps.getProperty(name) ?: fallback).replace("\"", "")
+
 android {
     namespace = "com.vbm.money.tracker"
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "com.vbm.money.tracker"
         versionCode = 1
         versionName = "0.1.0"
+        // Web OAuth client id for Sign in with Google; leave empty to hide the Google button.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${setting("moneytracker.googleWebClientId")}\"")
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // 10.0.2.2 is the computer running the Android emulator.
+            buildConfigField(
+                "String", "SERVER_ADDRESS",
+                "\"${setting("moneytracker.serverAddress", "http://10.0.2.2:8080/money-tracker/")}\"",
+            )
         }
         release {
             isMinifyEnabled = true
@@ -24,6 +44,7 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signing is added when the Play Store account exists; until then release builds use the debug key.
             signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("String", "SERVER_ADDRESS", "\"${setting("moneytracker.serverAddress")}\"")
         }
     }
 }
@@ -41,6 +62,10 @@ dependencies {
     implementation(project(":feature:categories"))
     implementation(project(":feature:onboarding"))
     implementation(project(":core:data"))
+    implementation(project(":feature:auth"))
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

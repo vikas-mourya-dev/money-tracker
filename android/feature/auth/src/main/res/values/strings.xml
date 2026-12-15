@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_auth_back">Back</string>
+    <string name="feature_auth_sign_in_title">Welcome back</string>
+    <string name="feature_auth_sign_up_title">Create your account</string>
+    <string name="feature_auth_why">Back up your money data and use it on more than one phone. No limits on sources, categories or report history.</string>
+    <string name="feature_auth_google">Continue with Google</string>
+    <string name="feature_auth_or">or</string>
+    <string name="feature_auth_name">Your name</string>
+    <string name="feature_auth_email">Email</string>
+    <string name="feature_auth_email_invalid">That doesn\'t look like an email address</string>
+    <string name="feature_auth_password">Password</string>
+    <string name="feature_auth_password_rule">At least %1$d characters</string>
+    <string name="feature_auth_show">Show</string>
+    <string name="feature_auth_hide">Hide</string>
+    <string name="feature_auth_sign_in">Sign in</string>
+    <string name="feature_auth_create">Create account</string>
+    <string name="feature_auth_forgot">Forgot password?</string>
+    <string name="feature_auth_new_here">New here? Create an account</string>
+    <string name="feature_auth_have_account">Already have an account? Sign in</string>
+    <string name="feature_auth_forgot_title">Reset your password</string>
+    <string name="feature_auth_forgot_message">We\'ll email you a link to set a new password.</string>
+    <string name="feature_auth_forgot_send">Send link</string>
+    <string name="feature_auth_server_is">Server: %1$s</string>
+    <string name="feature_auth_server_missing">Set the server address</string>
+    <string name="feature_auth_server_title">Server address</string>
+    <string name="feature_auth_server_message">Where your Money Tracker server runs, for example 192.168.1.5:8080/money-tracker. Leave it empty to use the app\'s default.</string>
+    <string name="feature_auth_server_label">Address</string>
+    <string name="feature_auth_server_invalid">Enter an http or https address</string>
+    <string name="feature_auth_save">Save</string>
+    <string name="feature_auth_failed">Something went wrong. Please try again.</string>
+    <string name="feature_auth_offline">Can\'t reach the server. Check your connection and the server address.</string>
+    <string name="feature_auth_no_server">Set the server address first (at the bottom of this screen).</string>
+    <string name="feature_auth_google_failed">Google sign-in didn\'t work on this phone. Try email and password.</string>
+    <string name="feature_auth_guest_title">Bring your data along?</string>
+    <string name="feature_auth_guest_message">This phone has %1$s, %2$s and %3$s from guest mode. Move them into %4$s?</string>
+    <string name="feature_auth_move">Move my data to my account</string>
+    <string name="feature_auth_moving">Moving…</string>
+    <string name="feature_auth_move_hint">Nothing in your account is replaced. Sources or categories with a name you already use get \"(phone)\" added.</string>
+    <string name="feature_auth_start_fresh">Start fresh with my account</string>
+    <string name="feature_auth_fresh_title">Delete the guest data?</string>
+    <string name="feature_auth_fresh_message">Everything you added as a guest is removed from this phone, and your account\'s data is downloaded instead. This can\'t be undone.</string>
+    <string name="feature_auth_fresh_confirm">Delete and continue</string>
+    <string name="feature_auth_moved_title">All moved</string>
+    <string name="feature_auth_renamed">Renamed to keep both: %1$s</string>
+    <string name="feature_auth_continue">Continue</string>
+    <plurals name="feature_auth_moved_count">
+        <item quantity="one">%1$d item is now in your account and syncing.</item>
+        <item quantity="other">%1$d items are now in your account and syncing.</item>
+    </plurals>
+    <plurals name="feature_auth_refused">
+        <item quantity="one">%1$d item couldn\'t be moved and stays on this phone only.</item>
+        <item quantity="other">%1$d items couldn\'t be moved and stay on this phone only.</item>
+    </plurals>
+    <plurals name="feature_auth_transactions">
+        <item quantity="one">%1$d transaction</item>
+        <item quantity="other">%1$d transactions</item>
+    </plurals>
+    <plurals name="feature_auth_sources">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+    <plurals name="feature_auth_categories">
+        <item quantity="one">%1$d custom category</item>
+        <item quantity="other">%1$d custom categories</item>
+    </plurals>
+</resources>

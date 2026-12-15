@@ -8,6 +8,7 @@ import com.vbm.money.tracker.core.database.dao.AccountDao
 import com.vbm.money.tracker.core.database.dao.CategoryDao
 import com.vbm.money.tracker.core.database.dao.OutboxDao
 import com.vbm.money.tracker.core.database.dao.ReportDao
+import com.vbm.money.tracker.core.database.dao.SyncDao
 import com.vbm.money.tracker.core.database.dao.TransactionDao
 import dagger.Module
 import dagger.Provides
@@ -31,6 +32,7 @@ object DatabaseModule {
     @Provides fun transactionDao(db: MoneyDatabase): TransactionDao = db.transactionDao()
     @Provides fun outboxDao(db: MoneyDatabase): OutboxDao = db.outboxDao()
     @Provides fun reportDao(db: MoneyDatabase): ReportDao = db.reportDao()
+    @Provides fun syncDao(db: MoneyDatabase): SyncDao = db.syncDao()
 }
 
 /** Seeds the system categories in the same transaction that creates the database. */

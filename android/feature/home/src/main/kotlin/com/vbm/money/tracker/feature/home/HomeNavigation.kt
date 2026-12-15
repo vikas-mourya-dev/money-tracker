@@ -12,6 +12,6 @@ data object HomeRoute
  * [onAdd] opens the add sheet, optionally with a category already picked.
  * [onEdit] opens it for an existing transaction.
  */
-fun NavGraphBuilder.homeScreen(onAdd: (categoryId: UUID?) -> Unit, onEdit: (UUID) -> Unit) {
-    composable<HomeRoute> { HomeScreen(onAdd = onAdd, onEdit = onEdit) }
+fun NavGraphBuilder.homeScreen(onAdd: (categoryId: UUID?) -> Unit, onEdit: (UUID) -> Unit, onSignIn: () -> Unit) {
+    composable<HomeRoute> { HomeScreen(onAdd = onAdd, onEdit = onEdit, onSignIn = onSignIn) }
 }

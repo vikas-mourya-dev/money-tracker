@@ -10,7 +10,7 @@
     <string name="feature_reports_previous">Previous period</string>
     <string name="feature_reports_next">Next period</string>
     <string name="feature_reports_pick_dates">Pick dates</string>
-    <string name="feature_reports_guest_window">As a guest, reports cover the last 90 days (from %1$s). Signing in, coming soon, lifts this.</string>
+    <string name="feature_reports_guest_window">As a guest, reports cover the last 90 days (from %1$s). Sign in to see all of it.</string>
     <string name="feature_reports_income">Income</string>
     <string name="feature_reports_spent">Spent</string>
     <string name="feature_reports_net">Net</string>

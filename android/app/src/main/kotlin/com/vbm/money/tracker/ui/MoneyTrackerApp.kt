@@ -48,6 +48,9 @@ import com.vbm.money.tracker.core.designsystem.icon.ScribbleIcons
 import com.vbm.money.tracker.core.designsystem.theme.Motion
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTheme
 import com.vbm.money.tracker.core.designsystem.theme.Spacing
+import com.vbm.money.tracker.feature.auth.AuthRoute
+import com.vbm.money.tracker.feature.auth.GuestDataRoute
+import com.vbm.money.tracker.feature.auth.authScreens
 import com.vbm.money.tracker.feature.categories.CategoriesRoute
 import com.vbm.money.tracker.feature.categories.categoriesScreen
 import com.vbm.money.tracker.feature.dashboard.dashboardScreen
@@ -68,6 +71,8 @@ import java.util.UUID
 @Composable
 fun MoneyTrackerApp(
     startWithOnboarding: Boolean,
+    startWithGuestDataChoice: Boolean,
+    googleWebClientId: String,
     navController: NavHostController = rememberNavController(),
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -95,15 +100,32 @@ fun MoneyTrackerApp(
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = if (startWithOnboarding) OnboardingRoute else HomeRoute,
+            startDestination = when {
+                startWithGuestDataChoice -> GuestDataRoute
+                startWithOnboarding -> OnboardingRoute
+                else -> HomeRoute
+            },
             modifier = Modifier.padding(padding),
             enterTransition = { fadeIn(tween(fade)) + scaleIn(tween(fade), initialScale = 0.98f) },
             exitTransition = { fadeOut(tween(fade)) },
         ) {
-            onboardingScreen(onFinished = {
-                navController.navigate(HomeRoute) { popUpTo(OnboardingRoute) { inclusive = true } }
-            })
-            homeScreen(onAdd = { openSheet(categoryId = it) }, onEdit = { openSheet(transactionId = it) })
+            onboardingScreen(
+                onFinished = { navController.startOver(HomeRoute) },
+                onSignIn = { navController.navigate(AuthRoute()) },
+            )
+            authScreens(
+                googleWebClientId = googleWebClientId,
+                onBack = navController::popBackStack,
+                onSignedIn = { outcome ->
+                    navController.startOver(if (outcome.guestDataWaiting) GuestDataRoute else HomeRoute)
+                },
+                onGuestDataDone = { navController.startOver(HomeRoute) },
+            )
+            homeScreen(
+                onAdd = { openSheet(categoryId = it) },
+                onEdit = { openSheet(transactionId = it) },
+                onSignIn = { navController.navigate(AuthRoute()) },
+            )
             dashboardScreen(
                 onAdd = { openSheet() },
                 onOpenReports = { navController.navigateToTab(ReportsRoute) },
@@ -112,6 +134,8 @@ fun MoneyTrackerApp(
             moreScreen(
                 onOpenSources = { navController.navigate(SourcesRoute) },
                 onOpenCategories = { navController.navigate(CategoriesRoute) },
+                onSignIn = { signUp -> navController.navigate(AuthRoute(signUp)) },
+                onSignedOut = { navController.startOver(OnboardingRoute) },
             )
             sourcesScreen(onBack = navController::popBackStack)
             categoriesScreen(onBack = navController::popBackStack)
@@ -176,4 +200,10 @@ private fun NavHostController.navigateToTab(route: Any) = navigate(route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
+}
+
+/** Clears the back stack and opens [route], for moments like signing in or out. */
+private fun NavHostController.startOver(route: Any) = navigate(route) {
+    popUpTo(graph.id) { inclusive = true }
+    launchSingleTop = true
 }
