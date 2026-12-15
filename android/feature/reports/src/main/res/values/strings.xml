@@ -1,5 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_reports_title">Reports</string>
-    <string name="feature_reports_coming_soon">Income vs expense, category and source breakdowns and CSV or PDF export arrive in milestone M2.</string>
+    <string name="feature_reports_export">Export CSV</string>
+    <string name="feature_reports_share_title">Share report</string>
+    <string name="feature_reports_week">Week</string>
+    <string name="feature_reports_month">Month</string>
+    <string name="feature_reports_year">Year</string>
+    <string name="feature_reports_custom">Custom</string>
+    <string name="feature_reports_previous">Previous period</string>
+    <string name="feature_reports_next">Next period</string>
+    <string name="feature_reports_pick_dates">Pick dates</string>
+    <string name="feature_reports_guest_window">As a guest, reports cover the last 90 days (from %1$s). Signing in, coming soon, lifts this.</string>
+    <string name="feature_reports_income">Income</string>
+    <string name="feature_reports_spent">Spent</string>
+    <string name="feature_reports_net">Net</string>
+    <string name="feature_reports_flow">Income vs spending</string>
+    <string name="feature_reports_flow_chart">Income %1$s and spending %2$s for %3$s</string>
+    <string name="feature_reports_tab_spending">Spending</string>
+    <string name="feature_reports_tab_income">Income</string>
+    <string name="feature_reports_tab_sources">Sources</string>
+    <string name="feature_reports_tab_trend">Trend</string>
+    <string name="feature_reports_other">Other</string>
+    <string name="feature_reports_category_chart">Breakdown by category: %1$s</string>
+    <string name="feature_reports_no_spending">No spending in this period.</string>
+    <string name="feature_reports_no_income">No income in this period.</string>
+    <string name="feature_reports_no_sources">No money moved in this period.</string>
+    <string name="feature_reports_in">In %1$s</string>
+    <string name="feature_reports_out">Out %1$s</string>
+    <string name="feature_reports_trend_chart">Income and spending for the last 12 months</string>
+    <string name="feature_reports_trend_average">Average a month: income %1$s, spending %2$s</string>
+    <string name="feature_reports_empty_title">Nothing to report yet</string>
+    <string name="feature_reports_empty_message">Once you add transactions in this period, the breakdowns show up here.</string>
+    <plurals name="feature_reports_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
 </resources>

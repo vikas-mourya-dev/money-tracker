@@ -56,6 +56,7 @@ import com.vbm.money.tracker.feature.home.homeScreen
 import com.vbm.money.tracker.feature.more.moreScreen
 import com.vbm.money.tracker.feature.onboarding.OnboardingRoute
 import com.vbm.money.tracker.feature.onboarding.onboardingScreen
+import com.vbm.money.tracker.feature.reports.ReportsRoute
 import com.vbm.money.tracker.feature.reports.reportsScreen
 import com.vbm.money.tracker.feature.sources.SourcesRoute
 import com.vbm.money.tracker.feature.sources.sourcesScreen
@@ -103,7 +104,10 @@ fun MoneyTrackerApp(
                 navController.navigate(HomeRoute) { popUpTo(OnboardingRoute) { inclusive = true } }
             })
             homeScreen(onAdd = { openSheet(categoryId = it) }, onEdit = { openSheet(transactionId = it) })
-            dashboardScreen()
+            dashboardScreen(
+                onAdd = { openSheet() },
+                onOpenReports = { navController.navigateToTab(ReportsRoute) },
+            )
             reportsScreen()
             moreScreen(
                 onOpenSources = { navController.navigate(SourcesRoute) },
@@ -144,11 +148,7 @@ private fun BottomBar(navController: NavHostController, current: NavDestination?
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    navController.navigateToTab(tab.route)
                 },
                 icon = { DrawInScribbleIcon(tab.glyph, contentDescription = null, trigger = selected) },
                 label = { Text(stringResource(tab.label)) },
@@ -170,4 +170,10 @@ private fun RowScope.AddButton(onClick: () -> Unit) {
             ScribbleIcon(ScribbleIcons.Add, contentDescription = stringResource(R.string.nav_add), size = 28.dp, strokeWidth = 2.4.dp)
         }
     }
+}
+
+private fun NavHostController.navigateToTab(route: Any) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
 }

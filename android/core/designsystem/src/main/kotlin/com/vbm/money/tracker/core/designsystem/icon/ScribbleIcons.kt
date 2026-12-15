@@ -64,6 +64,39 @@ object ScribbleIcons {
     val Check = scribbleGlyph("check") {
         line(5f, 12.5f, 10f, 17.5f, 19.5f, 6.5f)
     }
+    val ChevronLeft = scribbleGlyph("chevron-left") {
+        line(14.5f, 5.5f, 8f, 12f, 14.5f, 18.5f)
+    }
+    val ChevronRight = scribbleGlyph("chevron-right") {
+        line(9.5f, 5.5f, 16f, 12f, 9.5f, 18.5f)
+    }
+    val Share = scribbleGlyph("share") {
+        line(12f, 15f, 12f, 3.5f)
+        line(7.5f, 8f, 12f, 3.5f, 16.5f, 8f)
+        line(8f, 11f, 5f, 11f, 5f, 20.5f, 19f, 20.5f, 19f, 11f, 16f, 11f)
+    }
+    val Calendar = scribbleGlyph("calendar") {
+        box(3.5f, 5.5f, 20.5f, 20.5f, 2f)
+        line(3.5f, 10f, 20.5f, 10f)
+        line(8f, 3.5f, 8f, 7f)
+        line(16f, 3.5f, 16f, 7f)
+        circle(8.5f, 14.5f, 0.9f)
+        circle(12f, 14.5f, 0.9f)
+        circle(15.5f, 14.5f, 0.9f)
+    }
+    val Idea = scribbleGlyph("idea") {
+        arc(12f, 9.5f, 6f, 140f, 260f)
+        line(8.2f, 13.5f, 9.5f, 17f, 14.5f, 17f, 15.8f, 13.5f)
+        line(10f, 20f, 14f, 20f)
+    }
+    val TrendUp = scribbleGlyph("trend-up") {
+        line(3.5f, 17.5f, 9.5f, 11.5f, 13f, 15f, 20.5f, 7f)
+        line(15f, 7f, 20.5f, 7f, 20.5f, 12.5f)
+    }
+    val TrendDown = scribbleGlyph("trend-down") {
+        line(3.5f, 7f, 9.5f, 13f, 13f, 9.5f, 20.5f, 17.5f)
+        line(15f, 17.5f, 20.5f, 17.5f, 20.5f, 12f)
+    }
 
     // ---- Money source types (backend: CASH, BANK, CARD, WALLET, LOAN, INVESTMENT) ----
     val Cash = scribbleGlyph("cash") {
@@ -210,6 +243,7 @@ object ScribbleIcons {
     /** Every icon in the set, for previews and tests. */
     val all: List<ScribbleGlyph> = listOf(
         Home, Dashboard, Add, Reports, More, Settings, Support, Search, Back, Check,
+        ChevronLeft, ChevronRight, Share, Calendar, Idea, TrendUp, TrendDown,
         Cash, Bank, Card, Wallet, Investment,
         Food, Groceries, Transport, Shopping, Health, Gift, Travel, Bills,
         Briefcase, Store, Percent, Refund, Fuel, Education, Film, Repeat, Shield, Donation,

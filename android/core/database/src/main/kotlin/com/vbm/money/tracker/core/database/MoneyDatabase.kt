@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import com.vbm.money.tracker.core.database.dao.AccountDao
 import com.vbm.money.tracker.core.database.dao.CategoryDao
 import com.vbm.money.tracker.core.database.dao.OutboxDao
+import com.vbm.money.tracker.core.database.dao.ReportDao
 import com.vbm.money.tracker.core.database.dao.TransactionDao
 import com.vbm.money.tracker.core.database.entity.AccountEntity
 import com.vbm.money.tracker.core.database.entity.CategoryEntity
@@ -28,6 +29,7 @@ abstract class MoneyDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun outboxDao(): OutboxDao
+    abstract fun reportDao(): ReportDao
 
     companion object {
         /** The guest database. Signed-in users get one file each in milestone M3 (user_<id>.db). */
