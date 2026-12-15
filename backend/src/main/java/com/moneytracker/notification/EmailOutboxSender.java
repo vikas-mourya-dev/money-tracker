@@ -1,0 +1,89 @@
+package com.moneytracker.notification;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import jakarta.mail.internet.MimeMessage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Sends pending emails from the notifications outbox, with retries. */
+@Component
+@EnableConfigurationProperties(MailProperties.class)
+public class EmailOutboxSender {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailOutboxSender.class);
+    private static final int BATCH = 20;
+
+    private final NotificationRepository repository;
+    private final JavaMailSender mailSender;
+    private final TemplateEngine templates;
+    private final JsonMapper json;
+    private final MailProperties props;
+
+    public EmailOutboxSender(NotificationRepository repository, JavaMailSender mailSender, TemplateEngine templates,
+            JsonMapper json, MailProperties props) {
+        this.repository = repository;
+        this.mailSender = mailSender;
+        this.templates = templates;
+        this.json = json;
+        this.props = props;
+    }
+
+    /** Sends one batch; returns how many were sent. */
+    @Transactional
+    public int sendPending() {
+        List<Notification> batch = repository.lockPendingEmails(BATCH);
+        int sent = 0;
+        for (Notification n : batch) {
+            try {
+                Map<String, Object> payload = json.readValue(n.getPayload(), new TypeReference<>() {});
+                send(n, payload);
+                n.markSent(json.writeValueAsString(redact(payload)), Instant.now());
+                sent++;
+            } catch (Exception e) {
+                log.warn("Email {} ({}) failed: {}", n.getId(), n.getType(), e.getMessage());
+                n.markAttemptFailed(e.getMessage(), props.maxAttempts());
+            }
+        }
+        return sent;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void send(Notification n, Map<String, Object> payload) throws Exception {
+        EmailType type = EmailType.valueOf(n.getType());
+        Map<String, Object> vars = (Map<String, Object>) payload.getOrDefault("vars", Map.of());
+        Context ctx = new Context();
+        vars.forEach((k, v) -> ctx.setVariable(k.startsWith(NotificationService.SECRET_PREFIX)
+                ? k.substring(NotificationService.SECRET_PREFIX.length()) : k, v));
+        String html = templates.process("email/" + type.template(), ctx);
+
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+        helper.setFrom(props.from());
+        helper.setTo((String) payload.get("to"));
+        helper.setSubject(type.subject());
+        helper.setText(html, true);
+        mailSender.send(message);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> redact(Map<String, Object> payload) {
+        Map<String, Object> copy = new LinkedHashMap<>(payload);
+        Map<String, Object> vars = new LinkedHashMap<>((Map<String, Object>) payload.getOrDefault("vars", Map.of()));
+        vars.replaceAll((k, v) -> k.startsWith(NotificationService.SECRET_PREFIX) ? "[sent]" : v);
+        copy.put("vars", vars);
+        return copy;
+    }
+}

@@ -8,23 +8,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
-class MoneyTrackerApplicationTests {
-
-    @Autowired
-    MockMvc mvc;
-
-    @Autowired
-    JdbcTemplate jdbc;
+class MoneyTrackerApplicationTests extends IntegrationTest {
 
     @Test
     void flywaySeedsRolesWithPermissions() {
@@ -87,8 +72,8 @@ class MoneyTrackerApplicationTests {
     }
 
     @Test
-    void unknownRouteReturnsProblemDetails() throws Exception {
+    void unknownRouteNeedsAToken() throws Exception {
         mvc.perform(get("/api/v1/does-not-exist"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isUnauthorized());
     }
 }

@@ -1,0 +1,6 @@
+app:
+  mail:
+    sender-enabled: false
+  security:
+    google-client-ids: test-client-id
+    admin-emails: admin@example.com

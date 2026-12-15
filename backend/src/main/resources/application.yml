@@ -33,6 +33,10 @@ server:
     include-stacktrace: never
 
 management:
+  health:
+    mail:
+      # An SMTP hiccup should not mark the whole API as down; failed emails are retried by the outbox.
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -49,4 +53,25 @@ springdoc:
     path: /v3/api-docs
 
 app:
-  base-currency-default: INR
+  security:
+    jwt-issuer: ${APP_JWT_ISSUER:money-tracker}
+    # PEM strings; leave empty locally to use a temporary key (tokens then stop working on restart).
+    jwt-private-key: ${APP_JWT_PRIVATE_KEY:}
+    jwt-public-key: ${APP_JWT_PUBLIC_KEY:}
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    max-failed-logins: 5
+    lockout-duration: 15m
+    # Comma-separated OAuth client ids (the Web client id the Android app passes to Credential Manager).
+    google-client-ids: ${APP_GOOGLE_CLIENT_IDS:}
+    # Comma-separated emails that get the ADMIN role.
+    admin-emails: ${APP_ADMIN_EMAILS:}
+    cors-allowed-origins: ${APP_CORS_ORIGINS:http://localhost:3000}
+  mail:
+    from: ${APP_MAIL_FROM:Money Tracker <no-reply@moneytracker.local>}
+    max-attempts: 5
+    sender-enabled: true
+    poll-interval: 5s
+  links:
+    verify-email-url: ${APP_VERIFY_EMAIL_URL:http://localhost:8080/api/v1/auth/verify-email?token={token}}
+    reset-password-url: ${APP_RESET_PASSWORD_URL:moneytracker://reset-password?token={token}}

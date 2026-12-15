@@ -61,6 +61,37 @@ Migrations live in `src/main/resources/db/migration`:
 
 Never edit a migration that has run; add a new `V4__...sql` instead.
 
+## Authentication
+
+Every endpoint except sign-up, login and the public docs needs `Authorization: Bearer <accessToken>`.
+
+| Flow | Endpoint |
+| --- | --- |
+| Sign up (sends a verification email) | `POST /api/v1/auth/signup` |
+| Log in | `POST /api/v1/auth/login` |
+| Sign in with Google (ID token from the Android app) | `POST /api/v1/auth/google` |
+| New tokens from a refresh token | `POST /api/v1/auth/refresh` |
+| Log out this device / every device | `POST /api/v1/auth/logout`, `POST /api/v1/auth/logout-all` |
+| Verify email (code or link) | `POST /api/v1/auth/verify-email`, `GET /api/v1/auth/verify-email?token=` |
+| Forgot / reset password | `POST /api/v1/auth/forgot-password`, `POST /api/v1/auth/reset-password` |
+| Profile, preferences, change password | `GET/PATCH /api/v1/me`, `GET/PUT /api/v1/me/preferences`, `PUT /api/v1/me/password` |
+| Admin: users, roles, audit log | `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/{id}`, `GET /api/v1/admin/roles`, `GET /api/v1/admin/audit-log` |
+
+How it works:
+
+- Access tokens are RS256 JWTs valid for 15 minutes, carrying the user's roles and permissions. Refresh tokens last 30 days, are stored only as hashes, and rotate on every use; reusing an old one signs that login out.
+- Changing a password, "log out everywhere", or an admin changing a user's roles or status invalidates existing access tokens at once.
+- Five wrong passwords lock the account for 15 minutes.
+- Permissions are checked with `@PreAuthorize("hasAuthority('...')")`. Roles: USER (own money data), ADMIN (plus user and role management), SUPPORT (read-only users and audit log).
+- To become admin, set `APP_ADMIN_EMAILS` to your email; the role is granted at sign-up or on the next start.
+- Emails are written to an outbox table and sent every few seconds with retries. Locally, read them in Mailpit at http://localhost:8025.
+
+### Google sign-in setup
+
+1. In Google Cloud Console, create an OAuth client of type **Web application** (the Android app passes its id to Credential Manager as the server client id) and an **Android** client with your app's package name and SHA-1.
+2. Set `APP_GOOGLE_CLIENT_IDS` to the Web client id.
+3. The app sends the Google ID token to `POST /api/v1/auth/google`. The backend checks its signature against Google's keys, the issuer, the audience and expiry; it links to an existing account with the same email, or creates one.
+
 ## Configuration
 
 Settings come from environment variables with local defaults; see `.env.example`.
