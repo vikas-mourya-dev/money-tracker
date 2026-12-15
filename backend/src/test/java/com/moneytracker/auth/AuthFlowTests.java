@@ -135,7 +135,7 @@ class AuthFlowTests extends IntegrationTest {
         UUID userId = UUID.fromString(auth.get("user").get("id").asString());
 
         String raw = rawTokenFromOutbox(userId, "VERIFY_EMAIL");
-        assertThat(outbox.sendPending()).isGreaterThanOrEqualTo(1);
+        assertThat(drainOutbox()).isGreaterThanOrEqualTo(1);
 
         String stored = jdbc.queryForObject(
                 "SELECT payload::text FROM notifications WHERE user_id = ? AND type = 'VERIFY_EMAIL'", String.class, userId);

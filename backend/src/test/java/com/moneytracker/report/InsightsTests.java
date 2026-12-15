@@ -27,14 +27,9 @@ class InsightsTests extends IntegrationTest {
     @Autowired
     SummaryEmailService summaries;
 
-    @Autowired
-    com.moneytracker.notification.EmailOutboxSender outbox;
-
     /** Sends the outbox through the mocked mail sender and returns the status of every email of this type. */
     private List<String> sendAndStatus(UUID id, String type) {
-        org.mockito.Mockito.when(mailSender.createMimeMessage())
-                .thenAnswer(i -> new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
-        outbox.sendPending();
+        drainOutbox();
         return jdbc.queryForList("SELECT status FROM notifications WHERE user_id = ? AND type = ? AND channel = 'EMAIL'",
                 String.class, id, type);
     }

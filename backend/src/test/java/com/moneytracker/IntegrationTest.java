@@ -41,6 +41,28 @@ public abstract class IntegrationTest {
     @MockitoBean
     protected GoogleIdTokenVerifier googleVerifier;
 
+    @Autowired
+    protected com.moneytracker.notification.EmailOutboxSender emailOutbox;
+
+    /**
+     * Sends every pending email through the mocked mail sender. The database is shared by all test classes, so
+     * emails left by other tests may be queued ahead of this test's ones; one batch is not enough.
+     * Returns how many were sent.
+     */
+    protected int drainOutbox() {
+        org.mockito.Mockito.when(mailSender.createMimeMessage())
+                .thenAnswer(i -> new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
+        int total = 0;
+        for (int i = 0; i < 1000; i++) {
+            int sent = emailOutbox.sendPending();
+            if (sent == 0) {
+                break;
+            }
+            total += sent;
+        }
+        return total;
+    }
+
     protected JsonNode postJson(String url, Object body, int expectedStatus) throws Exception {
         String response = mvc.perform(post(url).contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(body)))
