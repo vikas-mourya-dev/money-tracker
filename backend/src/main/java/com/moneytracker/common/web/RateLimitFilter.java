@@ -30,16 +30,21 @@ class RateLimitFilter extends OncePerRequestFilter {
         this.props = props;
     }
 
+    /** The path inside the app: without the context path, such as /money-tracker on Tomcat. */
+    private static String path(HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length());
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !props.enabled() || !request.getRequestURI().startsWith("/api/")
+        return !props.enabled() || !path(request).startsWith("/api/")
                 || "OPTIONS".equalsIgnoreCase(request.getMethod());
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String path = request.getRequestURI();
+        String path = path(request);
         String ip = request.getRemoteAddr();
         boolean auth = props.authPaths().stream().anyMatch(path::startsWith);
         RateLimiter.Decision d = auth
