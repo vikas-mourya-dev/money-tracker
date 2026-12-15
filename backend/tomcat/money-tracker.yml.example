@@ -1,0 +1,35 @@
+# Your private settings for the war on Tomcat. Copy to
+#   C:\default-studio\personal\money-tracker\config\money-tracker.yml
+# (outside the code folder, so it is never committed) and fill in the blanks.
+# Guide: docs/run-on-tomcat.md
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/moneytracker
+    username: moneytracker
+    password: moneytracker          # change if you installed Postgres with another password
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: your.name@gmail.com   # the Gmail address that sends the emails
+    password: abcdabcdabcdabcd      # the 16-letter Gmail app password, without spaces
+
+app:
+  mail:
+    from: Money Tracker <your.name@gmail.com>   # Gmail only sends as your own address
+  security:
+    # Paste the two files made by openssl (step 3 of the guide). Keep the "|" and indent every line by 6 spaces.
+    jwt-private-key: |
+      -----BEGIN PRIVATE KEY-----
+      ...
+      -----END PRIVATE KEY-----
+    jwt-public-key: |
+      -----BEGIN PUBLIC KEY-----
+      ...
+      -----END PUBLIC KEY-----
+    # Web client ID from Google Cloud Console (step 5); leave empty until you have it.
+    google-client-ids: ""
+    # Your email: this account gets the ADMIN role when it signs up.
+    admin-emails: your.name@gmail.com
+  storage:
+    local-dir: C:/default-studio/personal/money-tracker/data/files

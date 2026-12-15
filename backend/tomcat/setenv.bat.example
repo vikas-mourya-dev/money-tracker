@@ -1,0 +1,8 @@
+@echo off
+rem Copy to <Tomcat folder>\bin\setenv.bat. Tomcat runs it on every start (startup.bat or catalina.bat run).
+rem Turns on the "tomcat" profile and points to your private settings file.
+set "CATALINA_OPTS=%CATALINA_OPTS% -Dspring.profiles.active=tomcat"
+set "CATALINA_OPTS=%CATALINA_OPTS% -Dspring.config.additional-location=file:C:/default-studio/personal/money-tracker/config/money-tracker.yml"
+set "CATALINA_OPTS=%CATALINA_OPTS% -Dfile.encoding=UTF-8 -Xmx512m"
+rem Tomcat 11 needs Java 17 or newer; this app needs Java 21. Uncomment if JAVA_HOME is not set already:
+rem set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21"

@@ -150,6 +150,10 @@ Settings come from environment variables with local defaults; see `.env.example`
 - Every response has an `X-Request-Id` header (your own is kept if you send a safe one), and every log line carries it. A 500 error includes `requestId`, so a user's report can be found in the logs.
 - Requests are limited per client IP: 10 a minute to each `/api/v1/auth/...` endpoint and 300 a minute to the rest of the API (`APP_RATE_LIMIT_AUTH`, `APP_RATE_LIMIT_API`, `APP_RATE_LIMIT_ENABLED`). Over the limit the API answers 429 with `Retry-After`. Counters live in memory, which suits one app instance; with several, limit at the proxy or move the counters to Redis.
 
+## Run on Tomcat on your PC
+
+The build makes `target/money-tracker.war` for Tomcat 11, served at `http://localhost:8080/money-tracker`. Step-by-step guide for Windows, with Postgres, token keys, Gmail and Google sign-in: [docs/run-on-tomcat.md](docs/run-on-tomcat.md). Templates are in `tomcat/`.
+
 ## Deploy
 
 The `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) turns off the local compose services, refuses to start without JWT keys, hides Swagger unless `APP_DOCS_ENABLED=true`, trusts `X-Forwarded-*` from the reverse proxy, writes JSON logs (`LOG_FORMAT`, default `ecs`), and requires STARTTLS for SMTP.

@@ -1,0 +1,29 @@
+# Profile for the war on your own Tomcat 11, over plain http on this PC.
+# Turn it on in Tomcat's bin\setenv.bat (see README, Run on Tomcat). Settings come from that file's
+# environment variables or from the money-tracker.yml it points to.
+spring:
+  docker:
+    compose:
+      enabled: false
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+app:
+  security:
+    # Tokens must survive Tomcat restarts, so real keys are required.
+    require-jwt-key: true
+  storage:
+    local-dir: ${APP_STORAGE_DIR:C:/default-studio/personal/money-tracker/data/files}
+  links:
+    verify-email-url: ${APP_VERIFY_EMAIL_URL:http://localhost:8080/money-tracker/api/v1/auth/verify-email?token={token}}
