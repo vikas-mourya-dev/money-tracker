@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_onboarding_1_title">Every rupee, three taps</string>
+    <string name="feature_onboarding_1_body">Tap +, type the amount, pick a category. Your cash, bank and cards stay in one place.</string>
+    <string name="feature_onboarding_2_title">Works without internet</string>
+    <string name="feature_onboarding_2_body">Everything is saved on your phone first, so the app is fast and always works offline.</string>
+    <string name="feature_onboarding_3_title">See where it goes</string>
+    <string name="feature_onboarding_3_body">Dashboards and reports show your spending by category, source and month.</string>
+    <string name="feature_onboarding_skip">Skip</string>
+    <string name="feature_onboarding_next">Next</string>
+    <string name="feature_onboarding_start">Start as guest</string>
+    <string name="feature_onboarding_sign_in_later">You can sign in later to back up and sync your data.</string>
+    <string name="feature_onboarding_cash">Cash</string>
+</resources>

@@ -6,11 +6,20 @@
     <string name="feature_home_total_balance">Total balance</string>
     <string name="feature_home_income">Income this month</string>
     <string name="feature_home_spent">Spent this month</string>
-    <string name="feature_home_quick_food">Food</string>
-    <string name="feature_home_quick_groceries">Groceries</string>
-    <string name="feature_home_quick_transport">Transport</string>
-    <string name="feature_home_quick_shopping">Shopping</string>
-    <string name="feature_home_quick_bills">Bills</string>
     <string name="feature_home_empty_title">No transactions yet</string>
     <string name="feature_home_empty_message">Tap + to log your first expense. It takes three taps.</string>
+    <string name="feature_home_guest_banner">Guest mode: your data stays on this phone. Sign in (coming soon) to back it up and sync.</string>
+    <string name="feature_home_search">Search notes, payees, categories</string>
+    <string name="feature_home_filter_all">All</string>
+    <string name="feature_home_filter_expense">Expenses</string>
+    <string name="feature_home_filter_income">Income</string>
+    <string name="feature_home_filter_transfer">Transfers</string>
+    <string name="feature_home_today">Today</string>
+    <string name="feature_home_yesterday">Yesterday</string>
+    <string name="feature_home_transfer">Transfer</string>
+    <string name="feature_home_uncategorised">Uncategorised</string>
+    <string name="feature_home_delete">Delete</string>
+    <string name="feature_home_deleted">Transaction deleted</string>
+    <string name="feature_home_undo">Undo</string>
+    <string name="feature_home_no_match">Nothing matches this search.</string>
 </resources>

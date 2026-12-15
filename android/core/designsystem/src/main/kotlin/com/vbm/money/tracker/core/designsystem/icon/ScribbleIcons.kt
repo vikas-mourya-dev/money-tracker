@@ -7,7 +7,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * The first scribble icon set (M0): navigation, money source types and the most used categories.
+ * The scribble icon set: navigation, money source types and every category the backend seeds.
  * Each icon is drawn on a 24 x 24 grid with about 2 units of padding.
  */
 object ScribbleIcons {
@@ -52,6 +52,14 @@ object ScribbleIcons {
         line(9.5f, 9.5f, 6f, 6f)
         line(9.5f, 14.5f, 6f, 18f)
         line(14.5f, 14.5f, 18f, 18f)
+    }
+    val Search = scribbleGlyph("search") {
+        circle(10.5f, 10.5f, 6.5f)
+        line(15.3f, 15.3f, 20.5f, 20.5f)
+    }
+    val Back = scribbleGlyph("back") {
+        line(19.5f, 12f, 4.5f, 12f)
+        line(10.5f, 5.5f, 4.5f, 12f, 10.5f, 18.5f)
     }
     val Check = scribbleGlyph("check") {
         line(5f, 12.5f, 10f, 17.5f, 19.5f, 6.5f)
@@ -139,11 +147,82 @@ object ScribbleIcons {
         polygon(13.5f, 2.5f, 5.5f, 13.5f, 11.5f, 13.5f, 10f, 21.5f, 18.5f, 10f, 12.5f, 10f)
     }
 
+    // ---- More category icons (the rest of the backend's seeded keys) ----
+    val Briefcase = scribbleGlyph("briefcase") {
+        box(3f, 8f, 21f, 19.5f, 2f)
+        line(9f, 8f, 9f, 5f, 15f, 5f, 15f, 8f)
+        line(3f, 13f, 21f, 13f)
+    }
+    val Store = scribbleGlyph("store") {
+        line(3f, 9f, 4.5f, 4.5f, 19.5f, 4.5f, 21f, 9f)
+        arc(6f, 9f, 3f, 0f, 180f)
+        arc(12f, 9f, 3f, 0f, 180f)
+        arc(18f, 9f, 3f, 0f, 180f)
+        line(4.5f, 12f, 4.5f, 20f, 19.5f, 20f, 19.5f, 12f)
+        line(10f, 20f, 10f, 15.5f, 14f, 15.5f, 14f, 20f)
+    }
+    val Percent = scribbleGlyph("percent") {
+        line(18.5f, 5.5f, 5.5f, 18.5f)
+        circle(7f, 7f, 2.2f)
+        circle(17f, 17f, 2.2f)
+    }
+    val Refund = scribbleGlyph("refund") {
+        arc(13f, 13f, 6.5f, 180f, 260f)
+        line(3.5f, 9f, 6.5f, 13f, 9.5f, 9.5f)
+    }
+    val Fuel = scribbleGlyph("fuel") {
+        box(4.5f, 4f, 14f, 20.5f, 1.5f)
+        box(6.5f, 6.5f, 12f, 10.5f, 1f)
+        line(14f, 9f, 17.5f, 11f, 17.5f, 17f, 19.5f, 17f, 19.5f, 8f, 17f, 5.5f)
+    }
+    val Education = scribbleGlyph("education") {
+        polygon(2.5f, 9.5f, 12f, 5f, 21.5f, 9.5f, 12f, 14f)
+        line(6.5f, 11.5f, 6.5f, 16f, 12f, 18.5f, 17.5f, 16f, 17.5f, 11.5f)
+        line(21.5f, 9.5f, 21.5f, 15f)
+    }
+    val Film = scribbleGlyph("film") {
+        box(3.5f, 9f, 20.5f, 20f, 1.5f)
+        polygon(3.5f, 9f, 3f, 5.5f, 19.5f, 3.5f, 20f, 7f)
+        line(8.5f, 5f, 10f, 8f)
+        line(14f, 4.3f, 15.5f, 7.3f)
+    }
+    val Repeat = scribbleGlyph("repeat") {
+        line(4f, 11f, 4f, 7.5f, 19f, 7.5f)
+        line(16f, 4.5f, 19.5f, 7.5f, 16f, 10.5f)
+        line(20f, 13f, 20f, 16.5f, 5f, 16.5f)
+        line(8f, 13.5f, 4.5f, 16.5f, 8f, 19.5f)
+    }
+    val Shield = scribbleGlyph("shield") {
+        polygon(12f, 3f, 19.5f, 6f, 19f, 13f, 12f, 21f, 5f, 13f, 4.5f, 6f)
+        line(8.5f, 12f, 11f, 14.5f, 15.5f, 9.5f)
+    }
+    val Donation = scribbleGlyph("donation") {
+        curve(samples = 40, isClosed = true) { t ->
+            val a = t * 2f * PI.toFloat()
+            val x = 16f * sin(a).pow(3)
+            val y = 13f * cos(a) - 5f * cos(2 * a) - 2f * cos(3 * a) - cos(4 * a)
+            Offset(13f + x * 0.3f, 8f - y * 0.3f)
+        }
+        line(2.5f, 15f, 6f, 15f, 10f, 17.5f, 15f, 17.5f)
+        line(6f, 20.5f, 11f, 20.5f, 20.5f, 15.5f, 19f, 14f, 14f, 16.5f)
+    }
+
     /** Every icon in the set, for previews and tests. */
     val all: List<ScribbleGlyph> = listOf(
-        Home, Dashboard, Add, Reports, More, Settings, Support, Check,
+        Home, Dashboard, Add, Reports, More, Settings, Support, Search, Back, Check,
         Cash, Bank, Card, Wallet, Investment,
         Food, Groceries, Transport, Shopping, Health, Gift, Travel, Bills,
+        Briefcase, Store, Percent, Refund, Fuel, Education, Film, Repeat, Shield, Donation,
+    )
+
+    /** Icons offered when the user makes their own category: key to drawing. */
+    val pickable: List<Pair<String, ScribbleGlyph>> = listOf(
+        "utensils" to Food, "shopping-cart" to Groceries, "home" to Home, "bolt" to Bills,
+        "bus" to Transport, "gas-pump" to Fuel, "shopping-bag" to Shopping, "heart-pulse" to Health,
+        "graduation-cap" to Education, "film" to Film, "plane" to Travel, "repeat" to Repeat,
+        "landmark" to Bank, "shield" to Shield, "hand-heart" to Donation, "gift" to Gift,
+        "briefcase" to Briefcase, "store" to Store, "percent" to Percent, "undo" to Refund,
+        "cash" to Cash, "card" to Card, "wallet" to Wallet, "investment" to Investment,
     )
 
     /**
@@ -166,6 +245,16 @@ object ScribbleIcons {
         "wallet" -> Wallet
         "investment" -> Investment
         "plus-circle" -> Add
+        "briefcase" -> Briefcase
+        "store" -> Store
+        "percent" -> Percent
+        "undo" -> Refund
+        "gas-pump" -> Fuel
+        "graduation-cap" -> Education
+        "film" -> Film
+        "repeat" -> Repeat
+        "shield" -> Shield
+        "hand-heart" -> Donation
         else -> More
     }
 }

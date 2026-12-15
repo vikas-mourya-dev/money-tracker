@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTrackerTheme
@@ -29,7 +30,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            val appearance = (state as? MainUiState.Ready)?.appearance ?: return@setContent
+            val ready = state as? MainUiState.Ready ?: return@setContent
+            val appearance = ready.appearance
             val dark = appearance.isDark()
             DisposableEffect(dark) {
                 val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
@@ -37,7 +39,9 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             MoneyTrackerTheme(appearance = appearance, darkTheme = dark) {
-                MoneyTrackerApp()
+                // Read once: finishing onboarding navigates on its own, it must not rebuild the graph.
+                val startOnboarding = remember { ready.showOnboarding }
+                MoneyTrackerApp(startWithOnboarding = startOnboarding)
             }
         }
     }
