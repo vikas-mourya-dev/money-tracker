@@ -27,4 +27,36 @@
     <string name="feature_more_dynamic_color_sub">Use Material You colours from your wallpaper</string>
     <string name="feature_more_amoled">Pure black</string>
     <string name="feature_more_amoled_sub">True black backgrounds in dark mode</string>
+    <string name="feature_more_guest_title">You\'re using guest mode</string>
+    <string name="feature_more_guest_sub">Your data stays on this phone. Sign in to back it up and sync.</string>
+    <string name="feature_more_sign_in">Sign in</string>
+    <string name="feature_more_create_account">Create account</string>
+    <string name="feature_more_verify_email">Check your inbox to verify your email address.</string>
+    <string name="feature_more_sync_now">Sync now</string>
+    <string name="feature_more_sign_out">Sign out</string>
+    <string name="feature_more_sign_out_title">Sign out of this phone?</string>
+    <string name="feature_more_sign_out_message">Your data stays safe in your account. This phone\'s copy is removed until you sign in again.</string>
+    <string name="feature_more_syncing">Syncing…</string>
+    <string name="feature_more_sync_failed">Couldn\'t reach the server. It will try again.</string>
+    <string name="feature_more_synced_at">Synced %1$s</string>
+    <string name="feature_more_not_synced">Not synced yet</string>
+    <string name="feature_more_server_is">Server: %1$s</string>
+    <string name="feature_more_server_missing">Set the server address</string>
+    <string name="feature_more_server_title">Server address</string>
+    <string name="feature_more_server_message">Where your Money Tracker server runs, for example 192.168.1.5:8080/money-tracker. Leave it empty to use the app\'s default.</string>
+    <string name="feature_more_server_label">Address</string>
+    <string name="feature_more_server_invalid">Enter an http or https address</string>
+    <string name="feature_more_save">Save</string>
+    <plurals name="feature_more_sync_pending">
+        <item quantity="one">%1$d change waiting to sync</item>
+        <item quantity="other">%1$d changes waiting to sync</item>
+    </plurals>
+    <plurals name="feature_more_sync_problems">
+        <item quantity="one">%1$d item was refused by the server and stays on this phone only.</item>
+        <item quantity="other">%1$d items were refused by the server and stay on this phone only.</item>
+    </plurals>
+    <plurals name="feature_more_sign_out_pending">
+        <item quantity="one">%1$d change hasn\'t reached the server yet and will be lost. Sync first if you can.</item>
+        <item quantity="other">%1$d changes haven\'t reached the server yet and will be lost. Sync first if you can.</item>
+    </plurals>
 </resources>

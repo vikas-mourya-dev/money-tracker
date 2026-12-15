@@ -32,12 +32,29 @@ class UserPreferencesRepository @Inject constructor(
         if (id == null) prefs.remove(DEFAULT_DESTINATION) else prefs[DEFAULT_DESTINATION] = id.toString()
     }
 
-    suspend fun setOnboardingDone() = dataStore.edit { it[ONBOARDING_DONE] = true }
+    suspend fun setOnboardingDone(done: Boolean = true) = dataStore.edit { it[ONBOARDING_DONE] = done }
+
+    /** The backend address the person typed, or null to use the app's built-in one. */
+    val serverAddress: Flow<String?> = dataStore.data.map { it[SERVER_ADDRESS] }.distinctUntilChanged()
+
+    suspend fun setServerAddress(address: String?) = dataStore.edit { prefs ->
+        if (address.isNullOrBlank()) prefs.remove(SERVER_ADDRESS) else prefs[SERVER_ADDRESS] = address
+    }
+
+    /**
+     * True while guest data on the phone waits for the person to choose: move it to the account
+     * they just signed in to, or start fresh. Survives the app being closed mid-choice.
+     */
+    val guestDataChoicePending: Flow<Boolean> = dataStore.data.map { it[GUEST_CHOICE_PENDING] ?: false }.distinctUntilChanged()
+
+    suspend fun setGuestDataChoicePending(pending: Boolean) = dataStore.edit { it[GUEST_CHOICE_PENDING] = pending }
 
     private companion object {
         val DEFAULT_SOURCE = stringPreferencesKey("default_source_account_id")
         val DEFAULT_DESTINATION = stringPreferencesKey("default_destination_account_id")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val SERVER_ADDRESS = stringPreferencesKey("server_address")
+        val GUEST_CHOICE_PENDING = booleanPreferencesKey("guest_data_choice_pending")
     }
 }
 

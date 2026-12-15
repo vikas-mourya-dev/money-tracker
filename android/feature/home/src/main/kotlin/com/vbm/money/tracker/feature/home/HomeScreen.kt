@@ -71,6 +71,7 @@ import java.util.UUID
 fun HomeScreen(
     onAdd: (categoryId: UUID?) -> Unit,
     onEdit: (UUID) -> Unit,
+    onSignIn: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun HomeScreen(
             items = items,
             onAdd = onAdd,
             onEdit = onEdit,
+            onSignIn = onSignIn,
             onQuery = viewModel::setQuery,
             onType = viewModel::setType,
             onDelete = { id ->
@@ -113,6 +115,7 @@ internal fun HomeContent(
     onQuery: (String) -> Unit,
     onType: (TransactionType?) -> Unit,
     onDelete: (UUID) -> Unit,
+    onSignIn: () -> Unit = {},
     hourOfDay: Int = LocalTime.now().hour,
     today: LocalDate = LocalDate.now(),
 ) {
@@ -128,7 +131,7 @@ internal fun HomeContent(
             )
         }
         if (state.isGuest) {
-            item(key = "guest", contentType = "header") { GuestBanner(Modifier.padding(Spacing.md, Spacing.sm)) }
+            item(key = "guest", contentType = "header") { GuestBanner(onSignIn, Modifier.padding(Spacing.md, Spacing.sm)) }
         }
         item(key = "balance", contentType = "header") {
             BalanceCard(state, Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm))
@@ -180,8 +183,9 @@ internal fun HomeContent(
 }
 
 @Composable
-private fun GuestBanner(modifier: Modifier = Modifier) {
+private fun GuestBanner(onSignIn: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
+        onClick = onSignIn,
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.tertiaryContainer,
         shape = RoundedCornerShape(12.dp),

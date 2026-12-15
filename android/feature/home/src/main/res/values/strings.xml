@@ -8,7 +8,7 @@
     <string name="feature_home_spent">Spent this month</string>
     <string name="feature_home_empty_title">No transactions yet</string>
     <string name="feature_home_empty_message">Tap + to log your first expense. It takes three taps.</string>
-    <string name="feature_home_guest_banner">Guest mode: your data stays on this phone. Sign in (coming soon) to back it up and sync.</string>
+    <string name="feature_home_guest_banner">Guest mode: your data stays on this phone. Tap to sign in and back it up.</string>
     <string name="feature_home_search">Search notes, payees, categories</string>
     <string name="feature_home_filter_all">All</string>
     <string name="feature_home_filter_expense">Expenses</string>

@@ -48,11 +48,22 @@ import com.vbm.money.tracker.core.model.ThemeMode
 fun MoreScreen(
     onOpenSources: () -> Unit,
     onOpenCategories: () -> Unit,
+    onSignIn: (signUp: Boolean) -> Unit,
+    onSignedOut: () -> Unit,
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
     MoreContent(
         appearance = appearance,
+        account = account,
+        accountActions = AccountActions(
+            onSignIn = { onSignIn(false) },
+            onCreateAccount = { onSignIn(true) },
+            onSyncNow = viewModel::syncNow,
+            onSignOut = { viewModel.signOut(onSignedOut) },
+            onServerAddress = viewModel::setServerAddress,
+        ),
         onOpenSources = onOpenSources,
         onOpenCategories = onOpenCategories,
         onThemeMode = viewModel::setThemeMode,
@@ -72,6 +83,8 @@ private val comingSoon = listOf(
 @Composable
 internal fun MoreContent(
     appearance: Appearance,
+    account: AccountUi,
+    accountActions: AccountActions,
     onOpenSources: () -> Unit,
     onOpenCategories: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
@@ -81,6 +94,7 @@ internal fun MoreContent(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.md)) {
+        item(key = "account") { AccountSection(account, accountActions) }
         item { SectionTitle(stringResource(R.string.feature_more_manage)) }
         item(key = "sources") {
             NavRow(ScribbleIcons.Wallet, stringResource(R.string.feature_more_sources), stringResource(R.string.feature_more_sources_sub), onOpenSources)
@@ -231,6 +245,6 @@ private val ColorTheme.label: Int
 @Composable
 private fun MorePreview() {
     MoneyTrackerTheme {
-        MoreContent(Appearance(), {}, {}, {}, {}, {}, {})
+        MoreContent(Appearance(), AccountUi(), AccountActions(), {}, {}, {}, {}, {}, {})
     }
 }

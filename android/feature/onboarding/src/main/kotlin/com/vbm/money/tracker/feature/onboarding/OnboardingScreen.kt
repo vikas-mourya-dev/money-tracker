@@ -43,8 +43,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object OnboardingRoute
 
-fun NavGraphBuilder.onboardingScreen(onFinished: () -> Unit) {
-    composable<OnboardingRoute> { OnboardingScreen(onFinished) }
+fun NavGraphBuilder.onboardingScreen(onFinished: () -> Unit, onSignIn: () -> Unit) {
+    composable<OnboardingRoute> { OnboardingScreen(onFinished, onSignIn) }
 }
 
 private data class Page(val glyph: ScribbleGlyph, val title: Int, val body: Int)
@@ -56,13 +56,13 @@ private val pages = listOf(
 )
 
 @Composable
-fun OnboardingScreen(onFinished: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingScreen(onFinished: () -> Unit, onSignIn: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
     val cashName = stringResource(R.string.feature_onboarding_cash)
-    OnboardingContent(onStart = { viewModel.startAsGuest(cashName, onFinished) })
+    OnboardingContent(onStart = { viewModel.startAsGuest(cashName, onFinished) }, onSignIn = onSignIn)
 }
 
 @Composable
-internal fun OnboardingContent(onStart: () -> Unit) {
+internal fun OnboardingContent(onStart: () -> Unit, onSignIn: () -> Unit = {}) {
     val pager = rememberPagerState { pages.size }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == pages.lastIndex
@@ -119,13 +119,9 @@ internal fun OnboardingContent(onStart: () -> Unit) {
             ) {
                 Text(stringResource(if (last) R.string.feature_onboarding_start else R.string.feature_onboarding_next))
             }
-            Text(
-                stringResource(R.string.feature_onboarding_sign_in_later),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm),
-            )
+            TextButton(onClick = onSignIn, modifier = Modifier.fillMaxWidth().padding(top = Spacing.xs)) {
+                Text(stringResource(R.string.feature_onboarding_have_account))
+            }
         }
     }
 }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The backend runs on the owner's own computer over plain http (see backend/docs/run-on-tomcat.md),
+  so unencrypted traffic is allowed. Tokens and money data then cross the local network unencrypted:
+  switch the server to https and set cleartextTrafficPermitted="false" before using it outside a
+  trusted home network.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

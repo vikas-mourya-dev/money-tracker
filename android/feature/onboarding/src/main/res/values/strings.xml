@@ -9,6 +9,6 @@
     <string name="feature_onboarding_skip">Skip</string>
     <string name="feature_onboarding_next">Next</string>
     <string name="feature_onboarding_start">Start as guest</string>
-    <string name="feature_onboarding_sign_in_later">You can sign in later to back up and sync your data.</string>
+    <string name="feature_onboarding_have_account">I already have an account</string>
     <string name="feature_onboarding_cash">Cash</string>
 </resources>

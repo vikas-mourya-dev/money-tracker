@@ -41,7 +41,12 @@ class MainActivity : ComponentActivity() {
             MoneyTrackerTheme(appearance = appearance, darkTheme = dark) {
                 // Read once: finishing onboarding navigates on its own, it must not rebuild the graph.
                 val startOnboarding = remember { ready.showOnboarding }
-                MoneyTrackerApp(startWithOnboarding = startOnboarding)
+                val startGuestChoice = remember { ready.showGuestDataChoice }
+                MoneyTrackerApp(
+                    startWithOnboarding = startOnboarding,
+                    startWithGuestDataChoice = startGuestChoice,
+                    googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+                )
             }
         }
     }
