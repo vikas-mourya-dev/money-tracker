@@ -41,7 +41,7 @@ One package per feature under `com.moneytracker`:
 
 | Package | Holds | Phase |
 | --- | --- | --- |
-| `common` | Error handling (RFC 9457 problem details), OpenAPI config, shared web pieces | 1 |
+| `common` | Error handling (RFC 9457 problem details), security, rate limits, request ids, OpenAPI config | 1, 6 |
 | `auth` | Sign-up, login, Google sign-in, JWT, email verification, password reset | 2 |
 | `user` | Profile, preferences, default source and destination, role admin | 2 |
 | `notification` | Email outbox and templates | 2 |
@@ -49,7 +49,8 @@ One package per feature under `com.moneytracker`:
 | `category` | System and custom categories | 3 |
 | `transaction` | Income, expense and transfer | 3 |
 | `budget`, `recurring` | Budgets with alerts, recurring transactions | 4 |
-| `dashboard`, `report` | Dashboard summary, reports and export | 5 |
+| `dashboard`, `report` | Dashboard summary, reports, CSV/PDF export, summary emails | 5 |
+| `privacy` | Download all your data, delete your account | 6 |
 
 ## Database
 
@@ -116,8 +117,58 @@ Rules worth knowing:
 - Recurring rules run every minute, catch up after downtime (up to 60 occurrences), never create the same occurrence twice, pause themselves if an account is archived, and send a reminder a day before an expense.
 - Receipts are stored on disk under `APP_STORAGE_DIR` (default `./data/files`): JPEG, PNG, WebP, HEIC or PDF, up to 10 MB, 5 per transaction.
 
+## Dashboard and reports
+
+| Area | Endpoints |
+| --- | --- |
+| Dashboard | `GET /api/v1/dashboard?month=2026-12` (defaults to this month) |
+| Reports | `GET /api/v1/reports` lists them; `GET /api/v1/reports/{type}?from=&to=` runs one |
+| Report files | `GET /api/v1/reports/{type}/export?format=csv` or `format=pdf` with the same parameters |
+
+The dashboard returns, in one call: total balance and accounts, this month's income, spending and net next to last month's (with the change in spending as a percentage), the top five spending categories, spending per day, budget statuses, the last ten transactions, recurring items due in the next seven days and the unread notification count.
+
+Report types: `spending-by-category` (`categoryType=EXPENSE|INCOME`, `rollup=false` to keep subcategories apart), `income-vs-expense` and `cash-flow` (`groupBy=DAY|WEEK|MONTH|YEAR`; cash flow adds the running balance), `account-balances`, `payees` (`limit=`), `tags`, `budget-performance`. Every report has the same shape (`columns`, `rows`, `totals`), so the app can draw any of them as a table or chart. Dates are inclusive and in your timezone; amounts are in your base currency. Transfers never count as income or spending.
+
+Emails from these features:
+
+- **Summary**: monthly on the 1st (default) or weekly on Mondays, from 08:00 in your timezone, for the period just ended. Set `summaryEmailFrequency` to `NONE`, `WEEKLY` or `MONTHLY` in `/api/v1/me/preferences`.
+- **New sign-in**: when you sign in on a device name the account has not used before (in the app, and by email when your address is verified). Turn off with `notifyNewDeviceLogin`.
+
+## Your data
+
+- `GET /api/v1/me/export` downloads everything the account holds as one JSON file (no password or token hashes).
+- `DELETE /api/v1/me` deletes the account and all of its data and receipts for good. Send `{"password": "..."}`, or `{"confirm": "DELETE"}` for an account that only uses Google sign-in. The audit log keeps a line that an account was deleted, without personal details.
+
 CSV import columns (header row required, any order): `date` (`2026-12-01`, `2026-12-01 18:30` in your timezone, or ISO with offset), `type`, `amount`, `from_account`, `to_account` (or a single `account`), `category`, `payee`, `note`, `tags` (separated by `|`). Without a type, a negative amount is an expense and a positive one is income.
 
 ## Configuration
 
 Settings come from environment variables with local defaults; see `.env.example`.
+
+## Security and limits
+
+- Every response has an `X-Request-Id` header (your own is kept if you send a safe one), and every log line carries it. A 500 error includes `requestId`, so a user's report can be found in the logs.
+- Requests are limited per client IP: 10 a minute to each `/api/v1/auth/...` endpoint and 300 a minute to the rest of the API (`APP_RATE_LIMIT_AUTH`, `APP_RATE_LIMIT_API`, `APP_RATE_LIMIT_ENABLED`). Over the limit the API answers 429 with `Retry-After`. Counters live in memory, which suits one app instance; with several, limit at the proxy or move the counters to Redis.
+
+## Deploy
+
+The `prod` profile (`SPRING_PROFILES_ACTIVE=prod`) turns off the local compose services, refuses to start without JWT keys, hides Swagger unless `APP_DOCS_ENABLED=true`, trusts `X-Forwarded-*` from the reverse proxy, writes JSON logs (`LOG_FORMAT`, default `ecs`), and requires STARTTLS for SMTP.
+
+On one Linux server with Docker:
+
+1. Copy the `backend` folder to the server and create `.env.prod` from `.env.prod.example`.
+2. Make the token keys and put them in `.env.prod` (replace line breaks with `\n`):
+   ```bash
+   openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
+   openssl rsa -in jwt-private.pem -pubout -out jwt-public.pem
+   awk 'NF {printf "%s\\n", $0}' jwt-private.pem   # value for APP_JWT_PRIVATE_KEY
+   ```
+3. Start it: `docker compose -f compose.prod.yaml --env-file .env.prod up -d --build`.
+4. Put HTTPS in front of `127.0.0.1:8080`, for example with Caddy: `api.your-domain { reverse_proxy 127.0.0.1:8080 }`.
+5. Check `https://api.your-domain/actuator/health` returns `{"status":"UP"}`.
+
+Backups: the `backup` service writes a `pg_dump` to `./backups` every day and keeps 14 days (`BACKUP_KEEP_DAYS`). Copy that folder somewhere off the server as well. Receipts live in the `files` volume; back that up too. To restore: `docker compose -f compose.prod.yaml exec -T postgres pg_restore --clean --if-exists -U moneytracker -d moneytracker < backups/<file>.dump`.
+
+Updating: pull the new code and run step 3 again. Flyway applies new migrations on start.
+
+API description: `docs/openapi.json` (regenerate with `./mvnw test -Dtest=OpenApiDocTests -Dopenapi.write=true`), or `/swagger-ui` when docs are on.

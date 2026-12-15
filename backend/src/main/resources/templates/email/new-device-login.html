@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; color: #222; max-width: 560px;">
+<h2>New sign-in</h2>
+<p>Hi <span th:text="${name}">there</span>,</p>
+<p>Your Money Tracker account was just signed in on <strong th:text="${device}">a new device</strong>
+   at <span th:text="${time}">now</span> using <span th:text="${method}">password</span>.</p>
+<p>If this was you, there is nothing to do. If not, change your password now and use
+   "Sign out everywhere" in the app's security settings.</p>
+<p style="color:#777;font-size:12px;">You can turn off new sign-in emails in the app's notification settings.</p>
+</body>
+</html>

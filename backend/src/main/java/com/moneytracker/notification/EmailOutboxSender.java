@@ -73,7 +73,8 @@ public class EmailOutboxSender {
         MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
         helper.setFrom(props.from());
         helper.setTo((String) payload.get("to"));
-        helper.setSubject(type.subject());
+        Object subject = vars.get("subject");
+        helper.setSubject(subject instanceof String s && !s.isBlank() ? s : type.subject());
         helper.setText(html, true);
         mailSender.send(message);
     }

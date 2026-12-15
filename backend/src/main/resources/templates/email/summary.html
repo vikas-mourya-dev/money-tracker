@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; color: #222; max-width: 560px;">
+<h2 th:text="${heading}">Your monthly summary</h2>
+<p>Hi <span th:text="${name}">there</span>,</p>
+<p>Here is how <span th:text="${periodLabel}">last month</span> went
+   (<span th:text="${from}">from</span> to <span th:text="${to}">to</span>).</p>
+<table style="border-collapse: collapse; width: 100%;">
+  <tr><td style="padding:4px 0;">Income</td>
+      <td style="text-align:right;" th:text="${income} + ' ' + ${currency}">0</td></tr>
+  <tr><td style="padding:4px 0;">Spent</td>
+      <td style="text-align:right;" th:text="${expense} + ' ' + ${currency}">0</td></tr>
+  <tr style="font-weight:bold;"><td style="padding:4px 0;border-top:1px solid #ddd;">Net</td>
+      <td style="text-align:right;border-top:1px solid #ddd;" th:text="${net} + ' ' + ${currency}">0</td></tr>
+</table>
+<div th:if="${!#lists.isEmpty(topCategories)}">
+  <h3 style="margin-bottom:4px;">Where the money went</h3>
+  <table style="border-collapse: collapse; width: 100%;">
+    <tr th:each="c : ${topCategories}">
+      <td style="padding:3px 0;" th:text="${c.category}">Food</td>
+      <td style="text-align:right;" th:text="${c.total} + ' ' + ${currency} + ' (' + ${c.share} + '%)'">0</td>
+    </tr>
+  </table>
+</div>
+<p th:if="${overBudget > 0}" style="color:#b00020;">
+  <span th:text="${overBudget}">1</span> budget(s) went over their limit.</p>
+<p style="color:#777;font-size:12px;">You can change or turn off summary emails in the app's notification settings.</p>
+</body>
+</html>

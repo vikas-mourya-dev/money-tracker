@@ -46,11 +46,13 @@ public class AuthService {
     private final AuditService audit;
     private final AppSecurityProperties props;
     private final LinkProperties links;
+    private final NewDeviceAlert newDeviceAlert;
 
     AuthService(UserRepository users, UserIdentityRepository identities, UserAccountService accounts,
             RefreshTokenRepository refreshTokens, VerificationTokenRepository verificationTokens,
             AccessTokenService accessTokens, GoogleIdTokenVerifier google, PasswordEncoder passwordEncoder,
-            NotificationService notifications, AuditService audit, AppSecurityProperties props, LinkProperties links) {
+            NotificationService notifications, AuditService audit, AppSecurityProperties props, LinkProperties links,
+            NewDeviceAlert newDeviceAlert) {
         this.users = users;
         this.identities = identities;
         this.accounts = accounts;
@@ -63,6 +65,7 @@ public class AuthService {
         this.audit = audit;
         this.props = props;
         this.links = links;
+        this.newDeviceAlert = newDeviceAlert;
     }
 
     // ---------- sign-up and login ----------
@@ -98,6 +101,7 @@ public class AuthService {
         user.setLockedUntil(null);
         user.setLastLoginAt(now);
         audit.record(user.getId(), "LOGIN", "user", user.getId(), Map.of("method", "password"));
+        newDeviceAlert.check(user, deviceName, "email and password");
         return issueTokens(user, UUID.randomUUID(), deviceName);
     }
 
@@ -148,6 +152,7 @@ public class AuthService {
         }
         user.setLastLoginAt(Instant.now());
         audit.record(user.getId(), "LOGIN", "user", user.getId(), Map.of("method", method));
+        newDeviceAlert.check(user, deviceName, "Google");
         return issueTokens(user, UUID.randomUUID(), deviceName);
     }
 

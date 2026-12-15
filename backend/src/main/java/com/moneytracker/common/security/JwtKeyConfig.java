@@ -13,6 +13,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.converter.RsaKeyConverters;
@@ -30,12 +31,16 @@ class JwtKeyConfig {
     private static final Logger log = LoggerFactory.getLogger(JwtKeyConfig.class);
 
     @Bean
-    RSAKey jwtSigningKey(AppSecurityProperties props) {
+    RSAKey jwtSigningKey(AppSecurityProperties props,
+            @Value("${app.security.require-jwt-key:false}") boolean requireKey) {
         RSAPublicKey publicKey;
         RSAPrivateKey privateKey;
         if (hasText(props.jwtPrivateKey()) && hasText(props.jwtPublicKey())) {
             privateKey = RsaKeyConverters.pkcs8().convert(stream(props.jwtPrivateKey()));
             publicKey = RsaKeyConverters.x509().convert(stream(props.jwtPublicKey()));
+        } else if (requireKey) {
+            throw new IllegalStateException("APP_JWT_PRIVATE_KEY and APP_JWT_PUBLIC_KEY must be set in production."
+                    + " See README, section Deploy.");
         } else {
             log.warn("No JWT key configured (APP_JWT_PRIVATE_KEY / APP_JWT_PUBLIC_KEY): generating a temporary key."
                     + " Tokens will stop working on restart. Configure a key outside local development.");

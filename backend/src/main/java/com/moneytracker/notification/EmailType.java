@@ -8,7 +8,9 @@ public enum EmailType {
     PASSWORD_CHANGED("Your Money Tracker password was changed", "password-changed"),
     BUDGET_ALERT("Budget alert from Money Tracker", "budget-alert"),
     LARGE_TRANSACTION("Large transaction recorded", "large-transaction"),
-    RECURRING_REMINDER("Upcoming recurring payment", "recurring-reminder");
+    RECURRING_REMINDER("Upcoming recurring payment", "recurring-reminder"),
+    SUMMARY("Your Money Tracker summary", "summary"),
+    NEW_DEVICE_LOGIN("New sign-in to your Money Tracker account", "new-device-login");
 
     private final String subject;
     private final String template;

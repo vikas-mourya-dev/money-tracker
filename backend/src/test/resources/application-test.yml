@@ -8,3 +8,9 @@ app:
   security:
     google-client-ids: test-client-id
     admin-emails: admin@example.com
+  summary:
+    scheduler-enabled: false
+  rate-limit:
+    # Tests share one IP; RateLimiterTests covers the limiter itself.
+    auth-per-minute: 100000
+    api-per-minute: 100000

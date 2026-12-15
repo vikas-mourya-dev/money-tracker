@@ -14,3 +14,5 @@ target/
 bin/
 out/
 data/
+.env.prod
+backups/

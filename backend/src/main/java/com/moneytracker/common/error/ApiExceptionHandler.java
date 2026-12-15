@@ -57,8 +57,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unhandled error", ex);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Unexpected error",
+        ProblemDetail pd = problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Unexpected error",
                 "Something went wrong. Please try again.");
+        String requestId = org.slf4j.MDC.get(com.moneytracker.common.web.RequestIdFilter.MDC_KEY);
+        if (requestId != null) {
+            pd.setProperty("requestId", requestId); // quote this when reporting the problem
+        }
+        return pd;
     }
 
     @Override

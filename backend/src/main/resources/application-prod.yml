@@ -1,0 +1,52 @@
+# Production profile: SPRING_PROFILES_ACTIVE=prod. Every secret comes from the environment; see README, Deploy.
+spring:
+  docker:
+    compose:
+      enabled: false
+  mail:
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+  datasource:
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+
+server:
+  # Behind a reverse proxy (nginx, Caddy, a cloud load balancer) that sets X-Forwarded-For/Proto.
+  forward-headers-strategy: framework
+  shutdown: graceful
+  compression:
+    enabled: true
+    mime-types: application/json,application/problem+json,text/csv
+
+logging:
+  structured:
+    format:
+      # JSON log lines for a log collector; set LOGGING_STRUCTURED_FORMAT_CONSOLE= to get plain text.
+      console: ${LOG_FORMAT:ecs}
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${APP_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${APP_DOCS_ENABLED:false}
+
+app:
+  security:
+    # Refuse to start without real signing keys, so tokens survive restarts and cannot be forged.
+    require-jwt-key: true
+    cors-allowed-origins: ${APP_CORS_ORIGINS:}
+  storage:
+    local-dir: ${APP_STORAGE_DIR:/data/files}
