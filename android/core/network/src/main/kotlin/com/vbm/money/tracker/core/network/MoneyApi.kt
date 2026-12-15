@@ -2,6 +2,7 @@ package com.vbm.money.tracker.core.network
 
 import okhttp3.ResponseBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.PATCH
@@ -54,6 +55,33 @@ interface MoneyApi {
 
     @POST("api/v1/support/tickets")
     suspend fun createTicket(@Body body: SupportTicketRequest): SupportTicketDto
+
+    @GET("api/v1/budgets")
+    suspend fun budgets(): List<BudgetDto>
+
+    @POST("api/v1/budgets")
+    suspend fun createBudget(@Body body: BudgetRequest): BudgetDto
+
+    @PUT("api/v1/budgets/{id}")
+    suspend fun updateBudget(@Path("id") id: String, @Body body: BudgetRequest): BudgetDto
+
+    @DELETE("api/v1/budgets/{id}")
+    suspend fun deleteBudget(@Path("id") id: String)
+
+    @GET("api/v1/recurring")
+    suspend fun recurring(): List<RecurringDto>
+
+    @POST("api/v1/recurring")
+    suspend fun createRecurring(@Body body: RecurringRequest): RecurringDto
+
+    @PUT("api/v1/recurring/{id}")
+    suspend fun updateRecurring(@Path("id") id: String, @Body body: RecurringRequest): RecurringDto
+
+    @DELETE("api/v1/recurring/{id}")
+    suspend fun deleteRecurring(@Path("id") id: String)
+
+    @GET("api/v1/recurring/upcoming")
+    suspend fun upcoming(@Query("days") days: Int): List<UpcomingDto>
 }
 
 /** Sign-in calls. They carry no access token, so the session can use them to get one. */

@@ -9,7 +9,15 @@ import com.vbm.money.tracker.core.data.insightsFor
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTrackerTheme
 import com.vbm.money.tracker.core.model.Appearance
 import com.vbm.money.tracker.core.model.ColorTheme
+import com.vbm.money.tracker.core.model.Budget
+import com.vbm.money.tracker.core.model.BudgetPeriod
+import com.vbm.money.tracker.core.model.BudgetProgress
 import com.vbm.money.tracker.core.model.PeriodTotals
+import com.vbm.money.tracker.core.model.TransactionType
+import com.vbm.money.tracker.core.model.UpcomingPayment
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +27,7 @@ import java.time.YearMonth
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w400dp-h2200dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w400dp-h2400dp-xhdpi")
 class DashboardScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -41,8 +49,27 @@ class DashboardScreenshotTest {
             insights = insightsFor(report, sampleToday),
             canGoBack = true,
             canGoForward = false,
+            budgets = if (empty) emptyList() else sampleBudgets,
+            upcoming = if (empty) emptyList() else sampleUpcoming,
         )
     }
+
+    private fun budget(name: String?, icon: String?, amount: Long, spent: Long, period: BudgetPeriod = BudgetPeriod.MONTHLY) =
+        BudgetProgress(
+            Budget(UUID.randomUUID(), name?.let { UUID.randomUUID() }, name, icon, null, period, amount, 80, true),
+            LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), spent,
+        )
+
+    private val sampleBudgets = listOf(
+        budget("Food and dining", "utensils", 8_000_00, 7_400_00),
+        budget(null, null, 40_000_00, 26_500_00),
+        budget("Shopping", "shopping-bag", 5_000_00, 5_600_00),
+    )
+
+    private val sampleUpcoming = listOf(
+        UpcomingPayment(UUID.randomUUID(), Instant.parse("2026-12-17T00:30:00Z"), TransactionType.EXPENSE, 649_00, "Netflix"),
+        UpcomingPayment(UUID.randomUUID(), Instant.parse("2026-12-20T00:30:00Z"), TransactionType.EXPENSE, 18_000_00, "Rent"),
+    )
 
     private fun shot(name: String, state: DashboardUiState, theme: ColorTheme, dark: Boolean) {
         compose.setContent {

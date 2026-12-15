@@ -52,6 +52,8 @@ fun MoreScreen(
     onSignedOut: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSupport: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenRecurring: () -> Unit,
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -74,14 +76,10 @@ fun MoreScreen(
         onAmoledBlack = viewModel::setAmoledBlack,
         onOpenSettings = onOpenSettings,
         onOpenSupport = onOpenSupport,
+        onOpenBudgets = onOpenBudgets,
+        onOpenRecurring = onOpenRecurring,
     )
 }
-
-/** Sections that arrive in later milestones; shown so the layout is real, but not tappable yet. */
-private val comingSoon = listOf(
-    Triple(ScribbleIcons.Investment, R.string.feature_more_budgets, R.string.feature_more_budgets_sub),
-    Triple(ScribbleIcons.Bills, R.string.feature_more_recurring, R.string.feature_more_recurring_sub),
-)
 
 @Composable
 internal fun MoreContent(
@@ -96,6 +94,8 @@ internal fun MoreContent(
     onAmoledBlack: (Boolean) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
+    onOpenBudgets: () -> Unit = {},
+    onOpenRecurring: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.md)) {
@@ -107,8 +107,11 @@ internal fun MoreContent(
         item(key = "categories") {
             NavRow(ScribbleIcons.Shopping, stringResource(R.string.feature_more_categories), stringResource(R.string.feature_more_categories_sub), onOpenCategories)
         }
-        comingSoon.forEach { (glyph, title, sub) ->
-            item(key = title) { ComingSoonRow(glyph, stringResource(title), stringResource(sub)) }
+        item(key = "budgets") {
+            NavRow(ScribbleIcons.Investment, stringResource(R.string.feature_more_budgets), stringResource(R.string.feature_more_budgets_sub), onOpenBudgets)
+        }
+        item(key = "recurring") {
+            NavRow(ScribbleIcons.Bills, stringResource(R.string.feature_more_recurring), stringResource(R.string.feature_more_recurring_sub), onOpenRecurring)
         }
         item { SectionTitle(stringResource(R.string.feature_more_app)) }
         item(key = "settings") {
@@ -192,21 +195,6 @@ private fun NavRow(glyph: ScribbleGlyph, title: String, subtitle: String, onClic
         onClick = onClick,
         supportingContent = { Text(subtitle) },
         leadingContent = { ScribbleIcon(glyph, contentDescription = null) },
-    ) { Text(title) }
-}
-
-@Composable
-private fun ComingSoonRow(glyph: ScribbleGlyph, title: String, subtitle: String) {
-    ListItem(
-        supportingContent = { Text(subtitle) },
-        leadingContent = { ScribbleIcon(glyph, contentDescription = null) },
-        trailingContent = {
-            Text(
-                stringResource(R.string.feature_more_soon),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
     ) { Text(title) }
 }
 

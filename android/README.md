@@ -26,6 +26,15 @@ it all to the backend. Ids are UUIDs made on the phone, money is stored in paise
   Conflicts go to the newer edit (by `updatedAt`); refused rows stay on the phone and are counted
   in More. Signing out clears the phone's copy. The contract is in `backend/docs/sync-contract.md`.
 
+## Budgets and recurring
+
+- Budgets are kept in Room (database version 2, migrated automatically from 1) and their progress is
+  worked out on the phone, so it works offline. A category budget also counts its subcategories.
+  Signed in, changes go to `/api/v1/budgets` first; a guest gets one budget on all spending, and it
+  moves to the account with the rest of the guest data.
+- Recurring rules need an account, because the server adds their transactions on schedule
+  (`/api/v1/recurring`); the phone gets them with the next sync.
+
 ## Notifications and app lock
 
 - No push service is used. After each background sync the app reads the server's alerts
@@ -96,8 +105,9 @@ recorded images live in each module's `screenshots/` folder.
 | `feature:settings` | Profile, password, app lock, phone notifications, email alerts, export and delete your data |
 | `feature:support` | FAQ, contact form (questions, bugs, ideas) with optional diagnostics, what's new, privacy |
 | `feature:onboarding` | First-run intro and "start as guest" |
-| `feature:dashboard` | Net worth, month summary, spending donut, daily bars, insights |
-| `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV export |
+| `feature:dashboard` | Net worth, budget bars, payments coming up this week, month summary, spending donut, daily bars, insights |
+| `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV and PDF export |
+| `feature:planning` | Budgets (week, month or year, per category or all spending, alert level) and recurring rules with what's coming up |
 | `feature:more` | Links to sources and categories, account and sync, appearance settings, budgets and support (coming) |
 | `build-logic` | Gradle convention plugins shared by the modules |
 

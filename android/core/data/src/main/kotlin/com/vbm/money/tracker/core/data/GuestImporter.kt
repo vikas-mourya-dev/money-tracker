@@ -32,6 +32,7 @@ class GuestImporter @Inject constructor(
     private val sync: SyncEngine,
     private val local: LocalDataRepository,
     private val prefs: UserPreferencesRepository,
+    private val budgets: BudgetRepository,
 ) {
     private val dao = db.syncDao()
 
@@ -92,6 +93,8 @@ class GuestImporter @Inject constructor(
         // Everything live has been sent; the outbox only held the guest's history of edits.
         dao.clearOutbox()
         local.resetSyncState()
+        // Budgets aren't part of the import call; the guest's one budget goes up on its own.
+        budgets.uploadGuestBudgets()
         prefs.setGuestDataChoicePending(false)
         sync.sync()
         return ImportReport(moved, existing, renamed, refused)

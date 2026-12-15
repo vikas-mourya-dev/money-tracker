@@ -39,4 +39,11 @@
         <item quantity="one">Across %1$d source</item>
         <item quantity="other">Across %1$d sources</item>
     </plurals>
+    <string name="feature_dashboard_budgets">Budgets</string>
+    <string name="feature_dashboard_see_all">See all</string>
+    <string name="feature_dashboard_all_spending">All spending</string>
+    <string name="feature_dashboard_spent_of">%1$s of %2$s</string>
+    <string name="feature_dashboard_percent">%1$d%%</string>
+    <string name="feature_dashboard_upcoming">Coming up this week</string>
+    <string name="feature_dashboard_recurring_payment">Recurring payment</string>
 </resources>

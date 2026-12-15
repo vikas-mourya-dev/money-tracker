@@ -100,13 +100,17 @@ class SyncWorker @AssistedInject constructor(
     private val engine: SyncEngine,
     private val prefs: UserPreferencesRepository,
     private val alerts: ServerAlerts,
+    private val budgets: BudgetRepository,
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (prefs.guestDataChoicePending.first()) return Result.success()
         return try {
             val report = engine.sync()
             // Alerts are a bonus on top of sync: a failure here never fails the sync.
-            if (report != null) runCatching { alerts.check() }
+            if (report != null) {
+                runCatching { budgets.refresh() }
+                runCatching { alerts.check() }
+            }
             Result.success()
         } catch (e: ApiError.Unreachable) {
             if (runAttemptCount < 5) Result.retry() else Result.failure()

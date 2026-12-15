@@ -117,3 +117,22 @@ data class SyncStateEntity(
     val cursor: String?,
     @ColumnInfo(name = "last_synced_at") val lastSyncedAt: Long?,
 )
+
+/**
+ * A spending limit for one expense category (and its sub-categories), or for all spending when
+ * [categoryId] is null. Signed in, the server owns budgets and this table is its copy; as a guest
+ * the phone keeps the one overall budget guests get.
+ */
+@Entity(tableName = "budgets")
+data class BudgetEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "category_id") val categoryId: String?,
+    /** WEEKLY, MONTHLY or YEARLY; weeks start on Monday, as on the server. */
+    val period: String,
+    val amount: Long,
+    val currency: String = "INR",
+    @ColumnInfo(name = "alert_threshold_pct") val alertThresholdPct: Int = 80,
+    val active: Boolean = true,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)

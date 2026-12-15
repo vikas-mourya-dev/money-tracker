@@ -33,6 +33,8 @@ object DatabaseModule {
     @Provides fun outboxDao(db: MoneyDatabase): OutboxDao = db.outboxDao()
     @Provides fun reportDao(db: MoneyDatabase): ReportDao = db.reportDao()
     @Provides fun syncDao(db: MoneyDatabase): SyncDao = db.syncDao()
+
+    @Provides fun budgetDao(db: MoneyDatabase): com.vbm.money.tracker.core.database.dao.BudgetDao = db.budgetDao()
 }
 
 /** Seeds the system categories in the same transaction that creates the database. */

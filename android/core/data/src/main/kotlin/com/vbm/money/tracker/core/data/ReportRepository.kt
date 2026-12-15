@@ -104,6 +104,25 @@ class ReportRepository @Inject constructor(
         return toCsv(dao.rowsBetween(from, to))
     }
 
+    /** The period's transactions for a PDF, oldest first. Guests get the same window as reports. */
+    suspend fun exportLines(requested: DateSpan): List<com.vbm.money.tracker.core.model.ExportLine> {
+        val earliest = if (accountMode.isGuest()) today().minusDays(GuestLimits.REPORT_HISTORY_DAYS - 1L) else null
+        val (from, to) = clip(requested, earliest).millis()
+        return dao.rowsBetween(from, to).map { r ->
+            val t = r.transaction
+            com.vbm.money.tracker.core.model.ExportLine(
+                date = java.time.Instant.ofEpochMilli(t.occurredAt).atZone(env.zone).toLocalDate(),
+                type = com.vbm.money.tracker.core.model.TransactionType.valueOf(t.type),
+                amount = t.amount,
+                category = r.categoryName,
+                from = r.sourceName,
+                to = r.destinationName,
+                payee = t.payee,
+                note = t.note,
+            )
+        }
+    }
+
     /**
      * Every transaction on the phone as CSV. Unlike reports this isn't limited for guests: it is
      * their backup, and the data is theirs.

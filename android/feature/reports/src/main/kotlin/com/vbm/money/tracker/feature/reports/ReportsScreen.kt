@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +46,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vbm.money.tracker.core.designsystem.util.shareBytes
 import com.vbm.money.tracker.core.designsystem.util.shareTextFile
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.vbm.money.tracker.core.designsystem.chart.BarChart
 import com.vbm.money.tracker.core.designsystem.chart.BarGroup
 import com.vbm.money.tracker.core.designsystem.chart.DonutChart
@@ -79,8 +85,17 @@ fun ReportsScreen(modifier: Modifier = Modifier, viewModel: ReportsViewModel = h
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.feature_reports_share_title)
-    LaunchedEffect(viewModel) {
-        viewModel.exportEvents.collect { shareCsv(context, it, shareTitle) }
+    val labels = pdfLabels(state?.span)
+    LaunchedEffect(viewModel, labels) {
+        viewModel.exportEvents.collect { export ->
+            when (export) {
+                is CsvExport -> shareTextFile(context, export.fileName, export.content, "text/csv", shareTitle)
+                is PdfExport -> {
+                    val bytes = withContext(Dispatchers.Default) { ReportPdf.write(export.report, export.lines, labels) }
+                    shareBytes(context, export.fileName, bytes, "application/pdf", shareTitle)
+                }
+            }
+        }
     }
     state?.let {
         ReportsContent(
@@ -90,14 +105,30 @@ fun ReportsScreen(modifier: Modifier = Modifier, viewModel: ReportsViewModel = h
             onPrevious = viewModel::previous,
             onNext = viewModel::next,
             onTab = viewModel::setTab,
-            onExport = viewModel::exportCsv,
+            onExport = viewModel::export,
             modifier = modifier,
         )
     }
 }
 
-private fun shareCsv(context: Context, export: CsvExport, title: String) =
-    shareTextFile(context, export.fileName, export.content, "text/csv", title)
+@Composable
+private fun pdfLabels(span: DateSpan?): PdfLabels {
+    val page = stringResource(R.string.feature_reports_pdf_page)
+    return PdfLabels(
+        title = stringResource(R.string.feature_reports_pdf_title),
+        period = span?.let { spanLabel(it) }.orEmpty(),
+        income = stringResource(R.string.feature_reports_income),
+        spending = stringResource(R.string.feature_reports_pdf_spending),
+        net = stringResource(R.string.feature_reports_net),
+        byCategory = stringResource(R.string.feature_reports_pdf_by_category),
+        bySource = stringResource(R.string.feature_reports_pdf_by_source),
+        transactions = stringResource(R.string.feature_reports_pdf_transactions),
+        moneyIn = stringResource(R.string.feature_reports_pdf_in),
+        moneyOut = stringResource(R.string.feature_reports_pdf_out),
+        page = { n -> page.format(n) },
+        uncategorised = stringResource(R.string.feature_reports_pdf_uncategorised),
+    )
+}
 
 private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
@@ -118,7 +149,7 @@ internal fun ReportsContent(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onTab: (ReportTab) -> Unit,
-    onExport: () -> Unit,
+    onExport: (ExportFormat) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pickingDates by rememberSaveable { mutableStateOf(false) }
@@ -135,8 +166,21 @@ internal fun ReportsContent(
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs).semantics { heading() },
                 )
-                IconButton(onClick = onExport, enabled = report.transactionCount > 0) {
-                    ScribbleIcon(ScribbleIcons.Share, contentDescription = stringResource(R.string.feature_reports_export))
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menu = true }, enabled = report.transactionCount > 0) {
+                        ScribbleIcon(ScribbleIcons.Share, contentDescription = stringResource(R.string.feature_reports_export))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.feature_reports_export_pdf)) },
+                            onClick = { menu = false; onExport(ExportFormat.PDF) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.feature_reports_export_csv)) },
+                            onClick = { menu = false; onExport(ExportFormat.CSV) },
+                        )
+                    }
                 }
             }
         }
