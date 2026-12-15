@@ -24,18 +24,19 @@ The app creates every table and the starting data itself (Flyway) the first time
 ## 2. Settings file
 
 ```bat
-mkdir C:\default-studio\personal\money-tracker\config
-copy backend\tomcat\money-tracker.yml.example C:\default-studio\personal\money-tracker\config\money-tracker.yml
+cd C:\default-studio\personal\money-tracker\backend
+mkdir config
+copy tomcat\money-tracker.yml.example config\money-tracker.yml
 ```
 
-Fill it in with steps 3 to 5. It holds passwords, so it lives outside the code folder and is never committed.
+Fill it in with steps 3 to 5. It holds passwords: `config/` is in `.gitignore`, so it is never committed.
 
 ## 3. Token keys
 
 The app signs login tokens with an RSA key pair, so logins survive Tomcat restarts. In **Git Bash**:
 
 ```bash
-cd /c/default-studio/personal/money-tracker/config
+cd /c/default-studio/personal/money-tracker/backend/config
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt-private.pem
 openssl rsa -in jwt-private.pem -pubout -out jwt-public.pem
 ```

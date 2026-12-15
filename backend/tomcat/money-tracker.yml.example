@@ -1,6 +1,6 @@
 # Your private settings for the war on Tomcat. Copy to
-#   C:\default-studio\personal\money-tracker\config\money-tracker.yml
-# (outside the code folder, so it is never committed) and fill in the blanks.
+#   C:\default-studio\personal\money-tracker\backend\config\money-tracker.yml
+# (config/ is in .gitignore, so it is never committed) and fill in the blanks.
 # Guide: docs/run-on-tomcat.md
 
 spring:

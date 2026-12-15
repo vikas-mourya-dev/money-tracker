@@ -16,3 +16,5 @@ out/
 data/
 .env.prod
 backups/
+# Private local settings (passwords, keys)
+config/
