@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -21,17 +22,58 @@ public class NotificationService {
 
     private final NotificationRepository repository;
     private final JsonMapper json;
+    private final JdbcTemplate jdbc;
 
-    public NotificationService(NotificationRepository repository, JsonMapper json) {
+    public NotificationService(NotificationRepository repository, JsonMapper json, JdbcTemplate jdbc) {
         this.repository = repository;
         this.json = json;
+        this.jdbc = jdbc;
+    }
+
+    /** Adds a message to the user's in-app list. */
+    @Transactional
+    public Notification addInApp(UUID userId, String type, Map<String, Object> data) {
+        Notification n = new Notification(userId, type, Notification.IN_APP, json.writeValueAsString(data));
+        n.markDelivered();
+        return repository.save(n);
+    }
+
+    /**
+     * True if a notification of this type already exists for the user with this dedupe key, so the same alert
+     * (for example "budget X passed 80% in December") is sent once.
+     */
+    public boolean alreadySent(UUID userId, String type, String dedupeKey) {
+        Integer n = jdbc.queryForObject("""
+                SELECT count(*) FROM notifications WHERE user_id = ? AND type = ? AND payload->>'dedupeKey' = ?
+                """, Integer.class, userId, type, dedupeKey);
+        return n != null && n > 0;
+    }
+
+    /** Whether this user wants optional emails at all: only verified addresses get them. */
+    public boolean canEmail(UUID userId) {
+        Boolean verified = jdbc.queryForObject("SELECT email_verified FROM users WHERE id = ?", Boolean.class, userId);
+        return Boolean.TRUE.equals(verified);
+    }
+
+    public String emailOf(UUID userId) {
+        return jdbc.queryForObject("SELECT email FROM users WHERE id = ?", String.class, userId);
     }
 
     @Transactional
     public Notification queueEmail(UUID userId, String to, EmailType type, Map<String, Object> variables) {
+        return queueEmail(userId, to, type, variables, null);
+    }
+
+    /** Queues an email; a non-null dedupe key lets {@link #alreadySent} find it later. */
+    @Transactional
+    public Notification queueEmail(UUID userId, String to, EmailType type, Map<String, Object> variables,
+            String dedupeKey) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("to", to);
         payload.put("vars", variables);
+        if (dedupeKey != null) {
+            payload.put("dedupeKey", dedupeKey);
+        }
         return repository.save(new Notification(userId, type.name(), Notification.EMAIL,
                 json.writeValueAsString(payload)));
     }

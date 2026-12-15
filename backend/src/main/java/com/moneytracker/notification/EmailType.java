@@ -5,7 +5,10 @@ public enum EmailType {
 
     VERIFY_EMAIL("Verify your email for Money Tracker", "verify-email"),
     PASSWORD_RESET("Reset your Money Tracker password", "password-reset"),
-    PASSWORD_CHANGED("Your Money Tracker password was changed", "password-changed");
+    PASSWORD_CHANGED("Your Money Tracker password was changed", "password-changed"),
+    BUDGET_ALERT("Budget alert from Money Tracker", "budget-alert"),
+    LARGE_TRANSACTION("Large transaction recorded", "large-transaction"),
+    RECURRING_REMINDER("Upcoming recurring payment", "recurring-reminder");
 
     private final String subject;
     private final String template;

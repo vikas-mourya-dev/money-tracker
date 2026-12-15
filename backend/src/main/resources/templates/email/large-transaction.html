@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; color: #222; max-width: 560px;">
+<h2>Large transaction recorded</h2>
+<p>Hi <span th:text="${name}">there</span>, an expense of <strong th:text="${amount} + ' ' + ${currency}">0</strong>
+   <span th:if="${payee}" th:text="'to ' + ${payee}"></span> was just recorded on <span th:text="${account}">your account</span>.</p>
+<p style="color:#777;font-size:12px;">You get this because the amount is above your large-transaction alert. Change it in the app's notification settings.</p>
+</body>
+</html>

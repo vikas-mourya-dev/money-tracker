@@ -13,3 +13,4 @@ target/
 .factorypath
 bin/
 out/
+data/

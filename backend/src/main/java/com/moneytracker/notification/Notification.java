@@ -17,6 +17,7 @@ import org.hibernate.annotations.CreationTimestamp;
 public class Notification {
 
     public static final String EMAIL = "EMAIL";
+    public static final String IN_APP = "IN_APP";
     public static final String PENDING = "PENDING";
     public static final String SENT = "SENT";
     public static final String FAILED = "FAILED";
@@ -56,6 +57,18 @@ public class Notification {
         this.sentAt = at;
         this.payload = redactedPayload;
         this.lastError = null;
+    }
+
+    /** In-app notifications are delivered as soon as they are stored. */
+    public void markDelivered() {
+        this.status = SENT;
+        this.sentAt = Instant.now();
+    }
+
+    public void markRead(Instant at) {
+        if (readAt == null) {
+            readAt = at;
+        }
     }
 
     public void markAttemptFailed(String error, int maxAttempts) {

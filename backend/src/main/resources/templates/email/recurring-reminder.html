@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body style="font-family: Arial, sans-serif; color: #222; max-width: 560px;">
+<h2>Upcoming payment</h2>
+<p>Hi <span th:text="${name}">there</span>, your recurring payment
+   <strong th:text="${title}">payment</strong> of <strong th:text="${amount} + ' ' + ${currency}">0</strong>
+   will be recorded on <span th:text="${date}">tomorrow</span>.</p>
+</body>
+</html>

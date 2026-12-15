@@ -92,6 +92,32 @@ How it works:
 2. Set `APP_GOOGLE_CLIENT_IDS` to the Web client id.
 3. The app sends the Google ID token to `POST /api/v1/auth/google`. The backend checks its signature against Google's keys, the issuer, the audience and expiry; it links to an existing account with the same email, or creates one.
 
+## Money features
+
+| Area | Endpoints |
+| --- | --- |
+| Accounts (money sources) | `GET/POST /api/v1/accounts`, `GET/PUT/DELETE /api/v1/accounts/{id}`, `GET /api/v1/accounts/{id}/balance-history?from=&to=` |
+| Default source, destination and categories | `GET/PUT /api/v1/me/defaults` |
+| Categories | `GET/POST /api/v1/categories`, `PUT/DELETE /api/v1/categories/{id}` |
+| Transactions | `GET/POST /api/v1/transactions`, `GET/PUT/DELETE /api/v1/transactions/{id}`, `POST /api/v1/transactions/bulk`, `GET /api/v1/transactions/tags` |
+| CSV | `GET /api/v1/transactions/export`, `POST /api/v1/transactions/import` (multipart `file`, `dryRun=true` to check first) |
+| Receipts | `GET/POST /api/v1/transactions/{id}/attachments`, `GET/DELETE /api/v1/transactions/{id}/attachments/{attachmentId}` |
+| Budgets | `GET/POST /api/v1/budgets`, `PUT/DELETE /api/v1/budgets/{id}`, `GET /api/v1/budgets/status`, `GET /api/v1/budgets/{id}/status` |
+| Recurring | `GET/POST /api/v1/recurring`, `GET/PUT/DELETE /api/v1/recurring/{id}`, `GET /api/v1/recurring/upcoming?days=30` |
+| In-app notifications | `GET /api/v1/notifications`, `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all` |
+
+Rules worth knowing:
+
+- **INCOME** has only a destination account, **EXPENSE** only a source, **TRANSFER** both (different accounts, same currency, no category). A missing account or category falls back to your defaults.
+- Every create, edit and delete moves account balances in the same database transaction, using atomic SQL updates.
+- Deleting an account or category that is in use archives it instead, so history stays intact. Archived ones cannot take new transactions.
+- Accounts, categories, transactions, budgets and recurring rules accept an optional client-chosen `id`; sending the same create twice returns the first result (safe retries for the offline Android app).
+- Budgets cover a category and its subcategories (or all spending). Alerts fire once per budget, period and level (your threshold, then 100%): always in the app, and by email when your address is verified and budget emails are on.
+- Recurring rules run every minute, catch up after downtime (up to 60 occurrences), never create the same occurrence twice, pause themselves if an account is archived, and send a reminder a day before an expense.
+- Receipts are stored on disk under `APP_STORAGE_DIR` (default `./data/files`): JPEG, PNG, WebP, HEIC or PDF, up to 10 MB, 5 per transaction.
+
+CSV import columns (header row required, any order): `date` (`2026-12-01`, `2026-12-01 18:30` in your timezone, or ISO with offset), `type`, `amount`, `from_account`, `to_account` (or a single `account`), `category`, `payee`, `note`, `tags` (separated by `|`). Without a type, a negative amount is an expense and a positive one is income.
+
 ## Configuration
 
 Settings come from environment variables with local defaults; see `.env.example`.

@@ -1,6 +1,10 @@
 app:
   mail:
     sender-enabled: false
+  recurring:
+    scheduler-enabled: false
+  storage:
+    local-dir: ${java.io.tmpdir}/money-tracker-test-files
   security:
     google-client-ids: test-client-id
     admin-emails: admin@example.com

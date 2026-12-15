@@ -55,6 +55,58 @@ public abstract class IntegrationTest {
                 Map.of("email", email, "password", password, "fullName", "Test User", "deviceName", "test"), 201);
     }
 
+    /** A signed-up user with a bearer token, for the money tests. */
+    protected record UserSession(String token, java.util.UUID userId) {
+    }
+
+    protected UserSession newUser() throws Exception {
+        JsonNode auth = signup("u" + java.util.UUID.randomUUID().toString().substring(0, 12) + "@example.com",
+                "password123");
+        return new UserSession(bearer(auth), java.util.UUID.fromString(auth.get("user").get("id").asString()));
+    }
+
+    protected JsonNode call(UserSession s, org.springframework.http.HttpMethod method, String url, Object body,
+            int expectedStatus) throws Exception {
+        var req = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method, url)
+                .header("Authorization", s.token());
+        if (body != null) {
+            req.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        }
+        String response = mvc.perform(req).andExpect(status().is(expectedStatus))
+                .andReturn().getResponse().getContentAsString();
+        return response.isBlank() ? null : json.readTree(response);
+    }
+
+    protected JsonNode apiGet(UserSession s, String url) throws Exception {
+        return call(s, org.springframework.http.HttpMethod.GET, url, null, 200);
+    }
+
+    protected JsonNode apiPost(UserSession s, String url, Object body, int expectedStatus) throws Exception {
+        return call(s, org.springframework.http.HttpMethod.POST, url, body, expectedStatus);
+    }
+
+    protected JsonNode apiPut(UserSession s, String url, Object body, int expectedStatus) throws Exception {
+        return call(s, org.springframework.http.HttpMethod.PUT, url, body, expectedStatus);
+    }
+
+    protected JsonNode apiDelete(UserSession s, String url, int expectedStatus) throws Exception {
+        return call(s, org.springframework.http.HttpMethod.DELETE, url, null, expectedStatus);
+    }
+
+    protected String createAccount(UserSession s, String name, String type, String opening) throws Exception {
+        return apiPost(s, "/api/v1/accounts", java.util.Map.of("name", name, "type", type, "openingBalance", opening), 201)
+                .get("id").asString();
+    }
+
+    protected java.math.BigDecimal balance(UserSession s, String accountId) throws Exception {
+        return new java.math.BigDecimal(apiGet(s, "/api/v1/accounts/" + accountId).get("currentBalance").asString());
+    }
+
+    protected String systemCategory(String name) {
+        return jdbc.queryForObject("SELECT id::text FROM categories WHERE user_id IS NULL AND name = ?",
+                String.class, name);
+    }
+
     protected static String bearer(JsonNode auth) {
         return "Bearer " + auth.get("accessToken").asString();
     }
