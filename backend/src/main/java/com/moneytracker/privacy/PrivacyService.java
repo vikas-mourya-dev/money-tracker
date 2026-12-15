@@ -86,7 +86,11 @@ public class PrivacyService {
 
     private List<Map<String, Object>> rows(String sql, UUID userId) {
         List<Map<String, Object>> rows = jdbc.queryForList(sql, userId);
-        rows.forEach(r -> r.remove("user_id"));
+        rows.forEach(r -> {
+            r.remove("user_id");
+            r.remove("sync_xid");
+            r.remove("sync_seq");
+        });
         return rows;
     }
 
@@ -112,6 +116,7 @@ public class PrivacyService {
                 userId);
         audit.record(userId, "ACCOUNT_DELETED", "user", userId, Map.of("transactions", txCount, "files", keys.size()));
         jdbc.update("DELETE FROM users WHERE id = ?", userId);
+        jdbc.update("DELETE FROM category_tombstones WHERE user_id = ?", userId);
         // Files go only once the rows are gone for good; a failed delete leaves a stray file, never a broken row.
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

@@ -111,7 +111,7 @@ public class TransactionService {
         fill(userId, t, req);
         transactions.saveAndFlush(t);
         balances.apply(t.getSourceAccountId(), t.getDestinationAccountId(), t.getAmount(), 1);
-        events.publishEvent(new TransactionChangedEvent(userId, null, Snapshot.of(t)));
+        publish(new TransactionChangedEvent(userId, null, Snapshot.of(t)));
         return t;
     }
 
@@ -123,7 +123,7 @@ public class TransactionService {
         fill(userId, t, req);
         transactions.saveAndFlush(t);
         balances.apply(t.getSourceAccountId(), t.getDestinationAccountId(), t.getAmount(), 1);
-        events.publishEvent(new TransactionChangedEvent(userId, before, Snapshot.of(t)));
+        publish(new TransactionChangedEvent(userId, before, Snapshot.of(t)));
         return TransactionView.of(t);
     }
 
@@ -134,12 +134,18 @@ public class TransactionService {
         t.markDeleted(Instant.now());
         transactions.saveAndFlush(t);
         balances.apply(t.getSourceAccountId(), t.getDestinationAccountId(), t.getAmount(), -1);
-        events.publishEvent(new TransactionChangedEvent(userId, before, null));
+        publish(new TransactionChangedEvent(userId, before, null));
     }
 
     @Transactional(readOnly = true)
     public List<String> tagNames(UUID userId) {
         return tags.findAllOwned(userId).stream().map(Tag::getName).toList();
+    }
+
+    private void publish(TransactionChangedEvent event) {
+        if (!QuietMode.isOn()) {
+            events.publishEvent(event);
+        }
     }
 
     public Transaction owned(UUID userId, UUID id) {

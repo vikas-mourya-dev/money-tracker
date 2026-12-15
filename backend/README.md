@@ -51,6 +51,7 @@ One package per feature under `com.moneytracker`:
 | `budget`, `recurring` | Budgets with alerts, recurring transactions | 4 |
 | `dashboard`, `report` | Dashboard summary, reports, CSV/PDF export, summary emails | 5 |
 | `privacy` | Download all your data, delete your account | 6 |
+| `sync` | Offline sync and guest import for the Android app | M3 |
 
 ## Database
 
@@ -133,6 +134,10 @@ Emails from these features:
 
 - **Summary**: monthly on the 1st (default) or weekly on Mondays, from 08:00 in your timezone, for the period just ended. Set `summaryEmailFrequency` to `NONE`, `WEEKLY` or `MONTHLY` in `/api/v1/me/preferences`.
 - **New sign-in**: when you sign in on a device name the account has not used before (in the app, and by email when your address is verified). Turn off with `notifyNewDeviceLogin`.
+
+## Sync for the Android app
+
+`POST /api/v1/sync/push`, `GET /api/v1/sync/pull?cursor=` and `POST /api/v1/import/guest` keep the phone's offline copy in step with the server: versions catch conflicting edits, the cursor returns only committed changes, deletes included, and guest data moves into a new account in one call. Money is in paise and times in epoch milliseconds. Full contract: [docs/sync-contract.md](docs/sync-contract.md).
 
 ## Your data
 
