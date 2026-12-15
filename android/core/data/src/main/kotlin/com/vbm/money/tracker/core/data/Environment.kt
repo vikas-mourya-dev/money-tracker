@@ -48,6 +48,12 @@ interface BuildDefaults {
 
     /** Shown in the server's list of signed-in devices, for example "Pixel 9". */
     val deviceName: String
+
+    /** For example "1.0.0 (10)". */
+    val appVersion: String get() = ""
+
+    /** Phone model and Android version, for support tickets. */
+    val deviceDescription: String get() = deviceName
 }
 
 /** Lives as long as the app process, for work that must outlast a screen. */

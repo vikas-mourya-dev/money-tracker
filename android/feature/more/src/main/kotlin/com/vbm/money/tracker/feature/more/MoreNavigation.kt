@@ -12,8 +12,17 @@ fun NavGraphBuilder.moreScreen(
     onOpenCategories: () -> Unit,
     onSignIn: (signUp: Boolean) -> Unit,
     onSignedOut: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSupport: () -> Unit,
 ) {
     composable<MoreRoute> {
-        MoreScreen(onOpenSources = onOpenSources, onOpenCategories = onOpenCategories, onSignIn = onSignIn, onSignedOut = onSignedOut)
+        MoreScreen(
+            onOpenSources = onOpenSources,
+            onOpenCategories = onOpenCategories,
+            onSignIn = onSignIn,
+            onSignedOut = onSignedOut,
+            onOpenSettings = onOpenSettings,
+            onOpenSupport = onOpenSupport,
+        )
     }
 }

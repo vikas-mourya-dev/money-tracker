@@ -4,7 +4,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.vbm.money.tracker.core.model.AppLockSettings
 import com.vbm.money.tracker.core.model.MoneyDefaults
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -49,7 +51,32 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setGuestDataChoicePending(pending: Boolean) = dataStore.edit { it[GUEST_CHOICE_PENDING] = pending }
 
+    /** App lock: ask for fingerprint, face or screen lock when the app opens. */
+    val appLock: Flow<AppLockSettings> = dataStore.data
+        .map { AppLockSettings(it[APP_LOCK] ?: false, it[APP_LOCK_AFTER] ?: AppLockSettings.DEFAULT_AFTER_SECONDS) }
+        .distinctUntilChanged()
+
+    suspend fun setAppLock(enabled: Boolean) = dataStore.edit { it[APP_LOCK] = enabled }
+
+    suspend fun setAppLockAfter(seconds: Int) = dataStore.edit { it[APP_LOCK_AFTER] = seconds }
+
+    /** Show the server's alerts (budgets, recurring payments, new sign-ins) as phone notifications. */
+    val phoneNotifications: Flow<Boolean> = dataStore.data.map { it[PHONE_NOTIFICATIONS] ?: true }.distinctUntilChanged()
+
+    suspend fun setPhoneNotifications(on: Boolean) = dataStore.edit { it[PHONE_NOTIFICATIONS] = on }
+
+    /** Creation time (ISO-8601) of the newest server alert already shown, so each shows once. */
+    val lastAlertSeen: Flow<String?> = dataStore.data.map { it[LAST_ALERT_SEEN] }.distinctUntilChanged()
+
+    suspend fun setLastAlertSeen(createdAt: String?) = dataStore.edit { prefs ->
+        if (createdAt == null) prefs.remove(LAST_ALERT_SEEN) else prefs[LAST_ALERT_SEEN] = createdAt
+    }
+
     private companion object {
+        val APP_LOCK = booleanPreferencesKey("app_lock")
+        val APP_LOCK_AFTER = intPreferencesKey("app_lock_after_seconds")
+        val PHONE_NOTIFICATIONS = booleanPreferencesKey("phone_notifications")
+        val LAST_ALERT_SEEN = stringPreferencesKey("last_alert_seen")
         val DEFAULT_SOURCE = stringPreferencesKey("default_source_account_id")
         val DEFAULT_DESTINATION = stringPreferencesKey("default_destination_account_id")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")

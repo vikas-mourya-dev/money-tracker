@@ -14,8 +14,22 @@ val localProps = Properties().apply {
 fun setting(name: String, fallback: String = ""): String =
     (providers.gradleProperty(name).orNull ?: localProps.getProperty(name) ?: fallback).replace("\"", "")
 
+// Release signing: set these four in local.properties (never commit the keystore or passwords).
+val releaseKeystore = setting("moneytracker.signing.storeFile")
+
 android {
     namespace = "com.vbm.money.tracker"
+
+    signingConfigs {
+        if (releaseKeystore.isNotEmpty()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = setting("moneytracker.signing.storePassword")
+                keyAlias = setting("moneytracker.signing.keyAlias")
+                keyPassword = setting("moneytracker.signing.keyPassword")
+            }
+        }
+    }
 
     buildFeatures {
         buildConfig = true
@@ -23,8 +37,8 @@ android {
 
     defaultConfig {
         applicationId = "com.vbm.money.tracker"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 10
+        versionName = "1.0.0"
         // Web OAuth client id for Sign in with Google; leave empty to hide the Google button.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${setting("moneytracker.googleWebClientId")}\"")
     }
@@ -42,8 +56,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signing is added when the Play Store account exists; until then release builds use the debug key.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without a keystore in local.properties the release build is signed with the debug key,
+            // which is fine for trying it on a phone but can't be uploaded to Play.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             buildConfigField("String", "SERVER_ADDRESS", "\"${setting("moneytracker.serverAddress")}\"")
         }
     }
@@ -63,6 +78,12 @@ dependencies {
     implementation(project(":feature:onboarding"))
     implementation(project(":core:data"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:support"))
+    implementation(libs.androidx.biometric)
+    // Only for the theme: the fingerprint dialog on Android 8 and 9 is an AppCompat dialog.
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)

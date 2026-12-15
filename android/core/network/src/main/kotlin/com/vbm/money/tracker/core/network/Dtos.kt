@@ -144,3 +144,70 @@ data class PullResponse(
     val cursor: String? = null,
     val hasMore: Boolean = false,
 )
+
+// ---- Profile, settings and support (M4) ----
+
+@Serializable
+data class MeDto(
+    val id: String,
+    val email: String,
+    val fullName: String? = null,
+    val emailVerified: Boolean = false,
+    val baseCurrency: String? = null,
+    val timezone: String? = null,
+    val hasPassword: Boolean = true,
+    val linkedProviders: List<String> = emptyList(),
+)
+
+@Serializable
+data class UpdateMeRequest(val fullName: String? = null)
+
+@Serializable
+data class ChangePasswordRequest(val currentPassword: String?, val newPassword: String, val deviceName: String?)
+
+/** Notification switches kept by the backend. Money amounts come as decimal rupees. */
+@Serializable
+data class PreferencesDto(
+    val notifyBudgetAlerts: Boolean = true,
+    val notifyLargeTransactionAbove: Double? = null,
+    val notifyLowBalance: Boolean = false,
+    val notifyNewDeviceLogin: Boolean = true,
+    val summaryEmailFrequency: String = "NONE",
+)
+
+@Serializable
+data class UpdatePreferencesRequest(
+    val notifyBudgetAlerts: Boolean? = null,
+    val notifyLargeTransactionAbove: Double? = null,
+    val notifyLowBalance: Boolean? = null,
+    val notifyNewDeviceLogin: Boolean? = null,
+    val summaryEmailFrequency: String? = null,
+)
+
+@Serializable
+data class DeleteAccountRequest(val password: String? = null, val confirm: String? = null)
+
+@Serializable
+data class NotificationDto(
+    val id: String,
+    val type: String,
+    val data: kotlinx.serialization.json.JsonObject? = null,
+    val createdAt: String,
+    val readAt: String? = null,
+)
+
+@Serializable
+data class NotificationPage(val items: List<NotificationDto> = emptyList(), val totalItems: Long = 0)
+
+@Serializable
+data class SupportTicketRequest(
+    val kind: String,
+    val subject: String,
+    val message: String,
+    val appVersion: String,
+    val device: String,
+    val logs: String? = null,
+)
+
+@Serializable
+data class SupportTicketDto(val id: String, val createdAt: String? = null)

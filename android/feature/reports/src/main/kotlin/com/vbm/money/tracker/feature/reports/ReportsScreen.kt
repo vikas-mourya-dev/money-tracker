@@ -1,7 +1,6 @@
 package com.vbm.money.tracker.feature.reports
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,9 +43,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vbm.money.tracker.core.designsystem.util.shareTextFile
 import com.vbm.money.tracker.core.designsystem.chart.BarChart
 import com.vbm.money.tracker.core.designsystem.chart.BarGroup
 import com.vbm.money.tracker.core.designsystem.chart.DonutChart
@@ -70,7 +69,6 @@ import com.vbm.money.tracker.core.model.CategoryShare
 import com.vbm.money.tracker.core.model.DateSpan
 import com.vbm.money.tracker.core.model.ReportPeriod
 import com.vbm.money.tracker.core.model.SourceFlow
-import java.io.File
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -98,19 +96,8 @@ fun ReportsScreen(modifier: Modifier = Modifier, viewModel: ReportsViewModel = h
     }
 }
 
-private fun shareCsv(context: Context, export: CsvExport, title: String) {
-    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    // Only the latest export is kept on the phone.
-    dir.listFiles()?.forEach { it.delete() }
-    val file = File(dir, export.fileName).apply { writeText(export.content) }
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
-    val send = Intent(Intent.ACTION_SEND)
-        .setType("text/csv")
-        .putExtra(Intent.EXTRA_STREAM, uri)
-        .putExtra(Intent.EXTRA_SUBJECT, export.fileName)
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    context.startActivity(Intent.createChooser(send, title))
-}
+private fun shareCsv(context: Context, export: CsvExport, title: String) =
+    shareTextFile(context, export.fileName, export.content, "text/csv", title)
 
 private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)

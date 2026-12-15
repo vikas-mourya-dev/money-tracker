@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_settings_title">Settings</string>
+    <string name="feature_settings_back">Back</string>
+
+    <string name="feature_settings_profile">Profile</string>
+    <string name="feature_settings_name">Name</string>
+    <string name="feature_settings_name_empty">Add your name</string>
+    <string name="feature_settings_rename_title">Your name</string>
+    <string name="feature_settings_save">Save</string>
+    <string name="feature_settings_email">Email</string>
+    <string name="feature_settings_email_verified">Verified</string>
+    <string name="feature_settings_email_unverified">Not verified yet: check your inbox</string>
+    <string name="feature_settings_password">Password</string>
+    <string name="feature_settings_password_change">Change your password. Other phones are signed out.</string>
+    <string name="feature_settings_password_set">You sign in with Google. Set a password to sign in with email too.</string>
+    <string name="feature_settings_password_current">Current password</string>
+    <string name="feature_settings_password_new">New password (at least 8 characters)</string>
+    <string name="feature_settings_password_change_title">Change password</string>
+    <string name="feature_settings_password_set_title">Set a password</string>
+    <string name="feature_settings_load_failed">Couldn\'t load your account settings. Tap to try again.</string>
+    <string name="feature_settings_loading">Loading your account settings…</string>
+
+    <string name="feature_settings_security">Security</string>
+    <string name="feature_settings_app_lock">App lock</string>
+    <string name="feature_settings_app_lock_sub">Ask for your fingerprint, face or screen lock when the app opens, and hide it in recent apps</string>
+    <string name="feature_settings_app_lock_unavailable">Set a screen lock on this phone first</string>
+    <string name="feature_settings_lock_after">Lock again after</string>
+    <string name="feature_settings_lock_now">Right away</string>
+    <string name="feature_settings_lock_1min">1 minute</string>
+    <string name="feature_settings_lock_5min">5 minutes</string>
+
+    <string name="feature_settings_notifications">Notifications</string>
+    <string name="feature_settings_phone_notifications">Phone notifications</string>
+    <string name="feature_settings_phone_notifications_sub">Show budget, bill and sign-in alerts on this phone</string>
+    <string name="feature_settings_phone_notifications_blocked">Notifications are off for Money Tracker in Android settings. Tap to allow them.</string>
+    <string name="feature_settings_guest_alerts">Alerts come from your account. Sign in to get budget alerts, bill reminders and summary emails.</string>
+    <string name="feature_settings_email_alerts">Email alerts</string>
+    <string name="feature_settings_budget_alerts">Budget emails</string>
+    <string name="feature_settings_budget_alerts_sub">Also email when a budget reaches its alert level or runs out</string>
+    <string name="feature_settings_new_device">New sign-ins</string>
+    <string name="feature_settings_new_device_sub">When your account is used on a new phone or browser</string>
+    <string name="feature_settings_large">Large transaction emails</string>
+    <string name="feature_settings_large_off">Off. Tap to set an amount.</string>
+    <string name="feature_settings_large_on">Above %1$s</string>
+    <string name="feature_settings_large_title">Email for large transactions</string>
+    <string name="feature_settings_large_message">Get an email when one transaction is above this amount. Leave it empty to turn it off.</string>
+    <string name="feature_settings_large_label">Amount in rupees</string>
+    <string name="feature_settings_summary">Summary emails</string>
+    <string name="feature_settings_summary_none">Off</string>
+    <string name="feature_settings_summary_weekly">Weekly</string>
+    <string name="feature_settings_summary_monthly">Monthly</string>
+
+    <string name="feature_settings_data">Your data</string>
+    <string name="feature_settings_export_account">Download all my data</string>
+    <string name="feature_settings_export_account_sub">Everything in your account as one JSON file</string>
+    <string name="feature_settings_export_guest">Export all transactions</string>
+    <string name="feature_settings_export_guest_sub">Every transaction on this phone as a CSV file, as a backup</string>
+    <string name="feature_settings_export_share">Share export</string>
+    <string name="feature_settings_delete">Delete account</string>
+    <string name="feature_settings_delete_sub">Removes your account and all its data from the server for good</string>
+    <string name="feature_settings_delete_title">Delete your account?</string>
+    <string name="feature_settings_delete_message_password">This deletes your account and every transaction, source and category in it. It can\'t be undone. Enter your password to confirm.</string>
+    <string name="feature_settings_delete_message_word">This deletes your account and every transaction, source and category in it. It can\'t be undone. Type DELETE to confirm.</string>
+    <string name="feature_settings_delete_word_label">Type DELETE</string>
+    <string name="feature_settings_delete_confirm">Delete for good</string>
+    <string name="feature_settings_erase">Erase this phone</string>
+    <string name="feature_settings_erase_sub">Removes every source, category and transaction kept on this phone</string>
+    <string name="feature_settings_erase_title">Erase everything on this phone?</string>
+    <string name="feature_settings_erase_message">Guest data isn\'t backed up anywhere, so it can\'t be brought back. Export it first if you might want it.</string>
+    <string name="feature_settings_erase_confirm">Erase</string>
+
+    <string name="feature_settings_saved">Saved</string>
+    <string name="feature_settings_password_changed">Password changed. Other phones are signed out.</string>
+    <string name="feature_settings_offline">Can\'t reach the server. Check your connection and try again.</string>
+</resources>

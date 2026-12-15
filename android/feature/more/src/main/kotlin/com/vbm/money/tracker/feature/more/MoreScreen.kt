@@ -50,6 +50,8 @@ fun MoreScreen(
     onOpenCategories: () -> Unit,
     onSignIn: (signUp: Boolean) -> Unit,
     onSignedOut: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSupport: () -> Unit,
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -70,6 +72,8 @@ fun MoreScreen(
         onColorTheme = viewModel::setColorTheme,
         onDynamicColor = viewModel::setDynamicColor,
         onAmoledBlack = viewModel::setAmoledBlack,
+        onOpenSettings = onOpenSettings,
+        onOpenSupport = onOpenSupport,
     )
 }
 
@@ -77,7 +81,6 @@ fun MoreScreen(
 private val comingSoon = listOf(
     Triple(ScribbleIcons.Investment, R.string.feature_more_budgets, R.string.feature_more_budgets_sub),
     Triple(ScribbleIcons.Bills, R.string.feature_more_recurring, R.string.feature_more_recurring_sub),
-    Triple(ScribbleIcons.Support, R.string.feature_more_support, R.string.feature_more_support_sub),
 )
 
 @Composable
@@ -91,6 +94,8 @@ internal fun MoreContent(
     onColorTheme: (ColorTheme) -> Unit,
     onDynamicColor: (Boolean) -> Unit,
     onAmoledBlack: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.md)) {
@@ -104,6 +109,13 @@ internal fun MoreContent(
         }
         comingSoon.forEach { (glyph, title, sub) ->
             item(key = title) { ComingSoonRow(glyph, stringResource(title), stringResource(sub)) }
+        }
+        item { SectionTitle(stringResource(R.string.feature_more_app)) }
+        item(key = "settings") {
+            NavRow(ScribbleIcons.Settings, stringResource(R.string.feature_more_settings), stringResource(R.string.feature_more_settings_sub), onOpenSettings)
+        }
+        item(key = "support") {
+            NavRow(ScribbleIcons.Support, stringResource(R.string.feature_more_support), stringResource(R.string.feature_more_support_sub), onOpenSupport)
         }
 
         item { SectionTitle(stringResource(R.string.feature_more_appearance)) }

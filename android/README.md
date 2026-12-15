@@ -26,6 +26,14 @@ it all to the backend. Ids are UUIDs made on the phone, money is stored in paise
   Conflicts go to the newer edit (by `updatedAt`); refused rows stay on the phone and are counted
   in More. Signing out clears the phone's copy. The contract is in `backend/docs/sync-contract.md`.
 
+## Notifications and app lock
+
+- No push service is used. After each background sync the app reads the server's alerts
+  (`/api/v1/notifications`) and shows new unread ones as phone notifications, with a channel each
+  for budgets, bills and account security. The first check after sign-in shows nothing old.
+- App lock uses `BiometricPrompt` (fingerprint, face or the screen lock). It locks at a cold start
+  and after the app sat in the background for the chosen time, and hides the app in recent apps.
+
 ### Settings in `local.properties` (not committed)
 
 ```properties
@@ -33,6 +41,16 @@ it all to the backend. Ids are UUIDs made on the phone, money is stored in paise
 moneytracker.serverAddress=http://192.168.1.20:8080/money-tracker/
 # The Web client id from Google Cloud; the Google button is hidden when this is empty.
 moneytracker.googleWebClientId=1234-abc.apps.googleusercontent.com
+```
+
+To sign release builds for Play, add your upload keystore (without it, release builds use the
+debug key, which is fine for trying on a phone):
+
+```properties
+moneytracker.signing.storeFile=C:/keys/money-tracker-upload.jks
+moneytracker.signing.storePassword=...
+moneytracker.signing.keyAlias=upload
+moneytracker.signing.keyPassword=...
 ```
 
 The server address can also be changed in the app (sign-in screen or More). Plain `http` is
@@ -75,6 +93,8 @@ recorded images live in each module's `screenshots/` folder.
 | `feature:sources` | Sources (cash, bank, card, wallet): balances, default pay-from and receive-into |
 | `feature:categories` | Built-in and custom categories with icon and colour picker |
 | `feature:auth` | Sign in, create account, Google, forgot password, move guest data |
+| `feature:settings` | Profile, password, app lock, phone notifications, email alerts, export and delete your data |
+| `feature:support` | FAQ, contact form (questions, bugs, ideas) with optional diagnostics, what's new, privacy |
 | `feature:onboarding` | First-run intro and "start as guest" |
 | `feature:dashboard` | Net worth, month summary, spending donut, daily bars, insights |
 | `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV export |
