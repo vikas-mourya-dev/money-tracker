@@ -92,5 +92,8 @@ class PrivacyAndHardeningTests extends IntegrationTest {
         assertThat(unsafe).doesNotContain("bad");
         assertThat(mvc.perform(get("/api/v1/ping")).andReturn().getResponse().getHeader("X-RateLimit-Remaining"))
                 .isNotNull();
+        // Deployed as a war the app lives under a context path; the limiter must still apply.
+        assertThat(mvc.perform(get("/money-tracker/api/v1/ping").contextPath("/money-tracker"))
+                .andReturn().getResponse().getHeader("X-RateLimit-Remaining")).isNotNull();
     }
 }

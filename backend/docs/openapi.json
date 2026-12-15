@@ -894,6 +894,61 @@
         } ]
       }
     },
+    "/api/v1/support/tickets" : {
+      "get" : {
+        "tags" : [ "Support" ],
+        "summary" : "Your own tickets, newest first",
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TicketView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "Support" ],
+        "summary" : "Send a question, bug report or idea from the app; admins get an email",
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TicketRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
     "/api/v1/recurring" : {
       "get" : {
         "tags" : [ "Recurring" ],
@@ -920,7 +975,7 @@
       "post" : {
         "tags" : [ "Recurring" ],
         "summary" : "Create a repeating income, expense or transfer, such as rent or salary",
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1061,7 +1116,7 @@
       },
       "post" : {
         "tags" : [ "Categories" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1115,7 +1170,7 @@
       "post" : {
         "tags" : [ "Budgets" ],
         "summary" : "Create a weekly, monthly or yearly budget for a category or for all spending",
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1460,7 +1515,7 @@
       "post" : {
         "tags" : [ "Accounts" ],
         "summary" : "Create an account; currency defaults to your base currency",
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1594,6 +1649,76 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdminUserView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/support/tickets/{id}" : {
+      "get" : {
+        "tags" : [ "Support" ],
+        "summary" : "One ticket, with its logs",
+        "operationId" : "get_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      },
+      "patch" : {
+        "tags" : [ "Support" ],
+        "summary" : "Close or reopen a ticket",
+        "operationId" : "setStatus",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TicketView"
                 }
               }
             }
@@ -2170,7 +2295,7 @@
       "get" : {
         "tags" : [ "Dashboard" ],
         "summary" : "Home screen: balances, this month versus last, top categories, budgets, recent and upcoming",
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -2309,6 +2434,61 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PageResponseAdminUserView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/admin/support/tickets" : {
+      "get" : {
+        "tags" : [ "Support" ],
+        "summary" : "All tickets, newest first (logs only in the single-ticket view)",
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50,
+            "maximum" : 200,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TicketView"
+                  }
                 }
               }
             }
@@ -3385,6 +3565,54 @@
           }
         }
       },
+      "TicketRequest" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "QUESTION", "BUG", "FEATURE" ]
+          },
+          "subject" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "message" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "appVersion" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "device" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "logs" : {
+            "type" : "string",
+            "maxLength" : 20480,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "kind", "message", "subject" ]
+      },
+      "Created" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "GuestImportRequest" : {
         "type" : "object",
         "properties" : {
@@ -3721,6 +3949,66 @@
             "format" : "date-time"
           },
           "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "StatusRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
+      "TicketView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "userEmail" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "QUESTION", "BUG", "FEATURE" ]
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "appVersion" : {
+            "type" : "string"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "hasLogs" : {
+            "type" : "boolean"
+          },
+          "logs" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "OPEN", "CLOSED" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
           }
