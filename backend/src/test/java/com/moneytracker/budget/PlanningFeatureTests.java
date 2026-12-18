@@ -73,6 +73,9 @@ class PlanningFeatureTests extends IntegrationTest {
         JsonNode inbox = apiGet(s, "/api/v1/notifications");
         assertThat(inbox.get("totalItems").asInt()).isEqualTo(2);
         assertThat(apiGet(s, "/api/v1/notifications/unread-count").get("unread").asInt()).isEqualTo(2);
+        // One notification read: saved, so the count drops (needs a public @Transactional method on Spring 5).
+        apiPost(s, "/api/v1/notifications/" + inbox.get("items").get(0).get("id").asText() + "/read", null, 204);
+        assertThat(apiGet(s, "/api/v1/notifications/unread-count").get("unread").asInt()).isEqualTo(1);
         apiPost(s, "/api/v1/notifications/read-all", null, 204);
         assertThat(apiGet(s, "/api/v1/notifications/unread-count").get("unread").asInt()).isZero();
     }

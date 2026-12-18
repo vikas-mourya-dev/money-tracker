@@ -40,14 +40,14 @@ class DefaultsController {
     @GetMapping
     @Transactional
     @Operation(summary = "Your default source and destination accounts and categories")
-    DefaultsView get() {
+    public DefaultsView get() {
         return view(prefs(CurrentUser.id()));
     }
 
     @PutMapping
     @Transactional
     @Operation(summary = "Set defaults; send null to clear one")
-    DefaultsView put(@RequestBody DefaultsRequest req) {
+    public DefaultsView put(@RequestBody DefaultsRequest req) {
         UUID userId = CurrentUser.id();
         UserPreferences p = prefs(userId);
         if (req.defaultSourceAccountId() != null) {

@@ -61,7 +61,7 @@ class AttachmentController {
     @GetMapping
     @PreAuthorize("hasAuthority('transaction:read')")
     @Transactional(readOnly = true)
-    List<AttachmentView> list(@PathVariable UUID transactionId) {
+    public List<AttachmentView> list(@PathVariable UUID transactionId) {
         transactions.owned(CurrentUser.id(), transactionId);
         return attachments.findByTransactionIdOrderByCreatedAt(transactionId).stream().map(AttachmentView::of).toList();
     }
@@ -71,7 +71,7 @@ class AttachmentController {
     @PreAuthorize("hasAuthority('transaction:write')")
     @Transactional
     @Operation(summary = "Attach a receipt photo or PDF (up to 10 MB, 5 per transaction)")
-    AttachmentView upload(@PathVariable UUID transactionId, @RequestPart("file") MultipartFile file) throws IOException {
+    public AttachmentView upload(@PathVariable UUID transactionId, @RequestPart("file") MultipartFile file) throws IOException {
         UUID userId = CurrentUser.id();
         transactions.owned(userId, transactionId);
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
@@ -96,7 +96,7 @@ class AttachmentController {
     @GetMapping("/{attachmentId}")
     @PreAuthorize("hasAuthority('transaction:read')")
     @Transactional(readOnly = true)
-    ResponseEntity<InputStreamResource> download(@PathVariable UUID transactionId, @PathVariable UUID attachmentId)
+    public ResponseEntity<InputStreamResource> download(@PathVariable UUID transactionId, @PathVariable UUID attachmentId)
             throws IOException {
         transactions.owned(CurrentUser.id(), transactionId);
         Attachment a = attachments.findByIdAndTransactionId(attachmentId, transactionId)
@@ -113,7 +113,7 @@ class AttachmentController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('transaction:write')")
     @Transactional
-    void delete(@PathVariable UUID transactionId, @PathVariable UUID attachmentId) throws IOException {
+    public void delete(@PathVariable UUID transactionId, @PathVariable UUID attachmentId) throws IOException {
         transactions.owned(CurrentUser.id(), transactionId);
         Attachment a = attachments.findByIdAndTransactionId(attachmentId, transactionId)
                 .orElseThrow(() -> new NotFoundException("Attachment", attachmentId));

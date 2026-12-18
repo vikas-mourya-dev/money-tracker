@@ -50,7 +50,7 @@ class NotificationController {
     @GetMapping
     @Transactional(readOnly = true)
     @Operation(summary = "Your in-app notifications, newest first")
-    PageResponse<NotificationView> list(@RequestParam(defaultValue = "0") @Min(0) int page,
+    public PageResponse<NotificationView> list(@RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "30") @Min(1) @Max(100) int size) {
         return PageResponse.of(repository
                 .findByUserIdAndChannelOrderByCreatedAtDesc(CurrentUser.id(), Notification.IN_APP,
@@ -67,7 +67,7 @@ class NotificationController {
     @PostMapping("/{id}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    void read(@PathVariable UUID id) {
+    public void read(@PathVariable UUID id) {
         repository.findByIdAndUserId(id, CurrentUser.id())
                 .orElseThrow(() -> new NotFoundException("Notification", id))
                 .markRead(Instant.now());
@@ -76,7 +76,7 @@ class NotificationController {
     @PostMapping("/read-all")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
-    void readAll() {
+    public void readAll() {
         repository.markAllRead(CurrentUser.id(), Instant.now());
     }
 }
