@@ -29,6 +29,12 @@
     <string name="feature_settings_currency_note_account">Every amount keeps its number and gets the new symbol, so ₹500 becomes $500. Nothing is converted. Your other phones switch too.</string>
     <string name="feature_settings_currency_confirm">Switch</string>
     <string name="feature_settings_currency_changed">Amounts are now shown in %1$s</string>
+    <string name="feature_settings_quick_add">Quick add in notifications</string>
+    <string name="feature_settings_quick_add_sub">Keep + Expense and + Income in your notifications, to note money in two taps</string>
+    <string name="feature_settings_daily_reminder">Daily reminder</string>
+    <string name="feature_settings_daily_reminder_sub">If nothing is noted for the day, ask whether you missed an expense</string>
+    <string name="feature_settings_reminder_time">Remind me at</string>
+    <string name="feature_settings_reminder_pm">%1$d PM</string>
     <string name="feature_settings_sync">Sync with the server</string>
     <string name="feature_settings_sync_title">How often to sync</string>
     <string name="feature_settings_sync_note">Real time sends each change within seconds. With a timer, changes wait on this phone until the next sync. "Sync now" in More works with every choice. Android may run background syncs late to save battery, and 5 or 10 minutes is exact only while the app is open.</string>

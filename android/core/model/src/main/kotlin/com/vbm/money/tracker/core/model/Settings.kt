@@ -79,3 +79,20 @@ enum class SyncFrequency(val minutes: Long) {
         fun fromName(name: String?): SyncFrequency = entries.firstOrNull { it.name == name } ?: DEFAULT
     }
 }
+
+/**
+ * The quick-add notification (+ Expense, + Income, always in the notification area) and the daily
+ * "did you miss an expense?" reminder. Both are on by default; [quickAddAsked] is set once the
+ * person has answered the "keep it?" question.
+ */
+data class EngagementSettings(
+    val quickAdd: Boolean = true,
+    val quickAddAsked: Boolean = false,
+    val dailyReminder: Boolean = true,
+    val reminderHour: Int = DEFAULT_REMINDER_HOUR,
+) {
+    companion object {
+        const val DEFAULT_REMINDER_HOUR = 21
+        val REMINDER_HOURS = listOf(20, 21, 22)
+    }
+}

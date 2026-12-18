@@ -112,7 +112,7 @@ class AddTransactionViewModel @Inject constructor(
     private var started = false
 
     /** Call once when the sheet opens: either edit [transactionId] or start fresh, pre-picking [presetCategoryId]. */
-    fun start(transactionId: UUID?, presetCategoryId: UUID?) {
+    fun start(transactionId: UUID?, presetCategoryId: UUID?, presetType: TransactionType? = null) {
         if (started) return
         started = true
         viewModelScope.launch {
@@ -129,7 +129,7 @@ class AddTransactionViewModel @Inject constructor(
                     )
                 }
             } else {
-                form.update { it.withDefaults(TransactionType.EXPENSE, defaults, accounts) }
+                form.update { it.withDefaults(presetType ?: TransactionType.EXPENSE, defaults, accounts) }
                 if (presetCategoryId != null) form.update { it.copy(categoryId = presetCategoryId) }
             }
             loaded.value = true

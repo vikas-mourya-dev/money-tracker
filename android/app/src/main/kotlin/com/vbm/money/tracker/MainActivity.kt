@@ -1,6 +1,13 @@
 package com.vbm.money.tracker
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.vbm.money.tracker.core.model.TransactionType
+import com.vbm.money.tracker.ui.KeepQuickAddDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
@@ -44,6 +51,15 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var syncScheduler: SyncScheduler
 
+    @Inject lateinit var engagement: EngagementScheduler
+
+    @Inject lateinit var notifier: EngagementNotifier
+
+    /** + Expense or + Income tapped in a notification; opens the add form once the app is unlocked. */
+    private var quickAdd by mutableStateOf<TransactionType?>(null)
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { engagement.refresh() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -51,6 +67,7 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || appLock.locked.value == null }
         enableEdgeToEdge()
         handleAlertTap(intent)
+        handleQuickAdd(intent)
         // Exact 5 and 10 minute syncs while the app is on screen; background work can't go below 15.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { syncScheduler.runWhileOpen() } }
 
@@ -82,6 +99,19 @@ class MainActivity : FragmentActivity() {
                             startWithOnboarding = startOnboarding,
                             startWithGuestDataChoice = startGuestChoice,
                             googleWebClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID,
+                            quickAdd = quickAdd.takeIf { !isLocked },
+                            onQuickAddHandled = { quickAdd = null },
+                        )
+                    }
+                    if (ready.askQuickAdd && !ready.showOnboarding && !isLocked) {
+                        KeepQuickAddDialog(
+                            onKeep = {
+                                viewModel.keepQuickAdd(true)
+                                if (Build.VERSION.SDK_INT >= 33 && !notifier.canPost()) {
+                                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                            onNo = { viewModel.keepQuickAdd(false) },
                         )
                     }
                     if (isLocked) {
@@ -93,9 +123,26 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Android 14 lets people swipe the quick-add notification away; opening the app brings it back.
+        engagement.refresh()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleAlertTap(intent)
+        handleQuickAdd(intent)
+    }
+
+    private fun handleQuickAdd(intent: Intent?) {
+        if (intent?.getBooleanExtra(EngagementNotifier.EXTRA_FROM_REMINDER, false) == true) {
+            intent.removeExtra(EngagementNotifier.EXTRA_FROM_REMINDER)
+            notifier.cancelReminder()
+        }
+        val type = intent?.getStringExtra(EngagementNotifier.EXTRA_QUICK_ADD) ?: return
+        intent.removeExtra(EngagementNotifier.EXTRA_QUICK_ADD)
+        quickAdd = TransactionType.entries.firstOrNull { it.name == type }
     }
 
     private fun handleAlertTap(intent: Intent?) {

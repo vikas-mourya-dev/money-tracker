@@ -13,6 +13,7 @@ import com.vbm.money.tracker.core.model.AppLockSettings
 import com.vbm.money.tracker.core.model.Profile
 import com.vbm.money.tracker.core.model.SignedInUser
 import com.vbm.money.tracker.core.model.SyncFrequency
+import com.vbm.money.tracker.core.model.EngagementSettings
 import com.vbm.money.tracker.core.network.ApiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -61,6 +62,7 @@ data class SettingsUiState(
     /** ISO code of the currency amounts are shown in. */
     val currency: String = com.vbm.money.tracker.core.model.Currencies.DEFAULT,
     val syncFrequency: SyncFrequency = SyncFrequency.DEFAULT,
+    val engagement: EngagementSettings = EngagementSettings(),
     val busy: Boolean = false,
     val notice: SettingsNotice? = null,
     /** Set when deleting the account failed because of the password, shown in the dialog. */
@@ -92,8 +94,9 @@ class SettingsViewModel @Inject constructor(
         },
         transient,
         prefs.syncFrequency,
-    ) { base, t, frequency ->
-        base.copy(syncFrequency = frequency, busy = t.busy, notice = t.notice, deleteError = t.deleteError)
+        prefs.engagement,
+    ) { base, t, frequency, engagement ->
+        base.copy(syncFrequency = frequency, engagement = engagement, busy = t.busy, notice = t.notice, deleteError = t.deleteError)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -148,6 +151,12 @@ class SettingsViewModel @Inject constructor(
             SettingsNotice.CurrencyChanged(code)
         }
     }
+
+    fun setQuickAdd(on: Boolean) = viewModelScope.launch { prefs.setQuickAdd(on) }
+
+    fun setDailyReminder(on: Boolean) = viewModelScope.launch { prefs.setDailyReminder(on) }
+
+    fun setReminderHour(hour: Int) = viewModelScope.launch { prefs.setReminderHour(hour) }
 
     fun setSyncFrequency(frequency: SyncFrequency) = viewModelScope.launch { prefs.setSyncFrequency(frequency) }
 

@@ -73,6 +73,8 @@ import com.vbm.money.tracker.feature.sources.sourcesScreen
 import com.vbm.money.tracker.feature.transactions.AddTransactionContent
 import com.vbm.money.tracker.feature.debts.DebtsRoute
 import com.vbm.money.tracker.feature.debts.debtsScreen
+import androidx.compose.runtime.LaunchedEffect
+import com.vbm.money.tracker.core.model.TransactionType
 import java.util.UUID
 
 
@@ -83,19 +85,31 @@ fun MoneyTrackerApp(
     startWithGuestDataChoice: Boolean,
     googleWebClientId: String,
     navController: NavHostController = rememberNavController(),
+    /** + Expense or + Income from a notification: open the add form on that type. */
+    quickAdd: TransactionType? = null,
+    onQuickAddHandled: () -> Unit = {},
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     var sheetTransaction by rememberSaveable { mutableStateOf<String?>(null) }
     var sheetCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var sheetType by rememberSaveable { mutableStateOf<TransactionType?>(null) }
     // A new number each time the sheet opens, so it starts empty instead of showing the last entry.
     var sheetSession by rememberSaveable { mutableStateOf(0) }
     val haptics = LocalHapticFeedback.current
-    fun openSheet(transactionId: UUID? = null, categoryId: UUID? = null) {
+    fun openSheet(transactionId: UUID? = null, categoryId: UUID? = null, type: TransactionType? = null) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         sheetTransaction = transactionId?.toString()
         sheetCategory = categoryId?.toString()
+        sheetType = type
         sheetSession++
         sheetOpen = true
+    }
+
+    LaunchedEffect(quickAdd) {
+        if (quickAdd != null) {
+            openSheet(type = quickAdd)
+            onQuickAddHandled()
+        }
     }
 
     val reduced = MoneyTheme.reducedMotion
@@ -189,6 +203,7 @@ fun MoneyTrackerApp(
             AddTransactionContent(
                 transactionId = sheetTransaction?.let(UUID::fromString),
                 presetCategoryId = sheetCategory?.let(UUID::fromString),
+                presetType = sheetType,
                 session = sheetSession,
                 onDone = { sheetOpen = false },
                 onAddSource = {

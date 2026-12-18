@@ -74,6 +74,7 @@ import com.vbm.money.tracker.core.model.AlertSettings
 import com.vbm.money.tracker.core.model.AppLockSettings
 import com.vbm.money.tracker.core.model.Currencies
 import com.vbm.money.tracker.core.model.SyncFrequency
+import com.vbm.money.tracker.core.model.EngagementSettings
 import com.vbm.money.tracker.core.model.SummaryEmails
 import java.math.BigDecimal
 
@@ -101,6 +102,9 @@ data class SettingsActions(
     val onErase: () -> Unit = {},
     val onCurrency: (String) -> Unit = {},
     val onSyncFrequency: (SyncFrequency) -> Unit = {},
+    val onQuickAdd: (Boolean) -> Unit = {},
+    val onDailyReminder: (Boolean) -> Unit = {},
+    val onReminderHour: (Int) -> Unit = {},
 )
 
 @Composable
@@ -155,6 +159,15 @@ fun SettingsScreen(onBack: () -> Unit, onStartOver: () -> Unit, viewModel: Setti
             onErase = { viewModel.eraseThisPhone() },
             onCurrency = viewModel::changeCurrency,
             onSyncFrequency = viewModel::setSyncFrequency,
+            onQuickAdd = { on ->
+                viewModel.setQuickAdd(on)
+                if (on && !abilities.notificationsAllowed) allow()
+            },
+            onDailyReminder = { on ->
+                viewModel.setDailyReminder(on)
+                if (on && !abilities.notificationsAllowed) allow()
+            },
+            onReminderHour = viewModel::setReminderHour,
         ),
         onNoticeShown = viewModel::noticeShown,
     )
@@ -292,7 +305,29 @@ internal fun SettingsContent(
                     onChange = actions.onPhoneNotifications,
                 )
             }
-            if (state.phoneNotifications && !abilities.notificationsAllowed) {
+            item {
+                SwitchRow(
+                    ScribbleIcons.Add,
+                    stringResource(R.string.feature_settings_quick_add),
+                    stringResource(R.string.feature_settings_quick_add_sub),
+                    checked = state.engagement.quickAdd,
+                    onChange = actions.onQuickAdd,
+                )
+            }
+            item {
+                SwitchRow(
+                    ScribbleIcons.Calendar,
+                    stringResource(R.string.feature_settings_daily_reminder),
+                    stringResource(R.string.feature_settings_daily_reminder_sub),
+                    checked = state.engagement.dailyReminder,
+                    onChange = actions.onDailyReminder,
+                )
+            }
+            if (state.engagement.dailyReminder) {
+                item { ReminderTime(state.engagement.reminderHour, actions.onReminderHour) }
+            }
+            val wantsNotifications = state.phoneNotifications || state.engagement.quickAdd || state.engagement.dailyReminder
+            if (wantsNotifications && !abilities.notificationsAllowed) {
                 item {
                     Row(ScribbleIcons.Info, stringResource(R.string.feature_settings_phone_notifications_blocked), null, onClick = actions.onAllowNotifications)
                 }
@@ -611,6 +646,25 @@ private fun LockAfter(seconds: Int, onChange: (Int) -> Unit) {
                             },
                         ),
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderTime(hour: Int, onChange: (Int) -> Unit) {
+    Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        Text(stringResource(R.string.feature_settings_reminder_time), style = MaterialTheme.typography.labelLarge)
+        val choices = EngagementSettings.REMINDER_HOURS
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            choices.forEachIndexed { i, value ->
+                SegmentedButton(
+                    selected = hour == value,
+                    onClick = { onChange(value) },
+                    shape = SegmentedButtonDefaults.itemShape(i, choices.size),
+                ) {
+                    Text(stringResource(R.string.feature_settings_reminder_pm, value - 12))
                 }
             }
         }

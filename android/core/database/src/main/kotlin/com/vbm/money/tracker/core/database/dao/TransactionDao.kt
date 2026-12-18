@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TransactionDao {
+    /** Expenses in [fromMillis, toMillis), for the daily "did you miss one?" reminder. */
+    @Query("SELECT COUNT(*) FROM transactions WHERE deleted_at IS NULL AND type = 'EXPENSE' AND occurred_at >= :fromMillis AND occurred_at < :toMillis")
+    suspend fun countExpenses(fromMillis: Long, toMillis: Long): Int
+
     /** The Home list: newest first, with names joined in, filtered by type and a search text. */
     @Query(
         """
