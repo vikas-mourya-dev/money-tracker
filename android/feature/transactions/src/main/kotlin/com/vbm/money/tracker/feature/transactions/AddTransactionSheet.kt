@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
@@ -281,20 +283,30 @@ private fun CategoryGrid(categories: List<Category>, selected: UUID?, onPick: (U
     var showAll by rememberSaveable { mutableStateOf(false) }
     val hiddenCount = categories.count { it.hidden }
     val shown = categories.filter { showAll || !it.hidden || it.id == selected }.pinnedFirst()
-    // Filled row by row, so pinned ones sit along the top row; the three rows scroll sideways together.
+    // A grid that wraps: 5 to 8 a row depending on the screen, as many rows as needed. Past three
+    // rows it scrolls inside, so the keypad stays in view. Pinned ones fill the first row.
     val tiles: List<Category?> = shown + if (hiddenCount > 0) listOf(null) else emptyList()
-    val perRow = (tiles.size + 2) / 3
-    Column(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        tiles.chunked(perRow.coerceAtLeast(1)).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                row.forEach { c ->
-                    if (c == null) {
-                        ShowAllTile(showAll, hiddenCount) { showAll = !showAll }
-                    } else {
-                        CategoryTile(c, c.id == selected, onPick, onTogglePin)
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.md)) {
+        val gap = Spacing.xs
+        val columns = ((maxWidth + gap) / (CATEGORY_TILE_MIN_WIDTH + gap)).toInt().coerceIn(5, 8)
+        val tileWidth = (maxWidth - gap * (columns - 1)) / columns
+        val rows = tiles.chunked(columns)
+        val maxHeight = CATEGORY_TILE_HEIGHT * 3 + gap * 2
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .then(if (rows.size > 3) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(gap),
+        ) {
+            rows.forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    row.forEach { c ->
+                        if (c == null) {
+                            ShowAllTile(showAll, hiddenCount, tileWidth) { showAll = !showAll }
+                        } else {
+                            CategoryTile(c, c.id == selected, tileWidth, onPick, onTogglePin)
+                        }
                     }
                 }
             }
@@ -304,7 +316,7 @@ private fun CategoryGrid(categories: List<Category>, selected: UUID?, onPick: (U
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
+private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val border by animateColorAsState(
         if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
@@ -316,7 +328,7 @@ private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Uni
         border = BorderStroke(2.dp, border),
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
-            .width(84.dp)
+            .width(width)
             .height(CATEGORY_TILE_HEIGHT)
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(
@@ -355,18 +367,18 @@ private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Uni
 }
 
 @Composable
-private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, onClick: () -> Unit) {
+private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, width: Dp, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.width(84.dp).height(CATEGORY_TILE_HEIGHT),
+        modifier = Modifier.width(width).height(CATEGORY_TILE_HEIGHT),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 if (showingAll) stringResource(R.string.feature_transactions_show_less)
                 else stringResource(R.string.feature_transactions_show_all, hiddenCount),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(Spacing.xs),
             )
@@ -375,6 +387,7 @@ private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, onClick: () -> Un
 }
 
 private val CATEGORY_TILE_HEIGHT = 68.dp
+private val CATEGORY_TILE_MIN_WIDTH = 64.dp
 
 @Composable
 private fun SourceRow(
