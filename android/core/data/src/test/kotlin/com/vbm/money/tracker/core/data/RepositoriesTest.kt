@@ -13,6 +13,8 @@ import com.vbm.money.tracker.core.model.TransactionType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertFalse
+import com.vbm.money.tracker.core.model.pinnedFirst
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -58,6 +60,36 @@ class RepositoriesTest {
     fun seedsAllSystemCategories() = runTest {
         assertEquals(16, categories.observe(CategoryType.EXPENSE).first().size)
         assertEquals(6, categories.observe(CategoryType.INCOME).first().size)
+        assertEquals(4, categories.observe(CategoryType.TRANSFER).first().size)
+        assertEquals(3, categories.observe(CategoryType.DEBT).first().size)
+    }
+
+    @Test
+    fun pinsKeepTheirOrderAndHidingTakesThePinOff() = runTest {
+        val expense = categories.observe(CategoryType.EXPENSE).first()
+        val rent = expense.first { it.name == "Rent" }.id
+        val fuel = expense.first { it.name == "Fuel" }.id
+        categories.setPinned(fuel, true)
+        categories.setPinned(rent, true)
+        categories.setPinned(food, true)
+        assertEquals(listOf("Fuel", "Rent", "Food and dining"), categories.observe(CategoryType.EXPENSE).first().pinnedFirst().take(3).map { it.name })
+
+        categories.reorderPins(listOf(food, fuel, rent))
+        assertEquals(listOf("Food and dining", "Fuel", "Rent"), categories.observe(CategoryType.EXPENSE).first().pinnedFirst().take(3).map { it.name })
+
+        categories.setHidden(fuel, true)
+        val after = categories.observe(CategoryType.EXPENSE).first().first { it.id == fuel }
+        assertTrue(after.hidden)
+        assertFalse(after.pinned)
+    }
+
+    @Test
+    fun transfersTakeTransferCategories() = runTest {
+        val cash = accounts.create("Cash", AccountType.CASH, openingBalance = 10_000)
+        val bank = accounts.create("HDFC", AccountType.BANK, openingBalance = 0)
+        val savings = categories.observe(CategoryType.TRANSFER).first().first { it.name == "Savings" }.id
+        val id = transactions.save(draft(TransactionType.TRANSFER, 5_000, cash, bank, savings))
+        assertEquals(savings, transactions.get(id)?.categoryId)
     }
 
     @Test
@@ -98,7 +130,7 @@ class RepositoriesTest {
         assertEquals(ValidationException.Reason.DESTINATION_REQUIRED, reason { transactions.save(draft(TransactionType.INCOME, 100, null, null, salary)) })
         assertEquals(ValidationException.Reason.SAME_SOURCE_AND_DESTINATION, reason { transactions.save(draft(TransactionType.TRANSFER, 100, cash, cash, null)) })
         assertEquals(ValidationException.Reason.CATEGORY_TYPE_MISMATCH, reason { transactions.save(draft(TransactionType.EXPENSE, 100, cash, null, salary)) })
-        assertEquals(ValidationException.Reason.CATEGORY_NOT_ALLOWED_ON_TRANSFER, reason { transactions.save(draft(TransactionType.TRANSFER, 100, cash, bank, food)) })
+        assertEquals(ValidationException.Reason.CATEGORY_TYPE_MISMATCH, reason { transactions.save(draft(TransactionType.TRANSFER, 100, cash, bank, food)) })
         assertEquals(ValidationException.Reason.NAME_TAKEN, reason { accounts.create("cash", AccountType.WALLET, 0) })
     }
 

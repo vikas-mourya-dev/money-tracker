@@ -62,6 +62,27 @@ object ScribbleIcons {
         line(5f, 17f, 6.5f, 15f, 6.5f, 10.5f, 8f, 6.5f, 12f, 4.5f, 16f, 6.5f, 17.5f, 10.5f, 17.5f, 15f, 19f, 17f, 5f, 17f)
         line(10f, 19.5f, 12f, 20.8f, 14f, 19.5f)
     }
+    val Pin = scribbleGlyph("pin") {
+        line(9f, 3.5f, 15f, 3.5f)
+        line(10f, 3.8f, 10f, 9.5f, 7f, 13.5f, 17f, 13.5f, 14f, 9.5f, 14f, 3.8f)
+        line(12f, 13.8f, 12f, 20.5f)
+    }
+    val Eye = scribbleGlyph("eye") {
+        line(2.5f, 12f, 6f, 7.5f, 12f, 5.5f, 18f, 7.5f, 21.5f, 12f, 18f, 16.5f, 12f, 18.5f, 6f, 16.5f, 2.5f, 12f)
+        line(12f, 9f, 14.6f, 10.2f, 15f, 12f, 14.6f, 13.8f, 12f, 15f, 9.4f, 13.8f, 9f, 12f, 9.4f, 10.2f, 12f, 9f)
+    }
+    val EyeOff = scribbleGlyph("eye-off") {
+        line(2.5f, 12f, 6f, 7.5f, 12f, 5.5f, 18f, 7.5f, 21.5f, 12f, 18f, 16.5f, 12f, 18.5f, 6f, 16.5f, 2.5f, 12f)
+        line(4f, 4f, 20f, 20f)
+    }
+    val ArrowUp = scribbleGlyph("arrow-up") {
+        line(12f, 19.5f, 12f, 5f)
+        line(6.5f, 10.5f, 12f, 4.8f, 17.5f, 10.5f)
+    }
+    val ArrowDown = scribbleGlyph("arrow-down") {
+        line(12f, 4.5f, 12f, 19f)
+        line(6.5f, 13.5f, 12f, 19.2f, 17.5f, 13.5f)
+    }
     val Mail = scribbleGlyph("mail") {
         line(3.5f, 6f, 20.5f, 6f, 20.5f, 18f, 3.5f, 18f, 3.5f, 6f)
         line(3.8f, 6.5f, 12f, 13f, 20.2f, 6.5f)
@@ -288,7 +309,7 @@ object ScribbleIcons {
     /** Every icon in the set, for previews and tests. */
     val all: List<ScribbleGlyph> = listOf(
         Home, Dashboard, Add, Reports, More, Settings, Support, Search, Back, Check,
-        Lock, Bell, Mail, Download, Trash, Info, Bug, Person,
+        Lock, Bell, Mail, Download, Trash, Info, Bug, Person, Pin, Eye, EyeOff, ArrowUp, ArrowDown,
         ChevronLeft, ChevronRight, Share, Calendar, Idea, TrendUp, TrendDown,
         Cash, Bank, Card, Wallet, Investment,
         Food, Groceries, Transport, Shopping, Health, Gift, Travel, Bills,
@@ -319,11 +340,13 @@ object ScribbleIcons {
         "gift" -> Gift
         "plane" -> Travel
         "bolt" -> Bills
-        "landmark", "bank", "loan" -> Bank
+        "landmark", "bank", "loan", "piggy-bank" -> Bank
         "cash" -> Cash
-        "card" -> Card
+        "card", "credit-card" -> Card
         "wallet" -> Wallet
-        "investment" -> Investment
+        "investment", "chart-line" -> Investment
+        "users", "person" -> Person
+        "home-heart" -> Home
         "plus-circle" -> Add
         "briefcase" -> Briefcase
         "store" -> Store

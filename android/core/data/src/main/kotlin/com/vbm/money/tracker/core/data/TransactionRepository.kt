@@ -34,6 +34,8 @@ data class TransactionDraft(
     val note: String? = null,
     val payee: String? = null,
     val currency: String = "INR",
+    /** Needed for LEND and BORROW, refused on the other types. */
+    val debtId: UUID? = null,
 )
 
 @Singleton
@@ -85,6 +87,7 @@ class TransactionRepository @Inject constructor(
                     occurredAt = draft.occurredAt.toEpochMilli(),
                     payee = draft.payee?.trim()?.ifBlank { null },
                     note = draft.note?.trim()?.ifBlank { null },
+                    debtId = draft.debtId?.toString(),
                     createdAt = existing?.createdAt ?: now,
                     updatedAt = now,
                     version = existing?.version ?: 0,
@@ -126,8 +129,21 @@ class TransactionRepository @Inject constructor(
                 if (d.sourceAccountId == null) fail(ValidationException.Reason.SOURCE_REQUIRED)
                 if (d.destinationAccountId == null) fail(ValidationException.Reason.DESTINATION_REQUIRED)
                 if (d.sourceAccountId == d.destinationAccountId) fail(ValidationException.Reason.SAME_SOURCE_AND_DESTINATION)
-                if (d.categoryId != null) fail(ValidationException.Reason.CATEGORY_NOT_ALLOWED_ON_TRANSFER)
             }
+            TransactionType.LEND -> {
+                if (d.sourceAccountId == null) fail(ValidationException.Reason.SOURCE_REQUIRED)
+                if (d.destinationAccountId != null) fail(ValidationException.Reason.UNEXPECTED_ACCOUNT)
+            }
+            TransactionType.BORROW -> {
+                if (d.destinationAccountId == null) fail(ValidationException.Reason.DESTINATION_REQUIRED)
+                if (d.sourceAccountId != null) fail(ValidationException.Reason.UNEXPECTED_ACCOUNT)
+            }
+        }
+        if (d.type.isDebtMove) {
+            val debt = d.debtId?.let { db.debtDao().getById(it.toString()) }
+            if (debt == null || debt.deletedAt != null) fail(ValidationException.Reason.DEBT_REQUIRED)
+        } else if (d.debtId != null) {
+            fail(ValidationException.Reason.DEBT_REQUIRED)
         }
         val accounts = db.accountDao()
         listOfNotNull(d.sourceAccountId, d.destinationAccountId).forEach {
@@ -136,7 +152,12 @@ class TransactionRepository @Inject constructor(
         }
         d.categoryId?.let {
             val c = db.categoryDao().getById(it.toString()) ?: fail(ValidationException.Reason.UNKNOWN_CATEGORY)
-            val expected = if (d.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+            val expected = when (d.type) {
+                TransactionType.INCOME -> CategoryType.INCOME
+                TransactionType.EXPENSE -> CategoryType.EXPENSE
+                TransactionType.TRANSFER -> CategoryType.TRANSFER
+                TransactionType.LEND, TransactionType.BORROW -> CategoryType.DEBT
+            }
             if (c.type != expected.name) fail(ValidationException.Reason.CATEGORY_TYPE_MISMATCH)
         }
     }

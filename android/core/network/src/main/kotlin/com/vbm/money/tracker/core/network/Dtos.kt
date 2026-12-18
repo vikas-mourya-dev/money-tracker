@@ -98,9 +98,38 @@ data class TransactionDto(
     val occurredAt: Long,
     val payee: String? = null,
     val note: String? = null,
+    val debtId: String? = null,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,
     val deletedAt: Long? = null,
+)
+
+@Serializable
+data class DebtDto(
+    val id: String,
+    val version: Int = 0,
+    val person: String,
+    val direction: String,
+    val amount: Long,
+    val currency: String = "INR",
+    val categoryId: String? = null,
+    val occurredAt: Long,
+    val dueDate: String? = null,
+    val note: String? = null,
+    val settledAt: Long? = null,
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+    val deletedAt: Long? = null,
+)
+
+@Serializable
+data class CategoryPrefDto(
+    val categoryId: String,
+    val version: Int = 0,
+    val pinned: Boolean = false,
+    val pinOrder: Int = 0,
+    val hidden: Boolean = false,
+    val updatedAt: Long = 0,
 )
 
 @Serializable
@@ -108,6 +137,8 @@ data class SyncBatch(
     val accounts: List<AccountDto> = emptyList(),
     val categories: List<CategoryDto> = emptyList(),
     val transactions: List<TransactionDto> = emptyList(),
+    val debts: List<DebtDto> = emptyList(),
+    val categoryPrefs: List<CategoryPrefDto> = emptyList(),
 )
 
 @Serializable
@@ -133,6 +164,8 @@ data class BatchResult(
     val accounts: List<ItemResult<AccountDto>> = emptyList(),
     val categories: List<ItemResult<CategoryDto>> = emptyList(),
     val transactions: List<ItemResult<TransactionDto>> = emptyList(),
+    val debts: List<ItemResult<DebtDto>> = emptyList(),
+    val categoryPrefs: List<ItemResult<CategoryPrefDto>> = emptyList(),
 )
 
 @Serializable
@@ -140,6 +173,8 @@ data class PullResponse(
     val accounts: List<AccountDto> = emptyList(),
     val categories: List<CategoryDto> = emptyList(),
     val transactions: List<TransactionDto> = emptyList(),
+    val debts: List<DebtDto> = emptyList(),
+    val categoryPrefs: List<CategoryPrefDto> = emptyList(),
     val deletedCategoryIds: List<String> = emptyList(),
     val cursor: String? = null,
     val hasMore: Boolean = false,

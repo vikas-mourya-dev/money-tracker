@@ -359,7 +359,8 @@ internal val TransactionType.label: Int
     get() = when (this) {
         TransactionType.EXPENSE -> R.string.feature_planning_type_expense
         TransactionType.INCOME -> R.string.feature_planning_type_income
-        TransactionType.TRANSFER -> R.string.feature_planning_type_transfer
+        // Recurring rules can't lend or borrow; these only label rows from the server.
+        TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> R.string.feature_planning_type_transfer
     }
 
 private val Frequency.label: Int
@@ -374,7 +375,7 @@ private val Frequency.label: Int
 private fun TransactionType.color() = when (this) {
     TransactionType.INCOME -> MoneyTheme.money.income
     TransactionType.EXPENSE -> MoneyTheme.money.expense
-    TransactionType.TRANSFER -> MoneyTheme.money.transfer
+    TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> MoneyTheme.money.transfer
 }
 
 private fun Long.signedFor(type: TransactionType) = if (type == TransactionType.EXPENSE) -this else this

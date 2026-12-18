@@ -50,6 +50,7 @@ internal fun TransactionEntity.toModel() = Transaction(
     occurredAt = Instant.ofEpochMilli(occurredAt),
     payee = payee,
     note = note,
+    debtId = debtId?.toUuid(),
 )
 
 internal fun TransactionRow.toModel() = TransactionListItem(

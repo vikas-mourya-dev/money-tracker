@@ -19,9 +19,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +71,8 @@ import com.vbm.money.tracker.feature.reports.reportsScreen
 import com.vbm.money.tracker.feature.sources.SourcesRoute
 import com.vbm.money.tracker.feature.sources.sourcesScreen
 import com.vbm.money.tracker.feature.transactions.AddTransactionContent
+import com.vbm.money.tracker.feature.debts.DebtsRoute
+import com.vbm.money.tracker.feature.debts.debtsScreen
 import java.util.UUID
 
 
@@ -133,6 +134,7 @@ fun MoneyTrackerApp(
                 onAdd = { openSheet(categoryId = it) },
                 onEdit = { openSheet(transactionId = it) },
                 onSignIn = { navController.navigate(AuthRoute()) },
+                onOpenDebt = { navController.navigate(DebtsRoute(openId = it.toString())) },
             )
             dashboardScreen(
                 onAdd = { openSheet() },
@@ -140,9 +142,13 @@ fun MoneyTrackerApp(
                 onOpenBudgets = { navController.navigate(BudgetsRoute) },
                 onOpenRecurring = { navController.navigate(RecurringRoute) },
             )
+            debtsScreen(
+                onBack = navController::popBackStack,
+                onAddSource = { navController.navigate(SourcesRoute(addNew = true)) },
+            )
             reportsScreen()
             moreScreen(
-                onOpenSources = { navController.navigate(SourcesRoute) },
+                onOpenSources = { navController.navigate(SourcesRoute()) },
                 onOpenCategories = { navController.navigate(CategoriesRoute) },
                 onSignIn = { signUp -> navController.navigate(AuthRoute(signUp)) },
                 onSignedOut = { navController.startOver(OnboardingRoute) },
@@ -150,6 +156,7 @@ fun MoneyTrackerApp(
                 onOpenSupport = { navController.navigate(SupportRoute) },
                 onOpenBudgets = { navController.navigate(BudgetsRoute) },
                 onOpenRecurring = { navController.navigate(RecurringRoute) },
+                onOpenDebts = { navController.navigate(DebtsRoute()) },
             )
             planningScreens(
                 onBack = navController::popBackStack,
@@ -172,7 +179,8 @@ fun MoneyTrackerApp(
     if (sheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { sheetOpen = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            // Open all the way: half-way hid the keypad and Save on small screens.
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             AddTransactionContent(
                 transactionId = sheetTransaction?.let(UUID::fromString),
@@ -180,7 +188,7 @@ fun MoneyTrackerApp(
                 onDone = { sheetOpen = false },
                 onAddSource = {
                     sheetOpen = false
-                    navController.navigate(SourcesRoute)
+                    navController.navigate(SourcesRoute(addNew = true))
                 },
             )
         }

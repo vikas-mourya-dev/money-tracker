@@ -15,5 +15,7 @@ class ValidationException(val reason: Reason) : IllegalArgumentException(reason.
         NAME_BLANK,
         NAME_TAKEN,
         SYSTEM_CATEGORY_READ_ONLY,
+        DEBT_REQUIRED,
+        PERSON_BLANK,
     }
 }

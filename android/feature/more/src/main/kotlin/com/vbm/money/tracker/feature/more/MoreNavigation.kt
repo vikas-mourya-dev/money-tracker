@@ -16,6 +16,7 @@ fun NavGraphBuilder.moreScreen(
     onOpenSupport: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenDebts: () -> Unit = {},
 ) {
     composable<MoreRoute> {
         MoreScreen(
@@ -27,6 +28,7 @@ fun NavGraphBuilder.moreScreen(
             onOpenSupport = onOpenSupport,
             onOpenBudgets = onOpenBudgets,
             onOpenRecurring = onOpenRecurring,
+            onOpenDebts = onOpenDebts,
         )
     }
 }

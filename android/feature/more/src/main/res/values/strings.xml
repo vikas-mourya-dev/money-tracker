@@ -9,6 +9,8 @@
     <string name="feature_more_budgets_sub">Spending limits for a week, month or year</string>
     <string name="feature_more_recurring">Recurring</string>
     <string name="feature_more_recurring_sub">Rent, salary, subscriptions</string>
+    <string name="feature_more_debts">Lent and borrowed</string>
+    <string name="feature_more_debts_sub">Who owes you, and whom you owe</string>
     <string name="feature_more_support">Help and support</string>
     <string name="feature_more_support_sub">FAQ, contact us, report a bug</string>
     <string name="feature_more_appearance">Appearance</string>

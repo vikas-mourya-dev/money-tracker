@@ -75,6 +75,18 @@ class GuestImporter @Inject constructor(
             }
         }
 
+        // Debts next: lending transactions point at them.
+        db.debtDao().live().chunked(DEBTS_PER_CALL).forEach { chunk ->
+            val result = apiCall { api.importGuest(SyncBatch(debts = chunk.map { it.toDto() })) }
+            db.withTransaction {
+                result.debts.forEach { r ->
+                    count(r.status)
+                    r.server?.takeIf { r.status != ItemResult.REJECTED }?.let { db.debtDao().upsert(it.toEntity()) }
+                    if (r.status == ItemResult.REJECTED) db.debtDao().markProblem(r.id)
+                }
+            }
+        }
+
         var offset = 0
         while (true) {
             val page = dao.liveTransactions(TRANSACTIONS_PER_CALL, offset)
@@ -88,6 +100,16 @@ class GuestImporter @Inject constructor(
                 }
             }
             offset += page.size
+        }
+
+        // Pinned and hidden categories last, once the categories they point at are there.
+        db.categoryPrefDao().all().chunked(PREFS_PER_CALL).forEach { chunk ->
+            val result = apiCall { api.importGuest(SyncBatch(categoryPrefs = chunk.map { it.toDto() })) }
+            db.withTransaction {
+                result.categoryPrefs.forEach { r ->
+                    r.server?.takeIf { r.status != ItemResult.REJECTED }?.let { db.categoryPrefDao().upsert(it.toEntity()) }
+                }
+            }
         }
 
         // Everything live has been sent; the outbox only held the guest's history of edits.
@@ -111,6 +133,8 @@ class GuestImporter @Inject constructor(
         const val ACCOUNTS_PER_CALL = 1000
         const val CATEGORIES_PER_CALL = 1000
         const val TRANSACTIONS_PER_CALL = 5000
+        const val DEBTS_PER_CALL = 1000
+        const val PREFS_PER_CALL = 1000
     }
 }
 

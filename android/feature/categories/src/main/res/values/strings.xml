@@ -18,6 +18,17 @@
     <string name="feature_categories_error_blank">Give this category a name.</string>
     <string name="feature_categories_error_taken">A category with this name already exists.</string>
     <string name="feature_categories_limit_title">Guest limit reached</string>
-    <string name="feature_categories_limit_message">Guests can create up to %1$d categories of their own. Signing in (coming soon) removes the limit.</string>
+    <string name="feature_categories_limit_message">Guests can create up to %1$d categories of their own. Sign in to remove the limit.</string>
     <string name="feature_categories_ok">OK</string>
+    <string name="feature_categories_transfer">Transfer</string>
+    <string name="feature_categories_arrange_hint">Pinned categories come first when you add an entry. Hidden ones wait behind Show all.</string>
+    <string name="feature_categories_pinned">Pinned</string>
+    <string name="feature_categories_hidden">Hidden from the add sheet</string>
+    <string name="feature_categories_pin">Pin %1$s</string>
+    <string name="feature_categories_unpin">Unpin %1$s</string>
+    <string name="feature_categories_hide">Hide %1$s</string>
+    <string name="feature_categories_show">Show %1$s</string>
+    <string name="feature_categories_move_up">Move %1$s up</string>
+    <string name="feature_categories_move_down">Move %1$s down</string>
+    <string name="feature_categories_debt">Lending</string>
 </resources>

@@ -19,7 +19,7 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w400dp-h800dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w400dp-h1000dp-xhdpi")
 class CategoriesScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -32,12 +32,12 @@ class CategoriesScreenshotTest {
             categories = listOf(
                 c(1, "Pet care", "heart-pulse", "#FB8C00", false),
                 c(2, "Chai", "utensils", "#6D4C41", false),
-                c(3, "Food and dining", "utensils", "#E53935", true),
+                c(3, "Food and dining", "utensils", "#E53935", true).copy(pinned = true, pinOrder = 2),
                 c(4, "Groceries", "shopping-cart", "#D81B60", true),
                 c(5, "Rent", "home", "#8E24AA", true),
                 c(6, "Bills and utilities", "bolt", "#5E35B1", true),
-                c(7, "Fuel", "gas-pump", "#1E88E5", true),
-                c(8, "Education", "graduation-cap", "#00897B", true),
+                c(7, "Fuel", "gas-pump", "#1E88E5", true).copy(pinned = true, pinOrder = 1),
+                c(8, "Education", "graduation-cap", "#00897B", true).copy(hidden = true),
             ),
         )
         compose.setContent {

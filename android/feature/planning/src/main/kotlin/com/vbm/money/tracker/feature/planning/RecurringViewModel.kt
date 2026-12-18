@@ -51,6 +51,7 @@ data class RecurringEditor(
             TransactionType.EXPENSE -> sourceId != null
             TransactionType.INCOME -> destinationId != null
             TransactionType.TRANSFER -> sourceId != null && destinationId != null && sourceId != destinationId
+            TransactionType.LEND, TransactionType.BORROW -> false
         }
 }
 
