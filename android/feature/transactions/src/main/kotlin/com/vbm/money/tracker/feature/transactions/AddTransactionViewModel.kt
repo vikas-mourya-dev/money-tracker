@@ -74,7 +74,7 @@ sealed interface AddEvent {
 class AddTransactionViewModel @Inject constructor(
     private val transactions: TransactionRepository,
     accounts: AccountRepository,
-    categories: CategoryRepository,
+    private val categories: CategoryRepository,
     private val preferences: UserPreferencesRepository,
     private val env: Environment,
 ) : ViewModel() {
@@ -132,6 +132,7 @@ class AddTransactionViewModel @Inject constructor(
     fun pickSource(id: UUID) = form.update { it.copy(sourceId = id, error = null) }
     fun pickDestination(id: UUID) = form.update { it.copy(destinationId = id, error = null) }
     fun pickDate(date: LocalDate) = form.update { it.copy(date = date) }
+    fun togglePin(c: Category) = viewModelScope.launch { categories.setPinned(c.id, !c.pinned) }
     fun setNote(note: String) = form.update { it.copy(note = note.take(500)) }
 
     fun save() = viewModelScope.launch {

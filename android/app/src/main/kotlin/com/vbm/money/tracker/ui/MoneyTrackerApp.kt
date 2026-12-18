@@ -19,9 +19,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -172,7 +171,8 @@ fun MoneyTrackerApp(
     if (sheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { sheetOpen = false },
-            sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
+            // Open all the way: half-way hid the keypad and Save on small screens.
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
             AddTransactionContent(
                 transactionId = sheetTransaction?.let(UUID::fromString),

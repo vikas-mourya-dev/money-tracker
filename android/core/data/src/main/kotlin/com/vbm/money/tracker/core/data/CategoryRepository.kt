@@ -3,6 +3,7 @@ package com.vbm.money.tracker.core.data
 import androidx.room.withTransaction
 import com.vbm.money.tracker.core.database.MoneyDatabase
 import com.vbm.money.tracker.core.database.entity.CategoryEntity
+import com.vbm.money.tracker.core.database.entity.CategoryPrefEntity
 import com.vbm.money.tracker.core.database.entity.OutboxEntity
 import com.vbm.money.tracker.core.database.entity.SyncStatus
 import com.vbm.money.tracker.core.model.Category
@@ -10,7 +11,7 @@ import com.vbm.money.tracker.core.model.CategoryType
 import com.vbm.money.tracker.core.model.GuestLimitReachedException
 import com.vbm.money.tracker.core.model.GuestLimits
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,9 +24,40 @@ class CategoryRepository @Inject constructor(
     private val accountMode: AccountMode,
 ) {
     private val dao = db.categoryDao()
+    private val prefs = db.categoryPrefDao()
 
+    /** Categories of [type] with the user's pins and hidden flags, in their usual order. */
     fun observe(type: CategoryType, includeArchived: Boolean = false): Flow<List<Category>> =
-        dao.observe(type.name, includeArchived).map { rows -> rows.map { it.toModel() } }
+        combine(dao.observe(type.name, includeArchived), prefs.observeAll()) { rows, p ->
+            val byId = p.associateBy { it.categoryId }
+            rows.map { row ->
+                val pref = byId[row.id]
+                row.toModel().copy(pinned = pref?.pinned == true, pinOrder = pref?.pinOrder ?: 0, hidden = pref?.hidden == true)
+            }
+        }
+
+    /** Pins [id] at the end of the pinned list, or takes the pin off. A pinned category is never hidden. */
+    suspend fun setPinned(id: UUID, pinned: Boolean) = db.withTransaction {
+        val current = prefOf(id)
+        val order = if (pinned && !current.pinned) prefs.maxPinOrder() + 1 else current.pinOrder
+        prefs.upsert(current.copy(pinned = pinned, pinOrder = if (pinned) order else 0, hidden = if (pinned) false else current.hidden, updatedAt = env.now(), syncStatus = SyncStatus.PENDING))
+    }
+
+    /** Hides [id] from the add sheet, or shows it again. Hiding takes off its pin. */
+    suspend fun setHidden(id: UUID, hidden: Boolean) = db.withTransaction {
+        val current = prefOf(id)
+        prefs.upsert(current.copy(hidden = hidden, pinned = if (hidden) false else current.pinned, updatedAt = env.now(), syncStatus = SyncStatus.PENDING))
+    }
+
+    /** Saves the pinned categories in the order given (first = 1). */
+    suspend fun reorderPins(ordered: List<UUID>) = db.withTransaction {
+        val now = env.now()
+        ordered.forEachIndexed { i, id ->
+            prefs.upsert(prefOf(id).copy(pinned = true, hidden = false, pinOrder = i + 1, updatedAt = now, syncStatus = SyncStatus.PENDING))
+        }
+    }
+
+    private suspend fun prefOf(id: UUID) = prefs.get(id.toString()) ?: CategoryPrefEntity(categoryId = id.toString(), updatedAt = env.now())
 
     suspend fun get(id: UUID): Category? = dao.getById(id.toString())?.toModel()
 

@@ -136,3 +136,18 @@ data class BudgetEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
+
+/**
+ * The user's own view of a category (built-in ones too): pinned to the front of the add sheet in
+ * their chosen order, or hidden from it. Kept apart from [CategoryEntity] because built-in
+ * categories are shared rows; on the backend this is user_category_prefs.
+ */
+@Entity(tableName = "category_prefs")
+data class CategoryPrefEntity(
+    @PrimaryKey @ColumnInfo(name = "category_id") val categoryId: String,
+    val pinned: Boolean = false,
+    @ColumnInfo(name = "pin_order") val pinOrder: Int = 0,
+    val hidden: Boolean = false,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus = SyncStatus.PENDING,
+)

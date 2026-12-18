@@ -22,4 +22,11 @@
     <string name="feature_transactions_error_same">From and To must be different sources.</string>
     <string name="feature_transactions_error_category">That category doesn\'t fit this type.</string>
     <string name="feature_transactions_error_generic">This can\'t be saved. Check the details.</string>
+    <string name="feature_transactions_amount_hint">Type the amount on the keypad below</string>
+    <string name="feature_transactions_new_source">New source</string>
+    <string name="feature_transactions_pin">Pin to the front</string>
+    <string name="feature_transactions_unpin">Unpin</string>
+    <string name="feature_transactions_pinned">Pinned</string>
+    <string name="feature_transactions_show_all">Show all (%1$d hidden)</string>
+    <string name="feature_transactions_show_less">Hide them again</string>
 </resources>

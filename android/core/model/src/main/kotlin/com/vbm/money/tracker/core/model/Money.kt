@@ -34,7 +34,18 @@ data class Category(
     val isSystem: Boolean,
     val parentId: UUID?,
     val archived: Boolean,
+    /** Pinned categories come first in the add sheet, in [pinOrder]. */
+    val pinned: Boolean = false,
+    val pinOrder: Int = 0,
+    /** Hidden from the add sheet until "Show all"; still counted in reports. */
+    val hidden: Boolean = false,
 )
+
+/** The add sheet's order: pinned first in the user's order, then the rest in their usual order. */
+fun List<Category>.pinnedFirst(): List<Category> {
+    val (pinned, rest) = partition { it.pinned }
+    return pinned.sortedBy { it.pinOrder } + rest
+}
 
 data class Transaction(
     val id: UUID,
