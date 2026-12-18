@@ -140,6 +140,23 @@ public class TransactionService {
         publish(new TransactionChangedEvent(userId, before, null));
     }
 
+    /** Brings back a deleted transaction (undo on a phone that already synced the delete), keeping its tags. */
+    @Transactional
+    public TransactionView restore(UUID userId, UUID id, TransactionRequest req) {
+        Transaction t = transactions.findById(id)
+                .filter(x -> x.getUserId().equals(userId) && x.getDeletedAt() != null)
+                .orElseThrow(() -> new NotFoundException("Transaction", id));
+        List<String> tags = t.getTags().stream().map(Tag::getName).toList();
+        t.markDeleted(null);
+        fill(userId, t, new TransactionRequest(req.id(), req.type(), req.amount(), req.sourceAccountId(),
+                req.destinationAccountId(), req.categoryId(), req.occurredAt(), req.payee(), req.note(),
+                req.tags() != null ? req.tags() : tags, req.debtId()));
+        transactions.saveAndFlush(t);
+        balances.apply(t.getSourceAccountId(), t.getDestinationAccountId(), t.getAmount(), 1);
+        publish(new TransactionChangedEvent(userId, null, Snapshot.of(t)));
+        return TransactionView.of(t);
+    }
+
     @Transactional(readOnly = true)
     public List<String> tagNames(UUID userId) {
         return tags.findAllOwned(userId).stream().map(Tag::getName).toList();

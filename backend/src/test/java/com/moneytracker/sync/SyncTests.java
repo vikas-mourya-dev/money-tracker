@@ -175,6 +175,29 @@ class SyncTests extends IntegrationTest {
     }
 
     @Test
+    void undoOfASyncedDeleteBringsTheTransactionBack() throws Exception {
+        UserSession s = newUser();
+        String acc = UUID.randomUUID().toString();
+        String food = UUID.randomUUID().toString();
+        String tx = UUID.randomUUID().toString();
+        apiPost(s, "/api/v1/sync/push", push(List.of(account(acc, 0, "Bank", 10_000)),
+                List.of(Map.of("id", food, "version", 0, "name", "Food", "type", "EXPENSE", "archived", false)),
+                List.of(expense(tx, 0, 1_000, acc, food))), 200);
+        Map<String, Object> del = expense(tx, 1, 1_000, acc, food);
+        del.put("deletedAt", T0 + 1000);
+        JsonNode gone = apiPost(s, "/api/v1/sync/push", push(List.of(), List.of(), List.of(del)), 200);
+        long version = gone.get("transactions").get(0).get("server").get("version").asLong();
+        assertThat(balance(s, acc)).isEqualByComparingTo("100");
+
+        JsonNode back = apiPost(s, "/api/v1/sync/push",
+                push(List.of(), List.of(), List.of(expense(tx, version, 1_000, acc, food))), 200);
+        assertThat(back.get("transactions").get(0).get("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(back.get("transactions").get(0).get("server").get("deletedAt").isNull()).isTrue();
+        assertThat(balance(s, acc)).isEqualByComparingTo("90");
+        assertThat(apiGet(s, "/api/v1/transactions/" + tx).get("amount").decimalValue()).isEqualByComparingTo("10");
+    }
+
+    @Test
     void badItemsAreRejectedWithoutBlockingTheRest() throws Exception {
         UserSession a = newUser();
         UserSession b = newUser();
