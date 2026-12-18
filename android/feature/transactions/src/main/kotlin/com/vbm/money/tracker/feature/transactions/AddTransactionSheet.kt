@@ -396,6 +396,9 @@ private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, width: Dp, onClic
 private val CATEGORY_TILE_HEIGHT = 80.dp
 private val CATEGORY_TILE_MIN_WIDTH = 64.dp
 
+// Keys a little shorter than 52dp, so three category rows, the keypad and Save fit a tablet screen.
+private val KEY_HEIGHT = 46.dp
+
 @Composable
 private fun SourceRow(
     label: Int,
@@ -444,7 +447,7 @@ private fun Keypad(onKey: (Char) -> Unit, onBackspace: () -> Unit, onClear: () -
                 if (r == 3) {
                     val description = stringResource(R.string.feature_transactions_backspace)
                     Box(
-                        Modifier.weight(2f).height(52.dp)
+                        Modifier.weight(2f).height(KEY_HEIGHT)
                             .semantics { contentDescription = description }
                             .combinedClickable(onClick = onBackspace, onLongClick = onClear),
                         contentAlignment = Alignment.Center,
@@ -459,7 +462,7 @@ private fun Keypad(onKey: (Char) -> Unit, onBackspace: () -> Unit, onClear: () -
 private fun Key(label: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier
-            .height(52.dp)
+            .height(KEY_HEIGHT)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
