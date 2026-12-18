@@ -101,6 +101,13 @@ class UserPreferencesRepository @Inject constructor(
 
     suspend fun setReminderHour(hour: Int) = dataStore.edit { it[REMINDER_HOUR] = hour }
 
+    /** The reminder hour the daily job was last queued for, so a restart doesn't move it. */
+    val reminderScheduledHour: Flow<Int?> = dataStore.data.map { it[REMINDER_SCHEDULED_HOUR] }.distinctUntilChanged()
+
+    suspend fun setReminderScheduledHour(hour: Int?) = dataStore.edit { prefs ->
+        if (hour == null) prefs.remove(REMINDER_SCHEDULED_HOUR) else prefs[REMINDER_SCHEDULED_HOUR] = hour
+    }
+
     /** Days (ISO dates) the person said they spent nothing, from the daily reminder. */
     val noSpendDays: Flow<Set<String>> = dataStore.data.map { it[NO_SPEND_DAYS].orEmpty() }.distinctUntilChanged()
 
@@ -129,6 +136,7 @@ class UserPreferencesRepository @Inject constructor(
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")
         val REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
         val NO_SPEND_DAYS = stringSetPreferencesKey("no_spend_days")
+        val REMINDER_SCHEDULED_HOUR = intPreferencesKey("daily_reminder_scheduled_hour")
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val APP_LOCK_AFTER = intPreferencesKey("app_lock_after_seconds")
         val PHONE_NOTIFICATIONS = booleanPreferencesKey("phone_notifications")

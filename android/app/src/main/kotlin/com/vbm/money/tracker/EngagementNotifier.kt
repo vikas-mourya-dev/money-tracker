@@ -13,6 +13,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.vbm.money.tracker.core.model.TransactionType
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,13 +57,16 @@ class EngagementNotifier @Inject constructor(
 
     fun cancelQuickAdd() = manager.cancel(ID_QUICK_ADD)
 
-    fun showReminder() {
+    /** Asks about [day]; the answer is saved for that day even if it comes after midnight. */
+    fun showReminder(day: LocalDate) {
         if (!canPost()) return
         createChannels()
         val noSpend = PendingIntent.getBroadcast(
             context,
             REQUEST_NO_SPEND,
-            Intent(context, EngagementReceiver::class.java).setAction(EngagementReceiver.ACTION_NO_SPEND),
+            Intent(context, EngagementReceiver::class.java)
+                .setAction(EngagementReceiver.ACTION_NO_SPEND)
+                .putExtra(EngagementReceiver.EXTRA_DAY, day.toString()),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val text = context.getString(R.string.reminder_text)
@@ -81,15 +86,23 @@ class EngagementNotifier @Inject constructor(
 
     fun cancelReminder() = manager.cancel(ID_REMINDER)
 
-    /** Replaces the reminder with a little cheer for a no-spend day. */
-    fun showPraise(streak: Int) {
+    /**
+     * Replaces the reminder with a little cheer for a no-spend [day]. With [streak] 0 an expense was
+     * noted for that day after all, so the reminder just goes away.
+     */
+    fun showPraise(day: LocalDate, today: LocalDate, streak: Int) {
+        if (streak <= 0) {
+            cancelReminder()
+            return
+        }
         if (!canPost()) return
         createChannels()
-        val text = if (streak <= 1) {
+        val first = if (day == today) {
             context.getString(R.string.praise_text_first)
         } else {
-            context.resources.getQuantityString(R.plurals.praise_text_streak, streak, streak)
+            context.getString(R.string.praise_text_day, day.format(DateTimeFormatter.ofPattern("EEEE d MMM")))
         }
+        val text = if (streak == 1) first else "$first " + context.resources.getQuantityString(R.plurals.praise_text_streak, streak, streak)
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.praise_title))

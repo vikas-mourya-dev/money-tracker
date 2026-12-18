@@ -57,9 +57,28 @@ class NoSpendRepositoryTest {
     }
 
     @Test
-    fun anExpenseTodayMeansNoReminder() = runTest {
+    fun anExpenseTodayMeansNoReminderAndNoPraise() = runTest {
         addExpense(repo.today())
         assertFalse(repo.needsReminder())
+        assertEquals(0, repo.markNoSpend())
+        assertEquals(0, repo.streak())
+    }
+
+    @Test
+    fun answeringAfterMidnightMarksTheDayAsked() = runTest {
+        val asked = repo.today().minusDays(1)
+        assertEquals(1, repo.markNoSpend(asked))
+        assertTrue(repo.needsReminder(repo.today()))
+        assertFalse(repo.needsReminder(asked))
+    }
+
+    @Test
+    fun nextReminderIsNeverNow() {
+        val at = { h: Int, m: Int -> java.time.ZonedDateTime.of(2026, 12, 18, h, m, 0, 0, zone) }
+        assertEquals(java.time.Duration.ofHours(2), NoSpendRepository.delayUntilNext(at(19, 0), 21))
+        // The job running at 9 PM (or late, after it) queues tomorrow's, not another today.
+        assertEquals(java.time.Duration.ofHours(24), NoSpendRepository.delayUntilNext(at(21, 0), 21))
+        assertEquals(java.time.Duration.ofMinutes(23 * 60 + 30), NoSpendRepository.delayUntilNext(at(21, 30), 21))
     }
 
     private suspend fun addExpense(day: LocalDate) {

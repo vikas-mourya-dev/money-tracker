@@ -35,6 +35,7 @@
     <string name="reminder_none">No expense today</string>
     <string name="praise_title">Wow, a whole day without spending!</string>
     <string name="praise_text_first">You actually survived a day with no expenses. Nice going.</string>
+    <string name="praise_text_day">You got through %1$s with no expenses. Nice going.</string>
     <plurals name="praise_text_streak">
         <item quantity="one">That\'s %d no-spend day in a row. Keep it up!</item>
         <item quantity="other">That\'s %d no-spend days in a row. Keep it up!</item>

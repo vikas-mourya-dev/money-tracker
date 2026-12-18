@@ -8,6 +8,7 @@ import com.vbm.money.tracker.core.data.NoSpendRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 /** "No expense today" from the reminder, and putting quick add back after the phone restarts. */
@@ -27,7 +28,9 @@ class EngagementReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 scope.launch {
                     try {
-                        notifier.showPraise(noSpend.markNoSpend())
+                        val today = noSpend.today()
+                        val day = intent.getStringExtra(EXTRA_DAY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today
+                        notifier.showPraise(day, today, noSpend.markNoSpend(day))
                     } finally {
                         pending.finish()
                     }
@@ -39,5 +42,6 @@ class EngagementReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_NO_SPEND = "com.vbm.money.tracker.NO_SPEND_TODAY"
+        const val EXTRA_DAY = "day"
     }
 }
