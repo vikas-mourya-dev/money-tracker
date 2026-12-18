@@ -4,16 +4,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.type.SqlTypes;
 
 /** A spending limit for one expense category (and its subcategories), or for all spending when category is null. */
 @Entity
@@ -30,14 +28,14 @@ public class Budget {
 
     private BigDecimal amount;
 
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(length = 3)
+    @Column(length = 3, columnDefinition = "bpchar(3)") // char(3) in the schema
     private String currency;
 
     private short alertThresholdPct = 80;
     private boolean active = true;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     @UpdateTimestamp

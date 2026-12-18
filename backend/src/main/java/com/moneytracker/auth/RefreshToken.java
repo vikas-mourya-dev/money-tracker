@@ -3,10 +3,10 @@ package com.moneytracker.auth;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 
 /** A stored refresh token (hash only). Tokens rotate on every use; all tokens from one login share a family. */
@@ -25,6 +25,7 @@ class RefreshToken {
     private Instant revokedAt;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     protected RefreshToken() {

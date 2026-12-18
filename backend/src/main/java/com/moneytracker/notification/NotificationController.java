@@ -9,8 +9,8 @@ import com.moneytracker.common.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import javax.validation.constraints.Max;
+import javax.validation.constraints.Min;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** The in-app notification list (budget alerts, reminders and so on). */
 @RestController
@@ -34,9 +34,9 @@ import tools.jackson.databind.json.JsonMapper;
 class NotificationController {
 
     private final NotificationRepository repository;
-    private final JsonMapper json;
+    private final ObjectMapper json;
 
-    NotificationController(NotificationRepository repository, JsonMapper json) {
+    NotificationController(NotificationRepository repository, ObjectMapper json) {
         this.repository = repository;
         this.json = json;
     }
@@ -55,7 +55,7 @@ class NotificationController {
         return PageResponse.of(repository
                 .findByUserIdAndChannelOrderByCreatedAtDesc(CurrentUser.id(), Notification.IN_APP,
                         PageRequest.of(page, size))
-                .map(n -> new NotificationView(n.getId(), n.getType(), json.readTree(n.getPayload()),
+                .map(n -> new NotificationView(n.getId(), n.getType(), com.moneytracker.common.JsonText.tree(json, n.getPayload()),
                         n.getCreatedAt(), n.getReadAt())));
     }
 

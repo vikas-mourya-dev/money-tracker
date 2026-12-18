@@ -16,11 +16,6 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-  docker:
-    compose:
-      # Starts compose.yaml automatically when you run the app locally; turn off with DOCKER_COMPOSE_ENABLED=false.
-      enabled: ${DOCKER_COMPOSE_ENABLED:true}
-      lifecycle-management: start-only
   servlet:
     multipart:
       max-file-size: 10MB
@@ -39,7 +34,7 @@ server:
 logging:
   pattern:
     # Every line carries the request id (also returned as the X-Request-Id header).
-    correlation: "[%X{requestId:-}] "
+    level: "%5p [%X{requestId:-}]"
 
 management:
   health:
@@ -82,14 +77,14 @@ app:
     from: ${APP_MAIL_FROM:Money Tracker <no-reply@moneytracker.local>}
     max-attempts: 5
     sender-enabled: true
-    poll-interval: 5s
+    poll-interval: PT5S  # ISO-8601 (Spring 5 schedulers do not read 5s)
   recurring:
     scheduler-enabled: true
-    poll-interval: 60s
+    poll-interval: PT60S
   summary:
     # Weekly (Mondays) and monthly (the 1st) summary emails, from 08:00 in each user's timezone.
     scheduler-enabled: true
-    poll-interval: 15m
+    poll-interval: PT15M
   rate-limit:
     enabled: ${APP_RATE_LIMIT_ENABLED:true}
     auth-per-minute: ${APP_RATE_LIMIT_AUTH:10}

@@ -10,7 +10,7 @@ import java.util.UUID;
 
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Lending and borrowing, transfer categories and pinned or hidden categories, over REST and sync. */
 class DebtTests extends IntegrationTest {
@@ -37,15 +37,15 @@ class DebtTests extends IntegrationTest {
         String friends = systemCategory("Friends");
         JsonNode debt = apiPost(s, "/api/v1/debts", Map.of("person", "Ravi", "direction", "LENT", "amount", "500",
                 "categoryId", friends, "dueDate", "2027-01-31"), 201);
-        String debtId = debt.get("id").asString();
-        assertThat(debt.get("currency").asString()).isEqualTo("INR");
+        String debtId = debt.get("id").asText();
+        assertThat(debt.get("currency").asText()).isEqualTo("INR");
         assertThat(debt.get("outstanding").decimalValue()).isEqualByComparingTo("500");
 
         // The money leaves the wallet through a LEND transaction; its category comes from the debt.
         JsonNode lend = apiPost(s, "/api/v1/transactions", Map.of("type", "LEND", "amount", "500",
                 "sourceAccountId", cash, "debtId", debtId), 201);
-        assertThat(lend.get("categoryId").asString()).isEqualTo(friends);
-        assertThat(lend.get("debtId").asString()).isEqualTo(debtId);
+        assertThat(lend.get("categoryId").asText()).isEqualTo(friends);
+        assertThat(lend.get("debtId").asText()).isEqualTo(debtId);
         assertThat(balance(s, cash)).isEqualByComparingTo("500");
 
         apiPost(s, "/api/v1/transactions", Map.of("type", "BORROW", "amount", "200", "destinationAccountId", cash,
@@ -84,12 +84,12 @@ class DebtTests extends IntegrationTest {
         String piggy = createAccount(s, "Piggy", "BANK", "0");
         JsonNode t = apiPost(s, "/api/v1/transactions", Map.of("type", "TRANSFER", "amount", "100",
                 "sourceAccountId", bank, "destinationAccountId", piggy, "categoryId", systemCategory("Savings")), 201);
-        assertThat(t.get("categoryId").asString()).isEqualTo(systemCategory("Savings"));
+        assertThat(t.get("categoryId").asText()).isEqualTo(systemCategory("Savings"));
         apiPost(s, "/api/v1/transactions", Map.of("type", "TRANSFER", "amount", "100", "sourceAccountId", bank,
                 "destinationAccountId", piggy, "categoryId", systemCategory("Salary")), 400);
         JsonNode custom = apiPost(s, "/api/v1/categories", Map.of("name", "Gold", "type", "TRANSFER"), 201);
         apiPost(s, "/api/v1/transactions", Map.of("type", "TRANSFER", "amount", "10", "sourceAccountId", bank,
-                "destinationAccountId", piggy, "categoryId", custom.get("id").asString()), 201);
+                "destinationAccountId", piggy, "categoryId", custom.get("id").asText()), 201);
         apiPost(s, "/api/v1/categories", Map.of("name", "Office pool", "type", "DEBT"), 201);
     }
 
@@ -106,25 +106,25 @@ class DebtTests extends IntegrationTest {
         JsonNode pulled = apiGet(s, "/api/v1/sync/pull");
         assertThat(pulled.get("categoryPrefs").size()).isEqualTo(1);
         long version = pulled.get("categoryPrefs").get(0).get("version").asLong();
-        String cursor = pulled.get("cursor").asString();
+        String cursor = pulled.get("cursor").asText();
 
         JsonNode res = apiPost(s, "/api/v1/sync/push", Map.of("categoryPrefs", List.of(
                 Map.of("categoryId", food, "version", version, "pinned", true, "pinOrder", 0, "hidden", false),
                 Map.of("categoryId", rent, "version", 0, "pinned", false, "pinOrder", 0, "hidden", true))), 200);
-        assertThat(res.get("categoryPrefs").get(0).get("status").asString()).isEqualTo("ACCEPTED");
-        assertThat(res.get("categoryPrefs").get(1).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(res.get("categoryPrefs").get(0).get("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(res.get("categoryPrefs").get(1).get("status").asText()).isEqualTo("ACCEPTED");
         assertThat(res.get("categoryPrefs").get(1).get("server").get("hidden").asBoolean()).isTrue();
 
         // A stale version is a conflict.
         JsonNode stale = apiPost(s, "/api/v1/sync/push", Map.of("categoryPrefs", List.of(
                 Map.of("categoryId", food, "version", version, "pinned", false, "pinOrder", 5, "hidden", false))), 200);
-        assertThat(stale.get("categoryPrefs").get(0).get("status").asString()).isEqualTo("CONFLICT");
+        assertThat(stale.get("categoryPrefs").get(0).get("status").asText()).isEqualTo("CONFLICT");
 
         assertThat(apiGet(s, "/api/v1/sync/pull?cursor=" + cursor).get("categoryPrefs").size()).isEqualTo(2);
         // Unknown categories are refused.
         JsonNode bad = apiPost(s, "/api/v1/sync/push", Map.of("categoryPrefs", List.of(Map.of("categoryId",
                 UUID.randomUUID().toString(), "version", 0, "pinned", true, "pinOrder", 0, "hidden", false))), 200);
-        assertThat(bad.get("categoryPrefs").get(0).get("status").asString()).isEqualTo("REJECTED");
+        assertThat(bad.get("categoryPrefs").get(0).get("status").asText()).isEqualTo("REJECTED");
     }
 
     @Test
@@ -144,16 +144,16 @@ class DebtTests extends IntegrationTest {
                 "pinOrder", 1, "hidden", false);
         JsonNode res = apiPost(s, "/api/v1/import/guest", Map.of("accounts", List.of(account),
                 "debts", List.of(debtItem), "transactions", List.of(borrow), "categoryPrefs", List.of(pref)), 200);
-        assertThat(res.get("debts").get(0).get("status").asString()).isEqualTo("IMPORTED");
+        assertThat(res.get("debts").get(0).get("status").asText()).isEqualTo("IMPORTED");
         assertThat(res.get("debts").get(0).get("server").get("amount").asLong()).isEqualTo(25_000);
-        assertThat(res.get("debts").get(0).get("server").get("dueDate").asString()).isEqualTo("2027-03-01");
-        assertThat(res.get("transactions").get(0).get("status").asString()).isEqualTo("IMPORTED");
-        assertThat(res.get("categoryPrefs").get(0).get("status").asString()).isEqualTo("IMPORTED");
+        assertThat(res.get("debts").get(0).get("server").get("dueDate").asText()).isEqualTo("2027-03-01");
+        assertThat(res.get("transactions").get(0).get("status").asText()).isEqualTo("IMPORTED");
+        assertThat(res.get("categoryPrefs").get(0).get("status").asText()).isEqualTo("IMPORTED");
         assertThat(balance(s, acc)).isEqualByComparingTo("1250");
 
         JsonNode pulled = apiGet(s, "/api/v1/sync/pull");
         assertThat(pulled.get("debts").size()).isEqualTo(1);
-        assertThat(pulled.get("transactions").get(0).get("debtId").asString()).isEqualTo(debt);
+        assertThat(pulled.get("transactions").get(0).get("debtId").asText()).isEqualTo(debt);
 
         // Deleting the transaction and the debt in one push works: transactions go first.
         Map<String, Object> txDel = new HashMap<>(borrow);
@@ -164,8 +164,8 @@ class DebtTests extends IntegrationTest {
         debtDel.put("deletedAt", T0 + 1);
         JsonNode del = apiPost(s, "/api/v1/sync/push", Map.of("transactions", List.of(txDel),
                 "debts", List.of(debtDel)), 200);
-        assertThat(del.get("transactions").get(0).get("status").asString()).isEqualTo("ACCEPTED");
-        assertThat(del.get("debts").get(0).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(del.get("transactions").get(0).get("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(del.get("debts").get(0).get("status").asText()).isEqualTo("ACCEPTED");
         assertThat(del.get("debts").get(0).get("server").get("deletedAt").isNull()).isFalse();
         assertThat(balance(s, acc)).isEqualByComparingTo("1000");
     }
@@ -175,7 +175,7 @@ class DebtTests extends IntegrationTest {
         UserSession s = newUser();
         String cash = createAccount(s, "Wallet", "CASH", "1000");
         String debtId = apiPost(s, "/api/v1/debts", Map.of("person", "Ravi", "direction", "LENT", "amount", "300",
-                "occurredAt", "2026-06-10T10:00:00Z"), 201).get("id").asString();
+                "occurredAt", "2026-06-10T10:00:00Z"), 201).get("id").asText();
         apiPost(s, "/api/v1/transactions", Map.of("type", "LEND", "amount", "300", "sourceAccountId", cash,
                 "debtId", debtId, "occurredAt", "2026-06-10T10:00:00Z"), 201);
         JsonNode report = apiGet(s, "/api/v1/reports/cash-flow?from=2026-06-01&to=2026-06-30&groupBy=MONTH");

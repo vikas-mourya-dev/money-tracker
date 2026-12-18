@@ -12,7 +12,7 @@ import java.util.UUID;
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Android sync: push, pull with cursor, conflicts, deletes, guest import. */
 class SyncTests extends IntegrationTest {
@@ -79,8 +79,8 @@ class SyncTests extends IntegrationTest {
                 "parentId", systemId("EXPENSE", "Food and dining"), "archived", false));
         JsonNode res = apiPost(s, "/api/v1/sync/push", push(List.of(account(acc, 0, "HDFC", 100_000)),
                 List.of(category), List.of(expense(tx, 0, 12_550, acc, cat))), 200);
-        assertThat(res.get("accounts").get(0).get("status").asString()).isEqualTo("ACCEPTED");
-        assertThat(res.get("transactions").get(0).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(res.get("accounts").get(0).get("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(res.get("transactions").get(0).get("status").asText()).isEqualTo("ACCEPTED");
         assertThat(res.get("transactions").get(0).get("server").get("version").asLong()).isEqualTo(1);
         assertThat(res.get("transactions").get(0).get("server").get("amount").asLong()).isEqualTo(12_550);
         assertThat(balance(s, acc)).isEqualByComparingTo("874.50");
@@ -92,7 +92,7 @@ class SyncTests extends IntegrationTest {
         assertThat(first.get("categories").size()).isEqualTo(1);       // only the user's own categories
         assertThat(first.get("transactions").get(0).get("occurredAt").asLong()).isEqualTo(T0);
         assertThat(first.get("hasMore").asBoolean()).isFalse();
-        String cursor = first.get("cursor").asString();
+        String cursor = first.get("cursor").asText();
 
         JsonNode again = pull(s, cursor);
         assertThat(again.get("transactions").size()).isZero();
@@ -101,7 +101,7 @@ class SyncTests extends IntegrationTest {
         // An edit made through the normal API shows up in the next pull, with a new version.
         apiPut(s, "/api/v1/transactions/" + tx, Map.of("type", "EXPENSE", "amount", "200", "sourceAccountId", acc,
                 "categoryId", cat), 200);
-        JsonNode next = pull(s, again.get("cursor").asString());
+        JsonNode next = pull(s, again.get("cursor").asText());
         assertThat(next.get("transactions").size()).isEqualTo(1);
         assertThat(next.get("transactions").get(0).get("version").asLong()).isEqualTo(2);
         assertThat(next.get("accounts").size()).isZero();
@@ -119,7 +119,7 @@ class SyncTests extends IntegrationTest {
         // A retry of the same create (the answer got lost) is not a conflict.
         JsonNode retry = apiPost(s, "/api/v1/sync/push", push(List.of(), List.of(),
                 List.of(expense(tx, 0, 5_000, acc, food))), 200);
-        assertThat(retry.get("transactions").get(0).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(retry.get("transactions").get(0).get("status").asText()).isEqualTo("ACCEPTED");
 
         // The server row changes elsewhere: version 2.
         apiPut(s, "/api/v1/transactions/" + tx, Map.of("type", "EXPENSE", "amount", "70", "sourceAccountId", acc,
@@ -127,7 +127,7 @@ class SyncTests extends IntegrationTest {
         JsonNode stale = apiPost(s, "/api/v1/sync/push", push(List.of(), List.of(),
                 List.of(expense(tx, 1, 9_900, acc, food))), 200);
         JsonNode r = stale.get("transactions").get(0);
-        assertThat(r.get("status").asString()).isEqualTo("CONFLICT");
+        assertThat(r.get("status").asText()).isEqualTo("CONFLICT");
         assertThat(r.get("server").get("version").asLong()).isEqualTo(2);
         assertThat(r.get("server").get("amount").asLong()).isEqualTo(7_000);
 
@@ -149,7 +149,7 @@ class SyncTests extends IntegrationTest {
                 List.of(Map.of("id", cat, "version", 0, "name", "Snacks", "type", "EXPENSE", "archived", false),
                         Map.of("id", unused, "version", 0, "name", "Unused", "type", "EXPENSE", "archived", false)),
                 List.of(expense(tx, 0, 1_000, acc, cat))), 200);
-        String cursor = pull(s, null).get("cursor").asString();
+        String cursor = pull(s, null).get("cursor").asText();
 
         Map<String, Object> del = expense(tx, 1, 1_000, acc, cat);
         del.put("deletedAt", T0 + 1000);
@@ -161,13 +161,13 @@ class SyncTests extends IntegrationTest {
         assertThat(res.get("transactions").get(0).get("server").get("deletedAt").isNull()).isFalse();
         // A category that history still points to is archived instead; an unused one is deleted.
         assertThat(res.get("categories").get(0).get("server").get("archived").asBoolean()).isTrue();
-        assertThat(res.get("categories").get(1).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(res.get("categories").get(1).get("status").asText()).isEqualTo("ACCEPTED");
         assertThat(res.get("categories").get(1).has("server")).isFalse();
         assertThat(balance(s, acc)).isEqualByComparingTo("100");
 
         JsonNode changes = pull(s, cursor);
         assertThat(changes.get("transactions").get(0).get("deletedAt").asLong()).isPositive();
-        assertThat(changes.get("deletedCategoryIds").get(0).asString()).isEqualTo(unused);
+        assertThat(changes.get("deletedCategoryIds").get(0).asText()).isEqualTo(unused);
         // A fresh device does not download things that are already gone.
         JsonNode fresh = pull(s, null);
         assertThat(fresh.get("transactions").size()).isZero();
@@ -189,12 +189,12 @@ class SyncTests extends IntegrationTest {
                 List.of(Map.of("id", systemId("EXPENSE", "Rent"), "version", 1, "name", "Mine now", "type", "EXPENSE",
                         "archived", false)),
                 List.of(noSource, expense(UUID.randomUUID().toString(), 0, 300, accB, null))), 200);
-        assertThat(res.get("accounts").get(0).get("status").asString()).isEqualTo("REJECTED");
-        assertThat(res.get("accounts").get(0).get("code").asString()).isEqualTo("id-taken");
-        assertThat(res.get("accounts").get(1).get("status").asString()).isEqualTo("ACCEPTED");
-        assertThat(res.get("categories").get(0).get("code").asString()).isEqualTo("system-category");
-        assertThat(res.get("transactions").get(0).get("status").asString()).isEqualTo("REJECTED");
-        assertThat(res.get("transactions").get(1).get("status").asString()).isEqualTo("ACCEPTED");
+        assertThat(res.get("accounts").get(0).get("status").asText()).isEqualTo("REJECTED");
+        assertThat(res.get("accounts").get(0).get("code").asText()).isEqualTo("id-taken");
+        assertThat(res.get("accounts").get(1).get("status").asText()).isEqualTo("ACCEPTED");
+        assertThat(res.get("categories").get(0).get("code").asText()).isEqualTo("system-category");
+        assertThat(res.get("transactions").get(0).get("status").asText()).isEqualTo("REJECTED");
+        assertThat(res.get("transactions").get(1).get("status").asText()).isEqualTo("ACCEPTED");
         assertThat(balance(b, accB)).isEqualByComparingTo("-3");
         call(a, HttpMethod.GET, "/api/v1/sync/pull?cursor=bad", null, 400);
     }
@@ -213,7 +213,7 @@ class SyncTests extends IntegrationTest {
         for (int page = 0; page < 10; page++) {
             JsonNode p = apiGet(s, "/api/v1/sync/pull?limit=2" + (cursor == null ? "" : "&cursor=" + cursor));
             seen += p.get("accounts").size() + p.get("transactions").size();
-            cursor = p.get("cursor").asString();
+            cursor = p.get("cursor").asText();
             if (!p.get("hasMore").asBoolean()) {
                 break;
             }
@@ -240,15 +240,15 @@ class SyncTests extends IntegrationTest {
 
         JsonNode first = apiPost(s, "/api/v1/import/guest", body, 200);
         JsonNode a = first.get("accounts").get(0);
-        assertThat(a.get("status").asString()).isEqualTo("IMPORTED");
-        assertThat(a.get("code").asString()).isEqualTo("renamed");
-        assertThat(a.get("server").get("name").asString()).isEqualTo("Cash (phone)");
-        assertThat(first.get("accounts").get(1).get("status").asString()).isEqualTo("SKIPPED");
-        assertThat(first.get("transactions").get(0).get("status").asString()).isEqualTo("IMPORTED");
+        assertThat(a.get("status").asText()).isEqualTo("IMPORTED");
+        assertThat(a.get("code").asText()).isEqualTo("renamed");
+        assertThat(a.get("server").get("name").asText()).isEqualTo("Cash (phone)");
+        assertThat(first.get("accounts").get(1).get("status").asText()).isEqualTo("SKIPPED");
+        assertThat(first.get("transactions").get(0).get("status").asText()).isEqualTo("IMPORTED");
 
         JsonNode second = apiPost(s, "/api/v1/import/guest", body, 200);
-        assertThat(second.get("accounts").get(0).get("status").asString()).isEqualTo("EXISTING");
-        assertThat(second.get("transactions").get(0).get("status").asString()).isEqualTo("EXISTING");
+        assertThat(second.get("accounts").get(0).get("status").asText()).isEqualTo("EXISTING");
+        assertThat(second.get("transactions").get(0).get("status").asText()).isEqualTo("EXISTING");
         assertThat(balance(s, acc)).isEqualByComparingTo("-89500");
 
         Integer alerts = jdbc.queryForObject("SELECT count(*) FROM notifications WHERE user_id = ? AND type IN"

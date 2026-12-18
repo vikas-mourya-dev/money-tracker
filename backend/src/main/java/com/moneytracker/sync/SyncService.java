@@ -47,7 +47,7 @@ import com.moneytracker.transaction.QuietMode;
 import com.moneytracker.transaction.TransactionDtos.TransactionRequest;
 import com.moneytracker.transaction.TransactionService;
 import com.moneytracker.transaction.TransactionType;
-import jakarta.persistence.EntityManager;
+import javax.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;

@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import jakarta.mail.internet.MimeMessage;
+import javax.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Sends pending emails from the notifications outbox, with retries. */
 @Component
@@ -29,11 +29,11 @@ public class EmailOutboxSender {
     private final NotificationRepository repository;
     private final JavaMailSender mailSender;
     private final TemplateEngine templates;
-    private final JsonMapper json;
+    private final ObjectMapper json;
     private final MailProperties props;
 
     public EmailOutboxSender(NotificationRepository repository, JavaMailSender mailSender, TemplateEngine templates,
-            JsonMapper json, MailProperties props) {
+            ObjectMapper json, MailProperties props) {
         this.repository = repository;
         this.mailSender = mailSender;
         this.templates = templates;

@@ -194,7 +194,7 @@ public class CsvService {
         if (found.isEmpty()) {
             throw new IllegalArgumentException("no " + type.name().toLowerCase() + " category named '" + name + "'");
         }
-        return found.stream().filter(c -> !c.isSystem()).findFirst().orElse(found.getFirst()).getId();
+        return found.stream().filter(c -> !c.isSystem()).findFirst().orElse(found.get(0)).getId();
     }
 
     static Instant parseDate(String raw, ZoneId zone) {

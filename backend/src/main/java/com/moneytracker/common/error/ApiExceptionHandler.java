@@ -8,8 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -28,34 +27,34 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String TYPE_BASE = "https://moneytracker.app/problems/";
 
     @ExceptionHandler(NotFoundException.class)
-    ProblemDetail handleNotFound(NotFoundException ex) {
-        return problem(HttpStatus.NOT_FOUND, "not-found", "Not found", ex.getMessage());
+    ResponseEntity<Object> handleNotFound(NotFoundException ex) {
+        return send(problem(HttpStatus.NOT_FOUND, "not-found", "Not found", ex.getMessage()));
     }
 
     @ExceptionHandler(BusinessRuleException.class)
-    ProblemDetail handleBusinessRule(BusinessRuleException ex) {
-        ProblemDetail pd = problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.getCode(), "Request breaks a rule", ex.getMessage());
+    ResponseEntity<Object> handleBusinessRule(BusinessRuleException ex) {
+        ProblemDetail pd = problem(HttpStatus.UNPROCESSABLE_ENTITY, ex.getCode(), "Request breaks a rule", ex.getMessage());
         pd.setProperty("code", ex.getCode());
-        return pd;
+        return send(pd);
     }
 
     @ExceptionHandler(ApiException.class)
-    ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
+    ResponseEntity<Object> handleApi(ApiException ex) {
         ProblemDetail pd = problem(ex.getStatus(), ex.getCode(), ex.getStatus().getReasonPhrase(), ex.getMessage());
         pd.setProperty("code", ex.getCode());
-        return ResponseEntity.status(ex.getStatus()).body(pd);
+        return send(pd);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    ProblemDetail handleAccessDenied(AccessDeniedException ex) {
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex) {
         ProblemDetail pd = problem(HttpStatus.FORBIDDEN, "forbidden", "Forbidden",
                 "You do not have permission to do this.");
         pd.setProperty("code", "forbidden");
-        return pd;
+        return send(pd);
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception ex) {
+    ResponseEntity<Object> handleUnexpected(Exception ex) {
         log.error("Unhandled error", ex);
         ProblemDetail pd = problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Unexpected error",
                 "Something went wrong. Please try again.");
@@ -63,19 +62,35 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (requestId != null) {
             pd.setProperty("requestId", requestId); // quote this when reporting the problem
         }
-        return pd;
+        return send(pd);
+    }
+
+    /** Spring's own MVC errors (bad JSON, wrong method, missing parameter...) in the same shape. */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
+            HttpStatus status, WebRequest request) {
+        ProblemDetail pd = body instanceof ProblemDetail p ? p
+                : problem(status, status.is4xxClientError() ? "bad-request" : "internal-error",
+                        status.getReasonPhrase(), ex.getMessage());
+        return ResponseEntity.status(status).headers(headers).contentType(PROBLEM).body(pd);
+    }
+
+    private static final MediaType PROBLEM = MediaType.parseMediaType("application/problem+json");
+
+    private static ResponseEntity<Object> send(ProblemDetail pd) {
+        return ResponseEntity.status(pd.getStatus()).contentType(PROBLEM).body(pd);
     }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+            HttpHeaders headers, HttpStatus status, WebRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
         ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Validation failed",
                 "One or more fields are invalid.");
         pd.setProperty("errors", errors);
-        return ResponseEntity.badRequest().body(pd);
+        return send(pd);
     }
 
     private static ProblemDetail problem(HttpStatus status, String type, String title, String detail) {

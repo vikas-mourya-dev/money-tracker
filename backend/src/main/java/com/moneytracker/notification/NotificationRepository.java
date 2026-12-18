@@ -32,6 +32,7 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
     Optional<Notification> findByIdAndUserId(UUID id, UUID userId);
 
     @Modifying
+    @org.springframework.transaction.annotation.Transactional
     @Query("update Notification n set n.readAt = :now where n.userId = :userId and n.channel = 'IN_APP' and n.readAt is null")
     int markAllRead(UUID userId, Instant now);
 }

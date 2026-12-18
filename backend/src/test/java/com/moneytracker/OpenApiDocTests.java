@@ -8,8 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
  * Checks the OpenAPI document and, with {@code -Dopenapi.write=true}, saves it to docs/openapi.json for the Android
@@ -31,7 +31,7 @@ class OpenApiDocTests extends IntegrationTest {
         if (Boolean.getBoolean("openapi.write")) {
             Path out = Path.of("docs", "openapi.json");
             Files.createDirectories(out.getParent());
-            Files.writeString(out, json.rebuild().enable(SerializationFeature.INDENT_OUTPUT).build()
+            Files.writeString(out, json.copy().enable(SerializationFeature.INDENT_OUTPUT)
                     .writeValueAsString(doc) + "\n");
         }
     }

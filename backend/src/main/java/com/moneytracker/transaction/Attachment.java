@@ -3,9 +3,9 @@ package com.moneytracker.transaction;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Entity;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 
 /** A receipt or bill attached to a transaction. The file itself is in {@code FileStorage}. */
@@ -22,6 +22,7 @@ public class Attachment {
     private long sizeBytes;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     protected Attachment() {

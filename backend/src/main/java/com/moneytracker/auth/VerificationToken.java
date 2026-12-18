@@ -3,10 +3,10 @@ package com.moneytracker.auth;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 
 /** Single-use token for email verification or password reset (hash only). */
@@ -27,6 +27,7 @@ class VerificationToken {
     private Instant usedAt;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     protected VerificationToken() {

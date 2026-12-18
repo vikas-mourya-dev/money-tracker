@@ -37,7 +37,7 @@ class TokenVersionValidator implements OAuth2TokenValidator<Jwt> {
         List<Integer> current = jdbc.queryForList(
                 "SELECT token_version FROM users WHERE id = ? AND status = 'ACTIVE' AND deleted_at IS NULL",
                 Integer.class, userId);
-        if (claimed == null || current.isEmpty() || current.getFirst() != claimed.intValue()) {
+        if (claimed == null || current.isEmpty() || current.get(0) != claimed.intValue()) {
             return OAuth2TokenValidatorResult.failure(REVOKED);
         }
         return OAuth2TokenValidatorResult.success();

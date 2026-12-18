@@ -3,11 +3,11 @@ package com.moneytracker.category;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -30,6 +30,7 @@ public class Category {
     private boolean archived;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     @UpdateTimestamp

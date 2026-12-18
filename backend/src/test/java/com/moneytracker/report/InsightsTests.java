@@ -17,7 +17,7 @@ import java.util.UUID;
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Phase 5: dashboard, reports and their exports, summary and new-device emails. */
 class InsightsTests extends IntegrationTest {
@@ -59,7 +59,7 @@ class InsightsTests extends IntegrationTest {
         String cash = createAccount(s, "Cash", "CASH", "500");
         String food = systemCategory("Food and dining");
         String coffee = apiPost(s, "/api/v1/categories", Map.of("name", "Coffee", "type", "EXPENSE", "parentId", food), 201)
-                .get("id").asString();
+                .get("id").asText();
         apiPost(s, "/api/v1/transactions", tx("INCOME", "50000", null, bank, systemCategory("Salary"), "2026-10-01",
                 "Acme Ltd", List.of()), 201);
         apiPost(s, "/api/v1/transactions", tx("EXPENSE", "2000", bank, null, food, "2026-10-03", "Grocer",
@@ -82,7 +82,7 @@ class InsightsTests extends IntegrationTest {
         Book b = october();
         JsonNode r = apiGet(b.s(), "/api/v1/reports/spending-by-category?" + OCT);
         assertThat(r.get("rows").size()).isEqualTo(2);
-        assertThat(r.get("rows").get(0).get("category").asString()).isEqualTo("Rent");
+        assertThat(r.get("rows").get(0).get("category").asText()).isEqualTo("Rent");
         assertThat(r.get("rows").get(1).get("total").decimalValue()).isEqualByComparingTo("3000");
         assertThat(r.get("totals").get("total").decimalValue()).isEqualByComparingTo("18000");
 
@@ -90,7 +90,7 @@ class InsightsTests extends IntegrationTest {
         assertThat(flat.get("rows").size()).isEqualTo(3);
 
         JsonNode income = apiGet(b.s(), "/api/v1/reports/spending-by-category?categoryType=INCOME&" + OCT);
-        assertThat(income.get("rows").get(0).get("category").asString()).isEqualTo("Salary");
+        assertThat(income.get("rows").get(0).get("category").asText()).isEqualTo("Salary");
     }
 
     @Test
@@ -99,7 +99,7 @@ class InsightsTests extends IntegrationTest {
         JsonNode r = apiGet(b.s(), "/api/v1/reports/income-vs-expense?groupBy=MONTH&from=2026-09-01&to=2026-10-31");
         assertThat(r.get("rows").size()).isEqualTo(2);
         JsonNode oct = r.get("rows").get(1);
-        assertThat(oct.get("period").asString()).isEqualTo("2026-10-01");
+        assertThat(oct.get("period").asText()).isEqualTo("2026-10-01");
         assertThat(oct.get("income").decimalValue()).isEqualByComparingTo("50000");
         assertThat(oct.get("expense").decimalValue()).isEqualByComparingTo("18000");
         assertThat(oct.get("savingsRate").decimalValue()).isEqualByComparingTo("64.0");
@@ -116,7 +116,7 @@ class InsightsTests extends IntegrationTest {
         Book b = october();
         JsonNode acc = apiGet(b.s(), "/api/v1/reports/account-balances?" + OCT);
         JsonNode bank = acc.get("rows").get(0);
-        assertThat(bank.get("account").asString()).isEqualTo("Bank");
+        assertThat(bank.get("account").asText()).isEqualTo("Bank");
         assertThat(bank.get("start").decimalValue()).isEqualByComparingTo("6000");
         assertThat(bank.get("inflow").decimalValue()).isEqualByComparingTo("50000");
         assertThat(bank.get("outflow").decimalValue()).isEqualByComparingTo("17700");
@@ -124,10 +124,10 @@ class InsightsTests extends IntegrationTest {
         assertThat(acc.get("rows").get(1).get("end").decimalValue()).isEqualByComparingTo("200");
 
         JsonNode payees = apiGet(b.s(), "/api/v1/reports/payees?" + OCT);
-        assertThat(payees.get("rows").get(0).get("payee").asString()).isEqualTo("Landlord");
+        assertThat(payees.get("rows").get(0).get("payee").asText()).isEqualTo("Landlord");
 
         JsonNode tags = apiGet(b.s(), "/api/v1/reports/tags?" + OCT);
-        assertThat(tags.get("rows").get(0).get("tag").asString()).isEqualTo("home");
+        assertThat(tags.get("rows").get(0).get("tag").asText()).isEqualTo("home");
         assertThat(tags.get("rows").get(0).get("expense").decimalValue()).isEqualByComparingTo("3000");
 
         apiPost(b.s(), "/api/v1/budgets", Map.of("categoryId", b.food(), "period", "MONTHLY", "amount", "2500"), 201);
@@ -166,13 +166,13 @@ class InsightsTests extends IntegrationTest {
     void dashboardShowsTheMonthAtAGlance() throws Exception {
         Book b = october();
         JsonNode d = apiGet(b.s(), "/api/v1/dashboard?month=2026-10");
-        assertThat(d.get("month").asString()).isEqualTo("2026-10");
+        assertThat(d.get("month").asText()).isEqualTo("2026-10");
         assertThat(d.get("totalBalance").decimalValue()).isEqualByComparingTo("38500");
         assertThat(d.get("accounts").size()).isEqualTo(2);
         assertThat(d.get("thisMonth").get("expense").decimalValue()).isEqualByComparingTo("18000");
         assertThat(d.get("previousMonth").get("expense").decimalValue()).isEqualByComparingTo("4000");
         assertThat(d.get("expenseChangePct").decimalValue()).isEqualByComparingTo("350.0");
-        assertThat(d.get("topCategories").get(0).get("category").asString()).isEqualTo("Rent");
+        assertThat(d.get("topCategories").get(0).get("category").asText()).isEqualTo("Rent");
         assertThat(d.get("dailySpending").size()).isEqualTo(31);
         assertThat(d.get("dailySpending").get(2).get("expense").decimalValue()).isEqualByComparingTo("3000");
         assertThat(d.get("recentTransactions").size()).isEqualTo(6);
@@ -213,7 +213,7 @@ class InsightsTests extends IntegrationTest {
     void newDeviceSignInIsReported() throws Exception {
         String email = "device" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
         JsonNode auth = signup(email, "password123"); // device "test"
-        UUID id = UUID.fromString(auth.get("user").get("id").asString());
+        UUID id = UUID.fromString(auth.get("user").get("id").asText());
         jdbc.update("UPDATE users SET email_verified = true WHERE id = ?", id);
 
         postJson("/api/v1/auth/login", Map.of("email", email, "password", "password123", "deviceName", "test"), 200);

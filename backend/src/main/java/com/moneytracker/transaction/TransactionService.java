@@ -275,7 +275,7 @@ public class TransactionService {
         if (f.categoryIds() == null || f.categoryIds().size() != 1) {
             return f;
         }
-        return new TransactionFilter(f.type(), f.accountId(), categories.withDescendants(f.categoryIds().getFirst()),
+        return new TransactionFilter(f.type(), f.accountId(), categories.withDescendants(f.categoryIds().get(0)),
                 f.tag(), f.from(), f.to(), f.minAmount(), f.maxAmount(), f.q());
     }
 

@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 
 /** Request and response bodies for /api/v1/me and /api/v1/admin. */
 public final class UserDtos {
@@ -38,7 +38,7 @@ public final class UserDtos {
 
     public record ChangePasswordRequest(
             String currentPassword,
-            @jakarta.validation.constraints.NotBlank
+            @javax.validation.constraints.NotBlank
             @Size(min = 8, max = 72, message = "must be 8 to 72 characters") String newPassword,
             @Size(max = 120) String deviceName) {
     }

@@ -16,7 +16,7 @@ import com.moneytracker.account.AccountDtos.CreateAccountRequest;
 import com.moneytracker.account.AccountDtos.UpdateAccountRequest;
 import com.moneytracker.common.error.ApiException;
 import com.moneytracker.common.error.NotFoundException;
-import jakarta.persistence.EntityManager;
+import javax.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

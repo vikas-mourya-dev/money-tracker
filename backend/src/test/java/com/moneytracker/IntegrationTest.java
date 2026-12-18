@@ -8,23 +8,28 @@ import java.util.Map;
 import com.moneytracker.auth.GoogleIdTokenVerifier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Base for tests that run the whole app against a real Postgres. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestcontainersConfiguration.class)
 public abstract class IntegrationTest {
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        TestcontainersConfiguration.register(registry);
+    }
 
     @Autowired
     protected MockMvc mvc;
@@ -33,12 +38,12 @@ public abstract class IntegrationTest {
     protected JdbcTemplate jdbc;
 
     @Autowired
-    protected JsonMapper json;
+    protected ObjectMapper json;
 
-    @MockitoBean
+    @MockBean
     protected JavaMailSender mailSender;
 
-    @MockitoBean
+    @MockBean
     protected GoogleIdTokenVerifier googleVerifier;
 
     @Autowired
@@ -51,7 +56,7 @@ public abstract class IntegrationTest {
      */
     protected int drainOutbox() {
         org.mockito.Mockito.when(mailSender.createMimeMessage())
-                .thenAnswer(i -> new jakarta.mail.internet.MimeMessage((jakarta.mail.Session) null));
+                .thenAnswer(i -> new javax.mail.internet.MimeMessage((javax.mail.Session) null));
         int total = 0;
         for (int i = 0; i < 1000; i++) {
             int sent = emailOutbox.sendPending();
@@ -84,7 +89,7 @@ public abstract class IntegrationTest {
     protected UserSession newUser() throws Exception {
         JsonNode auth = signup("u" + java.util.UUID.randomUUID().toString().substring(0, 12) + "@example.com",
                 "password123");
-        return new UserSession(bearer(auth), java.util.UUID.fromString(auth.get("user").get("id").asString()));
+        return new UserSession(bearer(auth), java.util.UUID.fromString(auth.get("user").get("id").asText()));
     }
 
     protected JsonNode call(UserSession s, org.springframework.http.HttpMethod method, String url, Object body,
@@ -117,11 +122,11 @@ public abstract class IntegrationTest {
 
     protected String createAccount(UserSession s, String name, String type, String opening) throws Exception {
         return apiPost(s, "/api/v1/accounts", java.util.Map.of("name", name, "type", type, "openingBalance", opening), 201)
-                .get("id").asString();
+                .get("id").asText();
     }
 
     protected java.math.BigDecimal balance(UserSession s, String accountId) throws Exception {
-        return new java.math.BigDecimal(apiGet(s, "/api/v1/accounts/" + accountId).get("currentBalance").asString());
+        return new java.math.BigDecimal(apiGet(s, "/api/v1/accounts/" + accountId).get("currentBalance").asText());
     }
 
     protected String systemCategory(String name) {
@@ -130,6 +135,6 @@ public abstract class IntegrationTest {
     }
 
     protected static String bearer(JsonNode auth) {
-        return "Bearer " + auth.get("accessToken").asString();
+        return "Bearer " + auth.get("accessToken").asText();
     }
 }

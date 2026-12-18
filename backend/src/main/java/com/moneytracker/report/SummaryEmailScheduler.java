@@ -19,7 +19,7 @@ class SummaryEmailScheduler {
         this.service = service;
     }
 
-    @Scheduled(fixedDelayString = "${app.summary.poll-interval:15m}", initialDelayString = "30s")
+    @Scheduled(fixedDelayString = "${app.summary.poll-interval:PT15M}", initialDelayString = "PT30S")
     void run() {
         service.sendDue(Instant.now());
     }

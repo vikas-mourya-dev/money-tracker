@@ -17,7 +17,7 @@ class EmailOutboxScheduler {
         this.sender = sender;
     }
 
-    @Scheduled(fixedDelayString = "${app.mail.poll-interval:5s}")
+    @Scheduled(fixedDelayString = "${app.mail.poll-interval:PT5S}")
     void poll() {
         while (sender.sendPending() > 0) {
             // keep draining while there is work

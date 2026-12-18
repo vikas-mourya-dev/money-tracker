@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Phase 6: personal data export, account deletion, request ids. */
 class PrivacyAndHardeningTests extends IntegrationTest {
@@ -38,10 +38,10 @@ class PrivacyAndHardeningTests extends IntegrationTest {
                 .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
                 .andReturn().getResponse().getContentAsString();
         JsonNode export = json.readTree(body);
-        assertThat(export.get("profile").get("id").asString()).isEqualTo(s.userId().toString());
+        assertThat(export.get("profile").get("id").asText()).isEqualTo(s.userId().toString());
         assertThat(export.get("accounts").size()).isEqualTo(1);
-        assertThat(export.get("transactions").get(0).get("tags").asString()).isEqualTo("food");
-        assertThat(export.get("devices").get(0).get("device_name").asString()).isEqualTo("test");
+        assertThat(export.get("transactions").get(0).get("tags").asText()).isEqualTo("food");
+        assertThat(export.get("devices").get(0).get("device_name").asText()).isEqualTo("test");
         assertThat(body).doesNotContain("password_hash").doesNotContain("token_hash").doesNotContain("Someone else");
     }
 
@@ -50,7 +50,7 @@ class PrivacyAndHardeningTests extends IntegrationTest {
         UserSession s = newUser();
         String bank = createAccount(s, "Bank", "BANK", "1000");
         String tx = apiPost(s, "/api/v1/transactions", Map.of("type", "EXPENSE", "amount", "10", "sourceAccountId", bank),
-                201).get("id").asString();
+                201).get("id").asText();
         mvc.perform(multipart("/api/v1/transactions/" + tx + "/attachments")
                         .file(new MockMultipartFile("file", "r.png", "image/png", new byte[] {1, 2, 3}))
                         .header("Authorization", s.token()))

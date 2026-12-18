@@ -14,12 +14,12 @@ import com.moneytracker.category.CategoryService;
 import com.moneytracker.category.CategoryType;
 import com.moneytracker.common.error.ApiException;
 import com.moneytracker.common.error.NotFoundException;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import javax.validation.constraints.DecimalMin;
+import javax.validation.constraints.Digits;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -151,7 +151,7 @@ public class DebtService {
         if (found.isEmpty()) {
             throw new NotFoundException("Debt", id);
         }
-        return found.getFirst();
+        return found.get(0);
     }
 
     /** The debt's category, if any, for transactions that name none. */

@@ -15,6 +15,7 @@ interface VerificationTokenRepository extends JpaRepository<VerificationToken, U
     boolean existsByUserIdAndTypeAndCreatedAtAfter(UUID userId, String type, Instant after);
 
     @Modifying
+    @org.springframework.transaction.annotation.Transactional
     @Query("update VerificationToken t set t.usedAt = :now where t.userId = :userId and t.type = :type and t.usedAt is null")
     int invalidateAll(UUID userId, String type, Instant now);
 }

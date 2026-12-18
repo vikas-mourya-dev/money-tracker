@@ -4,16 +4,14 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.type.SqlTypes;
 
 /** A money source or destination: a wallet, bank account, card and so on. */
 @Entity
@@ -28,8 +26,7 @@ public class Account {
     @Enumerated(EnumType.STRING)
     private AccountType type;
 
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(length = 3)
+    @Column(length = 3, columnDefinition = "bpchar(3)") // char(3) in the schema
     private String currency;
 
     private BigDecimal openingBalance = BigDecimal.ZERO;
@@ -42,6 +39,7 @@ public class Account {
     private boolean archived;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     @UpdateTimestamp

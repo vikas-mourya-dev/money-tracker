@@ -5,16 +5,14 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.moneytracker.transaction.TransactionType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.Id;
+import javax.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
-import org.hibernate.type.SqlTypes;
 
 /** A template that creates a transaction every day, week, month or year. */
 @Entity
@@ -30,8 +28,7 @@ public class RecurringRule {
 
     private BigDecimal amount;
 
-    @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(length = 3)
+    @Column(length = 3, columnDefinition = "bpchar(3)") // char(3) in the schema
     private String currency;
 
     private UUID sourceAccountId;
@@ -49,6 +46,7 @@ public class RecurringRule {
     private boolean active = true;
 
     @CreationTimestamp
+    @javax.persistence.Column(updatable = false)
     private Instant createdAt;
 
     @UpdateTimestamp

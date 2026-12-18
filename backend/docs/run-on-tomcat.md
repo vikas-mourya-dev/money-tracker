@@ -1,10 +1,11 @@
 # Run Money Tracker on Tomcat on your Windows PC
 
-The backend builds as `target\money-tracker.war`. Deployed to Tomcat 11, the API is at
+The backend builds as `target\money-tracker.war`. Deployed to Tomcat 9, the API is at
 **http://localhost:8080/money-tracker** (Swagger: http://localhost:8080/money-tracker/swagger-ui).
 
-You need: **Java 21** (for example Eclipse Temurin 21), **Tomcat 11** (Spring Boot 4 needs Tomcat 11; Tomcat 10 or 9 will
-not work), **PostgreSQL 17**, and **Git for Windows** (for `openssl` in Git Bash).
+You need: **Java 17** or newer (for example Eclipse Temurin 17), **Tomcat 9** (the app uses Spring Boot 2.7, the last
+version on `javax.servlet`; Tomcat 10 and 11 will **not** work), **PostgreSQL 17**, and **Git for Windows** (for
+`openssl` in Git Bash). The examples use port 8080; use your Tomcat's port if it differs.
 
 ## 1. Database
 
@@ -83,7 +84,7 @@ Check http://localhost:8080/money-tracker/actuator/health shows `{"status":"UP"}
 
 To update: build again and copy the new war over the old one; Tomcat redeploys it by itself.
 
-If Tomcat runs as a **Windows service**, `setenv.bat` is ignored: open `bin\tomcat11w.exe`, tab *Java*, and add each
+If Tomcat runs as a **Windows service**, `setenv.bat` is ignored: open `bin\tomcat9w.exe`, tab *Java*, and add each
 `-D...` option from `setenv.bat` on its own line under *Java Options*.
 
 ## Notes

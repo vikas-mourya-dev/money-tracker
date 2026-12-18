@@ -2,9 +2,6 @@
 # Turn it on in Tomcat's bin\setenv.bat (see README, Run on Tomcat). Settings come from that file's
 # environment variables or from the money-tracker.yml it points to.
 spring:
-  docker:
-    compose:
-      enabled: false
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}

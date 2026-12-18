@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Queues notifications. Emails are written to the outbox in the caller's transaction and sent later by
@@ -21,10 +21,10 @@ public class NotificationService {
     public static final String SECRET_PREFIX = "secret_";
 
     private final NotificationRepository repository;
-    private final JsonMapper json;
+    private final ObjectMapper json;
     private final JdbcTemplate jdbc;
 
-    public NotificationService(NotificationRepository repository, JsonMapper json, JdbcTemplate jdbc) {
+    public NotificationService(NotificationRepository repository, ObjectMapper json, JdbcTemplate jdbc) {
         this.repository = repository;
         this.json = json;
         this.jdbc = jdbc;
@@ -33,7 +33,7 @@ public class NotificationService {
     /** Adds a message to the user's in-app list. */
     @Transactional
     public Notification addInApp(UUID userId, String type, Map<String, Object> data) {
-        Notification n = new Notification(userId, type, Notification.IN_APP, json.writeValueAsString(data));
+        Notification n = new Notification(userId, type, Notification.IN_APP, com.moneytracker.common.JsonText.write(json, data));
         n.markDelivered();
         return repository.save(n);
     }
@@ -75,6 +75,6 @@ public class NotificationService {
             payload.put("dedupeKey", dedupeKey);
         }
         return repository.save(new Notification(userId, type.name(), Notification.EMAIL,
-                json.writeValueAsString(payload)));
+                com.moneytracker.common.JsonText.write(json, payload)));
     }
 }

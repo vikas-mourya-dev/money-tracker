@@ -1,5 +1,5 @@
 {
-  "openapi" : "3.1.0",
+  "openapi" : "3.0.1",
   "info" : {
     "title" : "Money Tracker API",
     "description" : "REST API for the Money Tracker Android app.",
@@ -85,7 +85,7 @@
       "delete" : {
         "tags" : [ "Transactions" ],
         "summary" : "Delete a transaction; balances are corrected",
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -175,7 +175,7 @@
       },
       "delete" : {
         "tags" : [ "Recurring" ],
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -283,7 +283,7 @@
       "get" : {
         "tags" : [ "Me" ],
         "summary" : "Your default source and destination accounts and categories",
-        "operationId" : "get_2",
+        "operationId" : "get_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -334,7 +334,7 @@
     "/api/v1/debts/{id}" : {
       "get" : {
         "tags" : [ "Lending and borrowing" ],
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -402,7 +402,7 @@
       "delete" : {
         "tags" : [ "Lending and borrowing" ],
         "summary" : "Delete a debt that has no transactions left",
-        "operationId" : "delete_2",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -464,7 +464,7 @@
       "delete" : {
         "tags" : [ "Categories" ],
         "summary" : "Delete your own unused category; one in use is archived instead",
-        "operationId" : "delete_3",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -573,7 +573,7 @@
       },
       "delete" : {
         "tags" : [ "Budgets" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -596,7 +596,7 @@
     "/api/v1/accounts/{id}" : {
       "get" : {
         "tags" : [ "Accounts" ],
-        "operationId" : "get_4",
+        "operationId" : "get_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -664,7 +664,7 @@
       "delete" : {
         "tags" : [ "Accounts" ],
         "summary" : "Delete an unused account; one with transactions is archived instead (200 with the account)",
-        "operationId" : "delete_5",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -769,21 +769,21 @@
           "in" : "query",
           "required" : false,
           "schema" : {
+            "minimum" : 0,
             "type" : "integer",
             "format" : "int32",
-            "default" : 0,
-            "minimum" : 0
+            "default" : 0
           }
         }, {
           "name" : "size",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 200,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 50,
-            "maximum" : 200,
-            "minimum" : 1
+            "default" : 50
           }
         } ],
         "responses" : {
@@ -882,14 +882,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
+                "required" : [ "file" ],
                 "type" : "object",
                 "properties" : {
                   "file" : {
                     "type" : "string",
                     "format" : "binary"
                   }
-                },
-                "required" : [ "file" ]
+                }
               }
             }
           }
@@ -929,14 +929,14 @@
           "content" : {
             "multipart/form-data" : {
               "schema" : {
+                "required" : [ "file" ],
                 "type" : "object",
                 "properties" : {
                   "file" : {
                     "type" : "string",
                     "format" : "binary"
                   }
-                },
-                "required" : [ "file" ]
+                }
               }
             }
           }
@@ -1209,7 +1209,7 @@
       "get" : {
         "tags" : [ "Lending and borrowing" ],
         "summary" : "Money you lent or borrowed, with what is still owed; settled ones only with includeSettled",
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "includeSettled",
           "in" : "query",
@@ -1273,7 +1273,7 @@
       "get" : {
         "tags" : [ "Categories" ],
         "summary" : "Built-in and your own categories",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "type",
           "in" : "query",
@@ -1343,7 +1343,7 @@
     "/api/v1/budgets" : {
       "get" : {
         "tags" : [ "Budgets" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1679,7 +1679,7 @@
       "get" : {
         "tags" : [ "Accounts" ],
         "summary" : "List your accounts with current balances",
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -1743,7 +1743,7 @@
       "get" : {
         "tags" : [ "Me" ],
         "summary" : "The signed-in user's profile, roles and permissions",
-        "operationId" : "get_5",
+        "operationId" : "get_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1764,7 +1764,7 @@
         "tags" : [ "Privacy" ],
         "summary" : "Delete your account and all its data for good",
         "description" : "Send your password, or for an account without one (Google sign-in) confirm=DELETE.",
-        "operationId" : "delete_6",
+        "operationId" : "delete_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1965,7 +1965,7 @@
       },
       "delete" : {
         "tags" : [ "Transactions" ],
-        "operationId" : "delete_7",
+        "operationId" : "delete",
         "parameters" : [ {
           "name" : "transactionId",
           "in" : "path",
@@ -2098,8 +2098,11 @@
             "content" : {
               "text/csv" : {
                 "schema" : {
-                  "type" : "string",
-                  "format" : "byte"
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "byte"
+                  }
                 }
               }
             }
@@ -2330,8 +2333,11 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "type" : "string",
-                  "format" : "byte"
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string",
+                    "format" : "byte"
+                  }
                 }
               }
             }
@@ -2352,11 +2358,11 @@
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 366,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 30,
-            "maximum" : 366,
-            "minimum" : 1
+            "default" : 30
           }
         } ],
         "responses" : {
@@ -2391,7 +2397,9 @@
               "*/*" : {
                 "schema" : {
                   "type" : "object",
-                  "additionalProperties" : { }
+                  "additionalProperties" : {
+                    "type" : "object"
+                  }
                 }
               }
             }
@@ -2403,27 +2411,27 @@
       "get" : {
         "tags" : [ "Notifications" ],
         "summary" : "Your in-app notifications, newest first",
-        "operationId" : "list_7",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "page",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "minimum" : 0,
             "type" : "integer",
             "format" : "int32",
-            "default" : 0,
-            "minimum" : 0
+            "default" : 0
           }
         }, {
           "name" : "size",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 100,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 30,
-            "maximum" : 100,
-            "minimum" : 1
+            "default" : 30
           }
         } ],
         "responses" : {
@@ -2476,7 +2484,9 @@
               "*/*" : {
                 "schema" : {
                   "type" : "object",
-                  "additionalProperties" : { }
+                  "additionalProperties" : {
+                    "type" : "object"
+                  }
                 }
               }
             }
@@ -2491,7 +2501,7 @@
       "get" : {
         "tags" : [ "Dashboard" ],
         "summary" : "Home screen: balances, this month versus last, top categories, budgets, recent and upcoming",
-        "operationId" : "get_7",
+        "operationId" : "get_5",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -2631,21 +2641,21 @@
           "in" : "query",
           "required" : false,
           "schema" : {
+            "minimum" : 0,
             "type" : "integer",
             "format" : "int32",
-            "default" : 0,
-            "minimum" : 0
+            "default" : 0
           }
         }, {
           "name" : "size",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 100,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 20,
-            "maximum" : 100,
-            "minimum" : 1
+            "default" : 20
           }
         } ],
         "responses" : {
@@ -2669,7 +2679,7 @@
       "get" : {
         "tags" : [ "Support" ],
         "summary" : "All tickets, newest first (logs only in the single-ticket view)",
-        "operationId" : "list_8",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -2683,21 +2693,21 @@
           "in" : "query",
           "required" : false,
           "schema" : {
+            "minimum" : 0,
             "type" : "integer",
             "format" : "int32",
-            "default" : 0,
-            "minimum" : 0
+            "default" : 0
           }
         }, {
           "name" : "size",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 200,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 50,
-            "maximum" : 200,
-            "minimum" : 1
+            "default" : 50
           }
         } ],
         "responses" : {
@@ -2763,21 +2773,21 @@
           "in" : "query",
           "required" : false,
           "schema" : {
+            "minimum" : 0,
             "type" : "integer",
             "format" : "int32",
-            "default" : 0,
-            "minimum" : 0
+            "default" : 0
           }
         }, {
           "name" : "size",
           "in" : "query",
           "required" : false,
           "schema" : {
+            "maximum" : 200,
+            "minimum" : 1,
             "type" : "integer",
             "format" : "int32",
-            "default" : 50,
-            "maximum" : 200,
-            "minimum" : 1
+            "default" : 50
           }
         } ],
         "responses" : {
@@ -2851,6 +2861,7 @@
   "components" : {
     "schemas" : {
       "TransactionRequest" : {
+        "required" : [ "amount", "type" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -2862,8 +2873,9 @@
             "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
-            "type" : "number",
-            "minimum" : 1.0E-4
+            "minimum" : 1.0E-4,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           },
           "sourceAccountId" : {
             "type" : "string",
@@ -2882,31 +2894,30 @@
             "format" : "date-time"
           },
           "payee" : {
-            "type" : "string",
             "maxLength" : 150,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "note" : {
-            "type" : "string",
             "maxLength" : 500,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "tags" : {
+            "maxItems" : 10,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
-              "type" : "string",
               "maxLength" : 50,
-              "minLength" : 1
-            },
-            "maxItems" : 10,
-            "minItems" : 0
+              "minLength" : 1,
+              "type" : "string"
+            }
           },
           "debtId" : {
             "type" : "string",
             "format" : "uuid"
           }
-        },
-        "required" : [ "amount", "type" ]
+        }
       },
       "TransactionView" : {
         "type" : "object",
@@ -2972,6 +2983,7 @@
         }
       },
       "RecurringRequest" : {
+        "required" : [ "amount", "frequency", "type" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -2983,8 +2995,9 @@
             "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
-            "type" : "number",
-            "minimum" : 1.0E-4
+            "minimum" : 1.0E-4,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           },
           "sourceAccountId" : {
             "type" : "string",
@@ -2999,24 +3012,24 @@
             "format" : "uuid"
           },
           "payee" : {
-            "type" : "string",
             "maxLength" : 150,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "note" : {
-            "type" : "string",
             "maxLength" : 500,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "frequency" : {
             "type" : "string",
             "enum" : [ "DAILY", "WEEKLY", "MONTHLY", "YEARLY" ]
           },
           "interval" : {
-            "type" : "integer",
-            "format" : "int32",
             "maximum" : 365,
-            "minimum" : 1
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
           },
           "startAt" : {
             "type" : "string",
@@ -3029,8 +3042,7 @@
           "active" : {
             "type" : "boolean"
           }
-        },
-        "required" : [ "amount", "frequency", "type" ]
+        }
       },
       "RecurringView" : {
         "type" : "object",
@@ -3095,8 +3107,9 @@
             "type" : "boolean"
           },
           "notifyLargeTransactionAbove" : {
-            "type" : "number",
-            "minimum" : 0
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           },
           "notifyLowBalance" : {
             "type" : "boolean"
@@ -3105,8 +3118,8 @@
             "type" : "boolean"
           },
           "summaryEmailFrequency" : {
-            "type" : "string",
-            "pattern" : "NONE|WEEKLY|MONTHLY"
+            "pattern" : "NONE|WEEKLY|MONTHLY",
+            "type" : "string"
           }
         }
       },
@@ -3147,23 +3160,23 @@
         }
       },
       "ChangePasswordRequest" : {
+        "required" : [ "newPassword" ],
         "type" : "object",
         "properties" : {
           "currentPassword" : {
             "type" : "string"
           },
           "newPassword" : {
-            "type" : "string",
             "maxLength" : 72,
-            "minLength" : 8
+            "minLength" : 8,
+            "type" : "string"
           },
           "deviceName" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
-        },
-        "required" : [ "newPassword" ]
+        }
       },
       "AuthResponse" : {
         "type" : "object",
@@ -3207,11 +3220,11 @@
             "type" : "boolean"
           },
           "roles" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           }
         }
       },
@@ -3258,6 +3271,7 @@
         }
       },
       "DebtRequest" : {
+        "required" : [ "amount", "direction", "person" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3265,21 +3279,22 @@
             "format" : "uuid"
           },
           "person" : {
-            "type" : "string",
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "direction" : {
             "type" : "string",
             "enum" : [ "LENT", "BORROWED" ]
           },
           "amount" : {
-            "type" : "number",
-            "minimum" : 1.0E-4
+            "minimum" : 1.0E-4,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           },
           "currency" : {
-            "type" : "string",
-            "pattern" : "[A-Z]{3}"
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
           },
           "categoryId" : {
             "type" : "string",
@@ -3294,16 +3309,15 @@
             "format" : "date"
           },
           "note" : {
-            "type" : "string",
             "maxLength" : 500,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "settledAt" : {
             "type" : "string",
             "format" : "date-time"
           }
-        },
-        "required" : [ "amount", "direction", "person" ]
+        }
       },
       "DebtView" : {
         "type" : "object",
@@ -3364,22 +3378,22 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string",
             "maxLength" : 100,
-            "minLength" : 1
+            "minLength" : 1,
+            "type" : "string"
           },
           "parentId" : {
             "type" : "string",
             "format" : "uuid"
           },
           "icon" : {
-            "type" : "string",
             "maxLength" : 50,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "color" : {
-            "type" : "string",
-            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"
+            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?",
+            "type" : "string"
           },
           "archived" : {
             "type" : "boolean"
@@ -3425,10 +3439,10 @@
             "type" : "boolean"
           },
           "pinOrder" : {
-            "type" : "integer",
-            "format" : "int32",
             "maximum" : 10000,
-            "minimum" : 0
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
           },
           "hidden" : {
             "type" : "boolean"
@@ -3459,6 +3473,7 @@
         }
       },
       "BudgetRequest" : {
+        "required" : [ "amount", "period" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3474,20 +3489,20 @@
             "enum" : [ "WEEKLY", "MONTHLY", "YEARLY" ]
           },
           "amount" : {
-            "type" : "number",
-            "minimum" : 0.01
+            "minimum" : 0.01,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           },
           "alertThresholdPct" : {
-            "type" : "integer",
-            "format" : "int32",
             "maximum" : 100,
-            "minimum" : 1
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
           },
           "active" : {
             "type" : "boolean"
           }
-        },
-        "required" : [ "amount", "period" ]
+        }
       },
       "BudgetView" : {
         "type" : "object",
@@ -3526,9 +3541,9 @@
         "type" : "object",
         "properties" : {
           "name" : {
-            "type" : "string",
             "maxLength" : 100,
-            "minLength" : 1
+            "minLength" : 1,
+            "type" : "string"
           },
           "type" : {
             "type" : "string",
@@ -3538,13 +3553,13 @@
             "type" : "number"
           },
           "icon" : {
-            "type" : "string",
             "maxLength" : 50,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "color" : {
-            "type" : "string",
-            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"
+            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?",
+            "type" : "string"
           },
           "archived" : {
             "type" : "boolean"
@@ -3651,20 +3666,21 @@
         }
       },
       "BulkTransactionRequest" : {
+        "required" : [ "transactions" ],
         "type" : "object",
         "properties" : {
           "transactions" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TransactionRequest"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           }
-        },
-        "required" : [ "transactions" ]
+        }
       },
       "AccountItem" : {
+        "required" : [ "id" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3713,10 +3729,10 @@
             "type" : "integer",
             "format" : "int64"
           }
-        },
-        "required" : [ "id" ]
+        }
       },
       "CategoryItem" : {
+        "required" : [ "id" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3758,10 +3774,10 @@
             "type" : "integer",
             "format" : "int64"
           }
-        },
-        "required" : [ "id" ]
+        }
       },
       "CategoryPrefItem" : {
+        "required" : [ "categoryId" ],
         "type" : "object",
         "properties" : {
           "categoryId" : {
@@ -3786,10 +3802,10 @@
             "type" : "integer",
             "format" : "int64"
           }
-        },
-        "required" : [ "categoryId" ]
+        }
       },
       "DebtItem" : {
+        "required" : [ "id" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3843,55 +3859,55 @@
             "type" : "integer",
             "format" : "int64"
           }
-        },
-        "required" : [ "id" ]
+        }
       },
       "PushRequest" : {
         "type" : "object",
         "properties" : {
           "accounts" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AccountItem"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           },
           "categories" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CategoryItem"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           },
           "transactions" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TransactionItem"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           },
           "debts" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DebtItem"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           },
           "categoryPrefs" : {
+            "maxItems" : 500,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CategoryPrefItem"
-            },
-            "maxItems" : 500,
-            "minItems" : 0
+            }
           }
         }
       },
       "TransactionItem" : {
+        "required" : [ "id" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -3950,8 +3966,7 @@
             "type" : "string",
             "format" : "uuid"
           }
-        },
-        "required" : [ "id" ]
+        }
       },
       "ItemResultAccountItem" : {
         "type" : "object",
@@ -4099,6 +4114,7 @@
         }
       },
       "TicketRequest" : {
+        "required" : [ "kind", "message", "subject" ],
         "type" : "object",
         "properties" : {
           "kind" : {
@@ -4106,32 +4122,31 @@
             "enum" : [ "QUESTION", "BUG", "FEATURE" ]
           },
           "subject" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "message" : {
-            "type" : "string",
             "maxLength" : 4000,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "appVersion" : {
-            "type" : "string",
             "maxLength" : 40,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "device" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "logs" : {
-            "type" : "string",
             "maxLength" : 20480,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
-        },
-        "required" : [ "kind", "message", "subject" ]
+        }
       },
       "Created" : {
         "type" : "object",
@@ -4150,48 +4165,49 @@
         "type" : "object",
         "properties" : {
           "accounts" : {
+            "maxItems" : 1000,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/AccountItem"
-            },
-            "maxItems" : 1000,
-            "minItems" : 0
+            }
           },
           "categories" : {
+            "maxItems" : 1000,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CategoryItem"
-            },
-            "maxItems" : 1000,
-            "minItems" : 0
+            }
           },
           "transactions" : {
+            "maxItems" : 5000,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TransactionItem"
-            },
-            "maxItems" : 5000,
-            "minItems" : 0
+            }
           },
           "debts" : {
+            "maxItems" : 1000,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DebtItem"
-            },
-            "maxItems" : 1000,
-            "minItems" : 0
+            }
           },
           "categoryPrefs" : {
+            "maxItems" : 1000,
+            "minItems" : 0,
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/CategoryPrefItem"
-            },
-            "maxItems" : 1000,
-            "minItems" : 0
+            }
           }
         }
       },
       "CreateCategoryRequest" : {
+        "required" : [ "name", "type" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -4199,9 +4215,9 @@
             "format" : "uuid"
           },
           "name" : {
-            "type" : "string",
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "type" : {
             "type" : "string",
@@ -4212,26 +4228,24 @@
             "format" : "uuid"
           },
           "icon" : {
-            "type" : "string",
             "maxLength" : 50,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "color" : {
-            "type" : "string",
-            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"
+            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?",
+            "type" : "string"
           }
-        },
-        "required" : [ "name", "type" ]
+        }
       },
       "TokenRequest" : {
+        "required" : [ "token" ],
         "type" : "object",
         "properties" : {
           "token" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           }
-        },
-        "required" : [ "token" ]
+        }
       },
       "MessageResponse" : {
         "type" : "object",
@@ -4242,104 +4256,96 @@
         }
       },
       "SignupRequest" : {
+        "required" : [ "email", "fullName", "password" ],
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string",
-            "format" : "email",
             "maxLength" : 320,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "password" : {
-            "type" : "string",
             "maxLength" : 72,
-            "minLength" : 8
+            "minLength" : 8,
+            "type" : "string"
           },
           "fullName" : {
-            "type" : "string",
             "maxLength" : 150,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "deviceName" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
-        },
-        "required" : [ "email", "fullName", "password" ]
+        }
       },
       "ResetPasswordRequest" : {
+        "required" : [ "newPassword", "token" ],
         "type" : "object",
         "properties" : {
           "token" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           },
           "newPassword" : {
-            "type" : "string",
             "maxLength" : 72,
-            "minLength" : 8
+            "minLength" : 8,
+            "type" : "string"
           }
-        },
-        "required" : [ "newPassword", "token" ]
+        }
       },
       "RefreshRequest" : {
+        "required" : [ "refreshToken" ],
         "type" : "object",
         "properties" : {
           "refreshToken" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           }
-        },
-        "required" : [ "refreshToken" ]
+        }
       },
       "LoginRequest" : {
+        "required" : [ "email", "password" ],
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string",
-            "format" : "email",
-            "minLength" : 1
+            "type" : "string"
           },
           "password" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           },
           "deviceName" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
-        },
-        "required" : [ "email", "password" ]
+        }
       },
       "GoogleLoginRequest" : {
+        "required" : [ "idToken" ],
         "type" : "object",
         "properties" : {
           "idToken" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           },
           "deviceName" : {
-            "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
-        },
-        "required" : [ "idToken" ]
+        }
       },
       "ForgotPasswordRequest" : {
+        "required" : [ "email" ],
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string",
-            "format" : "email",
-            "minLength" : 1
+            "type" : "string"
           }
-        },
-        "required" : [ "email" ]
+        }
       },
       "CreateAccountRequest" : {
+        "required" : [ "name", "type" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -4347,49 +4353,48 @@
             "format" : "uuid"
           },
           "name" : {
-            "type" : "string",
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "type" : {
             "type" : "string",
             "enum" : [ "CASH", "BANK", "CARD", "WALLET", "LOAN", "INVESTMENT" ]
           },
           "currency" : {
-            "type" : "string",
-            "pattern" : "[A-Z]{3}"
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
           },
           "openingBalance" : {
             "type" : "number"
           },
           "icon" : {
-            "type" : "string",
             "maxLength" : 50,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "color" : {
-            "type" : "string",
-            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?"
+            "pattern" : "#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?",
+            "type" : "string"
           }
-        },
-        "required" : [ "name", "type" ]
+        }
       },
       "UpdateMeRequest" : {
         "type" : "object",
         "properties" : {
           "fullName" : {
-            "type" : "string",
             "maxLength" : 150,
-            "minLength" : 1
+            "minLength" : 1,
+            "type" : "string"
           },
           "baseCurrency" : {
-            "type" : "string",
-            "pattern" : "[A-Z]{3}"
+            "pattern" : "[A-Z]{3}",
+            "type" : "string"
           },
           "timezone" : {
-            "type" : "string",
             "maxLength" : 64,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -4425,18 +4430,18 @@
             }
           },
           "roles" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           },
           "permissions" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           },
           "createdAt" : {
             "type" : "string",
@@ -4448,15 +4453,15 @@
         "type" : "object",
         "properties" : {
           "status" : {
-            "type" : "string",
-            "pattern" : "ACTIVE|DISABLED"
+            "pattern" : "ACTIVE|DISABLED",
+            "type" : "string"
           },
           "roles" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           },
           "unlock" : {
             "type" : "boolean"
@@ -4483,11 +4488,11 @@
             "type" : "boolean"
           },
           "roles" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           },
           "lockedUntil" : {
             "type" : "string",
@@ -4504,14 +4509,14 @@
         }
       },
       "StatusRequest" : {
+        "required" : [ "status" ],
         "type" : "object",
         "properties" : {
           "status" : {
             "type" : "string",
             "enum" : [ "OPEN", "CLOSED" ]
           }
-        },
-        "required" : [ "status" ]
+        }
       },
       "TicketView" : {
         "type" : "object",
@@ -4693,12 +4698,16 @@
             "type" : "array",
             "items" : {
               "type" : "object",
-              "additionalProperties" : { }
+              "additionalProperties" : {
+                "type" : "object"
+              }
             }
           },
           "totals" : {
             "type" : "object",
-            "additionalProperties" : { }
+            "additionalProperties" : {
+              "type" : "object"
+            }
           }
         }
       },
@@ -4728,7 +4737,9 @@
           }
         }
       },
-      "JsonNode" : { },
+      "JsonNode" : {
+        "type" : "object"
+      },
       "NotificationView" : {
         "type" : "object",
         "properties" : {
@@ -4964,11 +4975,11 @@
             "type" : "string"
           },
           "permissions" : {
+            "uniqueItems" : true,
             "type" : "array",
             "items" : {
               "type" : "string"
-            },
-            "uniqueItems" : true
+            }
           }
         }
       },
@@ -5047,14 +5058,14 @@
         "type" : "object",
         "properties" : {
           "password" : {
-            "type" : "string",
             "maxLength" : 72,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           },
           "confirm" : {
-            "type" : "string",
             "maxLength" : 10,
-            "minLength" : 0
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       }

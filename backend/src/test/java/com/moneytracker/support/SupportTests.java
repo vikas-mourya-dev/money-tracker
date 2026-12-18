@@ -8,7 +8,7 @@ import java.util.Map;
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Help and support tickets from the app. */
 class SupportTests extends IntegrationTest {
@@ -18,7 +18,7 @@ class SupportTests extends IntegrationTest {
         JsonNode auth = exists
                 ? postJson("/api/v1/auth/login", Map.of("email", "admin@example.com", "password", "adminpass123"), 200)
                 : signup("admin@example.com", "adminpass123");
-        return new UserSession(bearer(auth), java.util.UUID.fromString(auth.get("user").get("id").asString()));
+        return new UserSession(bearer(auth), java.util.UUID.fromString(auth.get("user").get("id").asText()));
     }
 
     private static Map<String, Object> ticket(String subject) {
@@ -37,7 +37,7 @@ class SupportTests extends IntegrationTest {
         UserSession adm = admin();
         UserSession user = newUser();
         JsonNode created = apiPost(user, "/api/v1/support/tickets", ticket("Wrong month"), 201);
-        String id = created.get("id").asString();
+        String id = created.get("id").asText();
         assertThat(created.get("createdAt").isNull()).isFalse();
 
         String payload = jdbc.queryForObject("""
@@ -46,17 +46,17 @@ class SupportTests extends IntegrationTest {
         assertThat(payload).contains("admin@example.com").contains("[BUG] Wrong month").contains(id);
         assertThat(drainOutbox()).isPositive(); // the template renders
 
-        assertThat(apiGet(user, "/api/v1/support/tickets").get(0).get("subject").asString()).isEqualTo("Wrong month");
+        assertThat(apiGet(user, "/api/v1/support/tickets").get(0).get("subject").asText()).isEqualTo("Wrong month");
         call(user, HttpMethod.GET, "/api/v1/admin/support/tickets", null, 403);
 
         JsonNode list = apiGet(adm, "/api/v1/admin/support/tickets?status=OPEN");
         assertThat(list.toString()).contains(id);
         assertThat(list.get(0).get("logs").isNull()).isTrue();
         JsonNode one = apiGet(adm, "/api/v1/admin/support/tickets/" + id);
-        assertThat(one.get("logs").asString()).contains("month=2026-11");
+        assertThat(one.get("logs").asText()).contains("month=2026-11");
         JsonNode closed = call(adm, HttpMethod.PATCH, "/api/v1/admin/support/tickets/" + id,
                 Map.of("status", "CLOSED"), 200);
-        assertThat(closed.get("status").asString()).isEqualTo("CLOSED");
+        assertThat(closed.get("status").asText()).isEqualTo("CLOSED");
     }
 
     @Test
@@ -73,6 +73,6 @@ class SupportTests extends IntegrationTest {
             apiPost(user, "/api/v1/support/tickets", ticket("Ticket " + i), 201);
         }
         JsonNode limited = apiPost(user, "/api/v1/support/tickets", ticket("One more"), 429);
-        assertThat(limited.get("code").asString()).isEqualTo("too-many-tickets");
+        assertThat(limited.get("code").asText()).isEqualTo("too-many-tickets");
     }
 }

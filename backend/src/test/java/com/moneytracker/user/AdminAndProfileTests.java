@@ -13,7 +13,7 @@ import java.util.UUID;
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 class AdminAndProfileTests extends IntegrationTest {
 
@@ -37,7 +37,7 @@ class AdminAndProfileTests extends IntegrationTest {
     void adminEmailGetsAdminRoleAndCanManageUsers() throws Exception {
         JsonNode admin = admin();
         JsonNode user = signup("managed-" + UUID.randomUUID() + "@example.com", "password123");
-        String userId = user.get("user").get("id").asString();
+        String userId = user.get("user").get("id").asText();
 
         mvc.perform(get("/api/v1/admin/users").param("q", "managed-").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
@@ -61,7 +61,7 @@ class AdminAndProfileTests extends IntegrationTest {
     void adminCanGrantSupportRole() throws Exception {
         JsonNode admin = admin();
         JsonNode user = signup("support-" + UUID.randomUUID() + "@example.com", "password123");
-        String userId = user.get("user").get("id").asString();
+        String userId = user.get("user").get("id").asText();
         mvc.perform(patch("/api/v1/admin/users/" + userId).header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"roles\":[\"SUPPORT\"]}"))
                 .andExpect(status().isOk())

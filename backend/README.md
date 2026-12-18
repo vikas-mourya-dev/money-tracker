@@ -4,7 +4,7 @@ Spring Boot REST API for the Money Tracker Android app: Postgres for data, Flywa
 
 ## Requirements
 
-- Java 21 or newer
+- Java 17 or newer (the app uses Spring Boot 2.7 so that it runs on Tomcat 9)
 - Docker Desktop (runs Postgres and Mailpit locally, and the tests)
 
 Maven is not needed: use the wrapper (`mvnw.cmd` on Windows, `./mvnw` on macOS and Linux).
@@ -15,7 +15,7 @@ Maven is not needed: use the wrapper (`mvnw.cmd` on Windows, `./mvnw` on macOS a
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
 
-Spring Boot starts `compose.yaml` for you (Postgres 17 and Mailpit), runs the Flyway migrations, and serves:
+Start Postgres 17 and Mailpit first with `docker compose up -d`. The app then runs the Flyway migrations and serves:
 
 | What | URL |
 | --- | --- |
@@ -165,7 +165,7 @@ Settings come from environment variables with local defaults; see `.env.example`
 
 ## Run on Tomcat on your PC
 
-The build makes `target/money-tracker.war` for Tomcat 11, served at `http://localhost:8080/money-tracker`. Step-by-step guide for Windows, with Postgres, token keys, Gmail and Google sign-in: [docs/run-on-tomcat.md](docs/run-on-tomcat.md). Templates are in `tomcat/`.
+The build makes `target/money-tracker.war` for Tomcat 9, served at `http://localhost:8080/money-tracker`. Step-by-step guide for Windows, with Postgres, token keys, Gmail and Google sign-in: [docs/run-on-tomcat.md](docs/run-on-tomcat.md). Templates are in `tomcat/`.
 
 ## Deploy
 

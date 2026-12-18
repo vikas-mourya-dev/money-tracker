@@ -19,7 +19,7 @@ class RecurringScheduler {
         this.service = service;
     }
 
-    @Scheduled(fixedDelayString = "${app.recurring.poll-interval:60s}", initialDelayString = "10s")
+    @Scheduled(fixedDelayString = "${app.recurring.poll-interval:PT60S}", initialDelayString = "PT10S")
     void run() {
         Instant now = Instant.now();
         service.runDue(now);

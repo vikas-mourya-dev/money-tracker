@@ -15,13 +15,13 @@ import java.util.UUID;
 import com.moneytracker.IntegrationTest;
 import com.moneytracker.common.error.ApiException;
 import com.moneytracker.notification.EmailOutboxSender;
-import jakarta.mail.Session;
-import jakarta.mail.internet.MimeMessage;
+import javax.mail.Session;
+import javax.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 class AuthFlowTests extends IntegrationTest {
 
@@ -44,7 +44,7 @@ class AuthFlowTests extends IntegrationTest {
     void signupReturnsTokensAndMeWorks() throws Exception {
         String email = email();
         JsonNode auth = signup(email, "password123");
-        assertThat(auth.get("refreshToken").asString()).isNotBlank();
+        assertThat(auth.get("refreshToken").asText()).isNotBlank();
         assertThat(auth.get("user").get("emailVerified").asBoolean()).isFalse();
 
         mvc.perform(get("/api/v1/me").header("Authorization", bearer(auth)))
@@ -61,13 +61,13 @@ class AuthFlowTests extends IntegrationTest {
         signup(email, "password123");
         JsonNode err = postJson("/api/v1/auth/signup",
                 Map.of("email", email.toUpperCase(), "password", "password123", "fullName", "X"), 409);
-        assertThat(err.get("code").asString()).isEqualTo("email-taken");
+        assertThat(err.get("code").asText()).isEqualTo("email-taken");
     }
 
     @Test
     void validationErrorsListFields() throws Exception {
         JsonNode err = postJson("/api/v1/auth/signup", Map.of("email", "bad", "password", "short", "fullName", ""), 400);
-        assertThat(err.get("errors").propertyNames()).contains("email", "password", "fullName");
+        assertThat(err.get("errors").fieldNames()).toIterable().contains("email", "password", "fullName");
     }
 
     @Test
@@ -86,7 +86,7 @@ class AuthFlowTests extends IntegrationTest {
             postJson("/api/v1/auth/login", Map.of("email", email, "password", "wrong-pass"), 401);
         }
         JsonNode locked = postJson("/api/v1/auth/login", Map.of("email", email, "password", "password123"), 423);
-        assertThat(locked.get("code").asString()).isEqualTo("account-locked");
+        assertThat(locked.get("code").asText()).isEqualTo("account-locked");
     }
 
     @Test
@@ -94,16 +94,16 @@ class AuthFlowTests extends IntegrationTest {
         String email = email();
         signup(email, "password123");
         JsonNode auth = postJson("/api/v1/auth/login", Map.of("email", email, "password", "password123"), 200);
-        assertThat(auth.get("accessToken").asString()).isNotBlank();
+        assertThat(auth.get("accessToken").asText()).isNotBlank();
     }
 
     @Test
     void refreshRotatesAndReuseRevokesTheFamily() throws Exception {
         JsonNode auth = signup(email(), "password123");
-        String first = auth.get("refreshToken").asString();
+        String first = auth.get("refreshToken").asText();
 
         JsonNode second = postJson("/api/v1/auth/refresh", Map.of("refreshToken", first), 200);
-        String secondToken = second.get("refreshToken").asString();
+        String secondToken = second.get("refreshToken").asText();
         assertThat(secondToken).isNotEqualTo(first);
 
         // Reusing the first token looks like theft: it fails and kills the newer token too.
@@ -114,7 +114,7 @@ class AuthFlowTests extends IntegrationTest {
     @Test
     void logoutRevokesRefreshToken() throws Exception {
         JsonNode auth = signup(email(), "password123");
-        String refresh = auth.get("refreshToken").asString();
+        String refresh = auth.get("refreshToken").asText();
         postJson("/api/v1/auth/logout", Map.of("refreshToken", refresh), 204);
         postJson("/api/v1/auth/refresh", Map.of("refreshToken", refresh), 401);
     }
@@ -132,7 +132,7 @@ class AuthFlowTests extends IntegrationTest {
     void verificationEmailIsSentAndTokenVerifies() throws Exception {
         String email = email();
         JsonNode auth = signup(email, "password123");
-        UUID userId = UUID.fromString(auth.get("user").get("id").asString());
+        UUID userId = UUID.fromString(auth.get("user").get("id").asText());
 
         String raw = rawTokenFromOutbox(userId, "VERIFY_EMAIL");
         assertThat(drainOutbox()).isGreaterThanOrEqualTo(1);
@@ -152,7 +152,7 @@ class AuthFlowTests extends IntegrationTest {
     void passwordResetFlow() throws Exception {
         String email = email();
         JsonNode auth = signup(email, "password123");
-        UUID userId = UUID.fromString(auth.get("user").get("id").asString());
+        UUID userId = UUID.fromString(auth.get("user").get("id").asText());
 
         postJson("/api/v1/auth/forgot-password", Map.of("email", email), 202);
         postJson("/api/v1/auth/forgot-password", Map.of("email", "nobody@example.com"), 202);
@@ -186,7 +186,7 @@ class AuthFlowTests extends IntegrationTest {
 
         JsonNode first = postJson("/api/v1/auth/google", Map.of("idToken", "good-token"), 200);
         JsonNode second = postJson("/api/v1/auth/google", Map.of("idToken", "good-token"), 200);
-        assertThat(first.get("user").get("id").asString()).isEqualTo(second.get("user").get("id").asString());
+        assertThat(first.get("user").get("id").asText()).isEqualTo(second.get("user").get("id").asText());
         assertThat(first.get("user").get("emailVerified").asBoolean()).isTrue();
 
         mvc.perform(get("/api/v1/me").header("Authorization", bearer(first)))
@@ -204,7 +204,7 @@ class AuthFlowTests extends IntegrationTest {
                 .thenReturn(new GoogleIdTokenVerifier.GoogleUser("g2-" + email, email, true, "Linked"));
 
         JsonNode g = postJson("/api/v1/auth/google", Map.of("idToken", "link-token"), 200);
-        assertThat(g.get("user").get("id").asString()).isEqualTo(pwd.get("user").get("id").asString());
+        assertThat(g.get("user").get("id").asText()).isEqualTo(pwd.get("user").get("id").asText());
         assertThat(g.get("user").get("emailVerified").asBoolean()).isTrue();
     }
 
@@ -213,7 +213,7 @@ class AuthFlowTests extends IntegrationTest {
         when(googleVerifier.verify(any())).thenThrow(
                 ApiException.unauthorized("invalid-google-token", "The Google sign-in token is not valid."));
         JsonNode err = postJson("/api/v1/auth/google", Map.of("idToken", "forged"), 401);
-        assertThat(err.get("code").asString()).isEqualTo("invalid-google-token");
+        assertThat(err.get("code").asText()).isEqualTo("invalid-google-token");
     }
 
     /** Reads the raw token the way the email would carry it, before the sender wipes it. */

@@ -1,8 +1,5 @@
 # Production profile: SPRING_PROFILES_ACTIVE=prod. Every secret comes from the environment; see README, Deploy.
 spring:
-  docker:
-    compose:
-      enabled: false
   mail:
     properties:
       mail:

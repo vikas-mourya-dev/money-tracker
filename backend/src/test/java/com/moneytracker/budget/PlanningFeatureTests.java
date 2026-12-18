@@ -17,7 +17,7 @@ import com.moneytracker.recurring.RecurringService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 /** Phase 4: budgets and alerts, recurring transactions, CSV, attachments, in-app notifications. */
 class PlanningFeatureTests extends IntegrationTest {
@@ -47,10 +47,10 @@ class PlanningFeatureTests extends IntegrationTest {
         String bank = createAccount(s, "Bank", "BANK", "100000");
         String food = systemCategory("Food and dining");
         String coffee = apiPost(s, "/api/v1/categories", Map.of("name", "Coffee", "type", "EXPENSE", "parentId", food), 201)
-                .get("id").asString();
+                .get("id").asText();
         String budget = apiPost(s, "/api/v1/budgets",
                 Map.of("categoryId", food, "period", "MONTHLY", "amount", "1000", "alertThresholdPct", 80), 201)
-                .get("id").asString();
+                .get("id").asText();
 
         apiPost(s, "/api/v1/transactions", expense("500", bank, food), 201);
         assertThat(count(s.userId(), "BUDGET_ALERT", "IN_APP")).isZero();
@@ -82,7 +82,7 @@ class PlanningFeatureTests extends IntegrationTest {
         UserSession s = newUser();
         apiPost(s, "/api/v1/budgets", Map.of("categoryId", systemCategory("Salary"), "period", "MONTHLY", "amount", "10"), 400);
         JsonNode overall = apiPost(s, "/api/v1/budgets", Map.of("period", "WEEKLY", "amount", "10"), 201);
-        assertThat(overall.get("categoryName").asString()).isEqualTo("All spending");
+        assertThat(overall.get("categoryName").asText()).isEqualTo("All spending");
     }
 
     @Test
@@ -94,7 +94,7 @@ class PlanningFeatureTests extends IntegrationTest {
         body.put("frequency", "DAILY");
         body.put("payee", "Landlord");
         body.put("startAt", start.toString());
-        String rule = apiPost(s, "/api/v1/recurring", body, 201).get("id").asString();
+        String rule = apiPost(s, "/api/v1/recurring", body, 201).get("id").asText();
 
         recurring.runDue(Instant.now());
         recurring.runDue(Instant.now()); // a second run creates nothing new
@@ -103,7 +103,7 @@ class PlanningFeatureTests extends IntegrationTest {
         assertThat(list.get("totalItems").asInt()).isEqualTo(3); // two days ago, yesterday, today
         assertThat(balance(s, bank)).isEqualByComparingTo("700");
         JsonNode r = apiGet(s, "/api/v1/recurring/" + rule);
-        assertThat(Instant.parse(r.get("nextRunAt").asString())).isAfter(Instant.now());
+        assertThat(Instant.parse(r.get("nextRunAt").asText())).isAfter(Instant.now());
         assertThat(apiGet(s, "/api/v1/recurring/upcoming?days=7").size()).isBetween(6, 8);
     }
 
@@ -114,7 +114,7 @@ class PlanningFeatureTests extends IntegrationTest {
         Map<String, Object> body = new HashMap<>(expense("100", bank, null));
         body.put("frequency", "MONTHLY");
         body.put("startAt", Instant.now().minusSeconds(60).toString());
-        String rule = apiPost(s, "/api/v1/recurring", body, 201).get("id").asString();
+        String rule = apiPost(s, "/api/v1/recurring", body, 201).get("id").asText();
         apiPut(s, "/api/v1/accounts/" + bank, Map.of("archived", true), 200);
 
         recurring.runDue(Instant.now());
@@ -179,7 +179,7 @@ class PlanningFeatureTests extends IntegrationTest {
     void attachmentsUploadDownloadAndDelete() throws Exception {
         UserSession s = newUser();
         String bank = createAccount(s, "Bank", "BANK", "1000");
-        String tx = apiPost(s, "/api/v1/transactions", expense("10", bank, null), 201).get("id").asString();
+        String tx = apiPost(s, "/api/v1/transactions", expense("10", bank, null), 201).get("id").asText();
         String base = "/api/v1/transactions/" + tx + "/attachments";
 
         MockMultipartFile bad = new MockMultipartFile("file", "x.exe", "application/octet-stream", new byte[] {1});
@@ -189,7 +189,7 @@ class PlanningFeatureTests extends IntegrationTest {
         MockMultipartFile receipt = new MockMultipartFile("file", "receipt.png", "image/png", png);
         String body = mvc.perform(multipart(base).file(receipt).header("Authorization", s.token()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        String id = json.readTree(body).get("id").asString();
+        String id = json.readTree(body).get("id").asText();
 
         byte[] back = mvc.perform(get(base + "/" + id).header("Authorization", s.token()))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();

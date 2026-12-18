@@ -10,7 +10,7 @@ import java.util.UUID;
 
 import com.moneytracker.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 class MoneyFlowTests extends IntegrationTest {
 
@@ -29,10 +29,10 @@ class MoneyFlowTests extends IntegrationTest {
     void accountsUseBaseCurrencyAndRejectDuplicateNames() throws Exception {
         UserSession s = newUser();
         JsonNode a = apiPost(s, "/api/v1/accounts", Map.of("name", "Wallet", "type", "CASH", "openingBalance", "500"), 201);
-        assertThat(a.get("currency").asString()).isEqualTo("INR");
+        assertThat(a.get("currency").asText()).isEqualTo("INR");
         assertThat(a.get("currentBalance").decimalValue()).isEqualByComparingTo("500");
         JsonNode dup = apiPost(s, "/api/v1/accounts", Map.of("name", "wallet", "type", "CASH"), 409);
-        assertThat(dup.get("code").asString()).isEqualTo("name-taken");
+        assertThat(dup.get("code").asText()).isEqualTo("name-taken");
         assertThat(apiGet(s, "/api/v1/accounts").size()).isEqualTo(1);
     }
 
@@ -50,7 +50,7 @@ class MoneyFlowTests extends IntegrationTest {
         assertThat(balance(s, cash)).isEqualByComparingTo("200");
 
         // Edit the expense: move it to cash and change the amount.
-        String id = expense.get("id").asString();
+        String id = expense.get("id").asText();
         apiPut(s, "/api/v1/transactions/" + id, tx("EXPENSE", "50", cash, null, systemCategory("Groceries")), 200);
         assertThat(balance(s, bank)).isEqualByComparingTo("3300");
         assertThat(balance(s, cash)).isEqualByComparingTo("150");
@@ -67,13 +67,13 @@ class MoneyFlowTests extends IntegrationTest {
         String food = systemCategory("Food and dining");
         // Without defaults an expense needs a source.
         JsonNode err = apiPost(s, "/api/v1/transactions", Map.of("type", "EXPENSE", "amount", "10"), 400);
-        assertThat(err.get("code").asString()).isEqualTo("missing-source");
+        assertThat(err.get("code").asText()).isEqualTo("missing-source");
 
         apiPut(s, "/api/v1/me/defaults", Map.of("defaultSourceAccountId", wallet, "defaultDestinationAccountId", wallet,
                 "defaultExpenseCategoryId", food), 200);
         JsonNode t = apiPost(s, "/api/v1/transactions", Map.of("type", "EXPENSE", "amount", "99"), 201);
-        assertThat(t.get("sourceAccountId").asString()).isEqualTo(wallet);
-        assertThat(t.get("categoryId").asString()).isEqualTo(food);
+        assertThat(t.get("sourceAccountId").asText()).isEqualTo(wallet);
+        assertThat(t.get("categoryId").asText()).isEqualTo(food);
         assertThat(balance(s, wallet)).isEqualByComparingTo("901");
     }
 
@@ -81,12 +81,12 @@ class MoneyFlowTests extends IntegrationTest {
     void rulesAreEnforced() throws Exception {
         UserSession s = newUser();
         String bank = createAccount(s, "Bank", "BANK", "0");
-        assertThat(apiPost(s, "/api/v1/transactions", tx("TRANSFER", "5", bank, bank, null), 400).get("code").asString())
+        assertThat(apiPost(s, "/api/v1/transactions", tx("TRANSFER", "5", bank, bank, null), 400).get("code").asText())
                 .isEqualTo("same-account");
-        assertThat(apiPost(s, "/api/v1/transactions", tx("INCOME", "5", bank, bank, null), 400).get("code").asString())
+        assertThat(apiPost(s, "/api/v1/transactions", tx("INCOME", "5", bank, bank, null), 400).get("code").asText())
                 .isEqualTo("invalid-accounts");
         assertThat(apiPost(s, "/api/v1/transactions", tx("EXPENSE", "5", bank, null, systemCategory("Salary")), 400)
-                .get("code").asString()).isEqualTo("category-type-mismatch");
+                .get("code").asText()).isEqualTo("category-type-mismatch");
         apiPost(s, "/api/v1/transactions", tx("EXPENSE", "-5", bank, null, null), 400);
 
         UserSession other = newUser();
@@ -102,7 +102,7 @@ class MoneyFlowTests extends IntegrationTest {
         body.put("id", UUID.randomUUID().toString());
         JsonNode first = apiPost(s, "/api/v1/transactions", body, 201);
         JsonNode again = apiPost(s, "/api/v1/transactions", body, 201);
-        assertThat(again.get("id").asString()).isEqualTo(first.get("id").asString());
+        assertThat(again.get("id").asText()).isEqualTo(first.get("id").asText());
         assertThat(balance(s, bank)).isEqualByComparingTo("90");
     }
 
@@ -112,7 +112,7 @@ class MoneyFlowTests extends IntegrationTest {
         String bank = createAccount(s, "Bank", "BANK", "10000");
         String food = systemCategory("Food and dining");
         String coffee = apiPost(s, "/api/v1/categories", Map.of("name", "Coffee", "type", "EXPENSE", "parentId", food), 201)
-                .get("id").asString();
+                .get("id").asText();
 
         Map<String, Object> latte = tx("EXPENSE", "4", bank, null, coffee);
         latte.put("payee", "Blue Tokai");
@@ -130,7 +130,7 @@ class MoneyFlowTests extends IntegrationTest {
         JsonNode page = apiGet(s, "/api/v1/transactions?size=2");
         assertThat(page.get("items").size()).isEqualTo(2);
         assertThat(page.get("totalPages").asInt()).isEqualTo(2);
-        assertThat(apiGet(s, "/api/v1/transactions/tags").get(0).asString()).isEqualTo("trip-goa");
+        assertThat(apiGet(s, "/api/v1/transactions/tags").get(0).asText()).isEqualTo("trip-goa");
     }
 
     @Test
@@ -144,7 +144,7 @@ class MoneyFlowTests extends IntegrationTest {
         assertThat(archived.get("archived").asBoolean()).isTrue();
         apiDelete(s, "/api/v1/accounts/" + spare, 204);
 
-        assertThat(apiPost(s, "/api/v1/transactions", tx("EXPENSE", "10", bank, null, null), 400).get("code").asString())
+        assertThat(apiPost(s, "/api/v1/transactions", tx("EXPENSE", "10", bank, null, null), 400).get("code").asText())
                 .isEqualTo("account-archived");
         assertThat(apiGet(s, "/api/v1/accounts").size()).isZero();
         assertThat(apiGet(s, "/api/v1/accounts?includeArchived=true").size()).isEqualTo(1);
@@ -168,7 +168,7 @@ class MoneyFlowTests extends IntegrationTest {
         UserSession s = newUser();
         assertThat(apiGet(s, "/api/v1/categories?type=INCOME").size()).isEqualTo(6);
         apiPut(s, "/api/v1/categories/" + systemCategory("Rent"), Map.of("name", "Housing"), 403);
-        String mine = apiPost(s, "/api/v1/categories", Map.of("name", "Pets", "type", "EXPENSE"), 201).get("id").asString();
+        String mine = apiPost(s, "/api/v1/categories", Map.of("name", "Pets", "type", "EXPENSE"), 201).get("id").asText();
         apiPut(s, "/api/v1/categories/" + mine, Map.of("name", "Pet care"), 200);
         apiDelete(s, "/api/v1/categories/" + mine, 204);
     }
