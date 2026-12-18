@@ -24,7 +24,10 @@ data class DebtDraft(
     val direction: DebtDirection,
     /** Paise. */
     val amount: Long,
-    /** Where the money left (lent) or arrived (borrowed). Null for an old debt where no money moves now. */
+    /**
+     * Where the money left (lent) or arrived (borrowed). Null keeps it as a plain record: it shows in the
+     * debt's history but no source balance changes.
+     */
     val accountId: UUID?,
     val categoryId: UUID?,
     val occurredAt: Instant,
@@ -34,6 +37,11 @@ data class DebtDraft(
 
 /** Totals for the top of the screen: what others still owe you, and what you still owe. */
 data class DebtTotals(val owedToYou: Long, val youOwe: Long)
+
+/** Lending in a period, for reports: new loans each way, and repayments each way. Paise. */
+data class DebtPeriod(val lent: Long = 0, val borrowed: Long = 0, val gotBack: Long = 0, val paidBack: Long = 0) {
+    val isEmpty: Boolean get() = lent == 0L && borrowed == 0L && gotBack == 0L && paidBack == 0L
+}
 
 /**
  * Money lent to and borrowed from people. A debt has no account: the money moves through LEND
@@ -58,6 +66,22 @@ class DebtRepository @Inject constructor(
         )
     }
 
+    /** Lending and repayments that happened between [start] and [end], both days included. */
+    fun observePeriod(start: LocalDate, end: LocalDate): Flow<DebtPeriod> {
+        val from = start.atStartOfDay(env.zone).toInstant().toEpochMilli()
+        val to = end.plusDays(1).atStartOfDay(env.zone).toInstant().toEpochMilli()
+        return dao.observeMoveSums(from, to).map { rows ->
+            fun sum(direction: DebtDirection, type: TransactionType) =
+                rows.filter { it.direction == direction.name && it.type == type.name }.sumOf { it.total }
+            DebtPeriod(
+                lent = sum(DebtDirection.LENT, TransactionType.LEND),
+                borrowed = sum(DebtDirection.BORROWED, TransactionType.BORROW),
+                gotBack = sum(DebtDirection.LENT, TransactionType.BORROW),
+                paidBack = sum(DebtDirection.BORROWED, TransactionType.LEND),
+            )
+        }
+    }
+
     /** Every money move of one debt, oldest first: the first lend or borrow, then the repayments. */
     fun observeMoves(id: UUID): Flow<List<Transaction>> = dao.observeMoves(id.toString()).map { rows -> rows.map { it.toModel() } }
 
@@ -77,11 +101,9 @@ class DebtRepository @Inject constructor(
                 ),
             )
             queue(id)
-            draft.accountId?.let { account ->
-                // Lent: money leaves the account. Borrowed: it arrives.
-                val type = if (draft.direction == DebtDirection.LENT) TransactionType.LEND else TransactionType.BORROW
-                transactions.save(move(type, draft.amount, account, draft.categoryId, draft.occurredAt, person, null, id))
-            }
+            // Lent: money leaves the account. Borrowed: it arrives. No account: just the record.
+            val type = if (draft.direction == DebtDirection.LENT) TransactionType.LEND else TransactionType.BORROW
+            transactions.save(move(type, draft.amount, draft.accountId, draft.categoryId, draft.occurredAt, person, null, id))
         }
         return id
     }
@@ -103,9 +125,9 @@ class DebtRepository @Inject constructor(
 
     /**
      * A repayment: they paid you back (money into [accountId]) or you paid them back (money out of it).
-     * Marks the debt settled once nothing is left.
+     * With no [accountId] it is only noted, and no balance moves. Marks the debt settled once nothing is left.
      */
-    suspend fun recordRepayment(id: UUID, amount: Long, accountId: UUID, at: Instant, note: String? = null) {
+    suspend fun recordRepayment(id: UUID, amount: Long, accountId: UUID?, at: Instant, note: String? = null) {
         if (amount <= 0) throw ValidationException(ValidationException.Reason.AMOUNT_NOT_POSITIVE)
         db.withTransaction {
             val debt = dao.getById(id.toString()) ?: throw ValidationException(ValidationException.Reason.DEBT_REQUIRED)
@@ -136,7 +158,7 @@ class DebtRepository @Inject constructor(
     }
 
     private fun move(
-        type: TransactionType, amount: Long, account: UUID, categoryId: UUID?, at: Instant, person: String, note: String?, debtId: UUID,
+        type: TransactionType, amount: Long, account: UUID?, categoryId: UUID?, at: Instant, person: String, note: String?, debtId: UUID,
     ) = TransactionDraft(
         type = type,
         amount = amount,

@@ -29,4 +29,12 @@
     <string name="feature_transactions_pinned">Pinned</string>
     <string name="feature_transactions_show_all">Show all (%1$d)</string>
     <string name="feature_transactions_show_less">Show fewer</string>
+    <string name="feature_transactions_lent">Lent</string>
+    <string name="feature_transactions_borrowed">Borrowed</string>
+    <string name="feature_transactions_to_whom">Lent to whom</string>
+    <string name="feature_transactions_from_whom">Borrowed from whom</string>
+    <string name="feature_transactions_counts_in_balance">Count in my balance</string>
+    <string name="feature_transactions_counts_in_balance_on">The money goes through one of your sources.</string>
+    <string name="feature_transactions_counts_in_balance_off">Just a note so you don\'t forget. No balance changes.</string>
+    <string name="feature_transactions_error_person">Enter the person\'s name.</string>
 </resources>

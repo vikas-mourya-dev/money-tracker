@@ -43,7 +43,13 @@
     <string name="feature_debts_amount">Amount</string>
     <string name="feature_debts_paid_from">Paid from</string>
     <string name="feature_debts_received_in">Received in</string>
-    <string name="feature_debts_no_source">Not from a source</string>
+    <string name="feature_debts_counts_in_balance">Count in my balance</string>
+    <string name="feature_debts_counts_in_balance_on">The money goes through one of your sources.</string>
+    <string name="feature_debts_counts_in_balance_off">Just a note so you don\'t forget. No balance changes.</string>
+    <string name="feature_debts_noted_lent">Lent (note only)</string>
+    <string name="feature_debts_noted_borrowed">Borrowed (note only)</string>
+    <string name="feature_debts_noted_paid_back">You paid back (note only)</string>
+    <string name="feature_debts_noted_got_back">Paid back to you (note only)</string>
     <string name="feature_debts_new_source">New source</string>
     <string name="feature_debts_category">Category</string>
     <string name="feature_debts_add_due">Add a due date</string>

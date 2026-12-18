@@ -87,11 +87,14 @@ fun MoneyTrackerApp(
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     var sheetTransaction by rememberSaveable { mutableStateOf<String?>(null) }
     var sheetCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    // A new number each time the sheet opens, so it starts empty instead of showing the last entry.
+    var sheetSession by rememberSaveable { mutableStateOf(0) }
     val haptics = LocalHapticFeedback.current
     fun openSheet(transactionId: UUID? = null, categoryId: UUID? = null) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         sheetTransaction = transactionId?.toString()
         sheetCategory = categoryId?.toString()
+        sheetSession++
         sheetOpen = true
     }
 
@@ -141,6 +144,7 @@ fun MoneyTrackerApp(
                 onOpenReports = { navController.navigateToTab(ReportsRoute) },
                 onOpenBudgets = { navController.navigate(BudgetsRoute) },
                 onOpenRecurring = { navController.navigate(RecurringRoute) },
+                onOpenDebts = { navController.navigate(DebtsRoute()) },
             )
             debtsScreen(
                 onBack = navController::popBackStack,
@@ -185,6 +189,7 @@ fun MoneyTrackerApp(
             AddTransactionContent(
                 transactionId = sheetTransaction?.let(UUID::fromString),
                 presetCategoryId = sheetCategory?.let(UUID::fromString),
+                session = sheetSession,
                 onDone = { sheetOpen = false },
                 onAddSource = {
                     sheetOpen = false

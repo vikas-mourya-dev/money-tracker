@@ -136,6 +136,7 @@ public class ReportService {
                 FROM transactions
                 WHERE user_id = :user AND deleted_at IS NULL AND type IN (%s) AND currency = :currency
                   AND occurred_at >= :from AND occurred_at < :to
+                  AND (source_account_id IS NOT NULL OR destination_account_id IS NOT NULL)
                 GROUP BY period ORDER BY period
                 """.formatted(unit, cashFlow ? "'INCOME', 'EXPENSE', 'LEND', 'BORROW'" : "'INCOME', 'EXPENSE'"), p);
         for (Map<String, Object> r : raw) {
@@ -326,6 +327,7 @@ public class ReportService {
                 FROM transactions
                 WHERE user_id = :user AND deleted_at IS NULL AND type IN ('INCOME', 'EXPENSE', 'LEND', 'BORROW')
                   AND currency = :currency AND occurred_at < :from
+                  AND (source_account_id IS NOT NULL OR destination_account_id IS NOT NULL)
                 """, range(userId, u, q), BigDecimal.class);
         return opening.add(net);
     }

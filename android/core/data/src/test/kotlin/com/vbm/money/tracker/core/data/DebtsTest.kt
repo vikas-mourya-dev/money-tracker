@@ -96,6 +96,18 @@ class DebtsTest {
     }
 
     @Test
+    fun aRecordOnlyLoanMovesNoBalance() = runTest {
+        val cash = accounts.create("Cash", AccountType.CASH, openingBalance = 10_000)
+        val id = debts.create(DebtDraft("Asha", DebtDirection.BORROWED, 40_000, null, null, FIXED_NOW))
+        debts.recordRepayment(id, 10_000, null, FIXED_NOW)
+
+        assertEquals(10_000L, balance("Cash"))
+        assertEquals(DebtTotals(owedToYou = 0, youOwe = 30_000), debts.observeTotals().first())
+        assertEquals(listOf(TransactionType.BORROW, TransactionType.LEND), debts.observeMoves(id).first().map { it.type })
+        assertTrue(debts.observeMoves(id).first().all { it.sourceAccountId == null && it.destinationAccountId == null })
+    }
+
+    @Test
     fun lendAndBorrowNeedADebt() = runTest {
         val cash = accounts.create("Cash", AccountType.CASH, openingBalance = 0)
         val result = runCatching {

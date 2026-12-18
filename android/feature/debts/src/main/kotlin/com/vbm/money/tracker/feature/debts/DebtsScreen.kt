@@ -36,6 +36,9 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
@@ -312,15 +315,27 @@ private fun MoveRow(m: Transaction, d: Debt, accounts: List<Account>, zone: Zone
     val out = m.type == TransactionType.LEND
     val first = (d.direction == DebtDirection.LENT) == out
     val account = accounts.firstOrNull { it.id == (m.sourceAccountId ?: m.destinationAccountId) }?.name.orEmpty()
-    val label = stringResource(
-        when {
-            first && out -> R.string.feature_debts_move_lent
-            first -> R.string.feature_debts_move_borrowed
-            out -> R.string.feature_debts_move_paid_back
-            else -> R.string.feature_debts_move_got_back
-        },
-        account,
-    )
+    val noted = m.sourceAccountId == null && m.destinationAccountId == null
+    val label = if (noted) {
+        stringResource(
+            when {
+                first && out -> R.string.feature_debts_noted_lent
+                first -> R.string.feature_debts_noted_borrowed
+                out -> R.string.feature_debts_noted_paid_back
+                else -> R.string.feature_debts_noted_got_back
+            },
+        )
+    } else {
+        stringResource(
+            when {
+                first && out -> R.string.feature_debts_move_lent
+                first -> R.string.feature_debts_move_borrowed
+                out -> R.string.feature_debts_move_paid_back
+                else -> R.string.feature_debts_move_got_back
+            },
+            account,
+        )
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -377,6 +392,9 @@ private fun EditorSheet(e: DebtEditor, state: DebtsUiState, actions: DebtActions
                 modifier = Modifier.fillMaxWidth(),
             )
             if (e.id == null) {
+                BalanceSwitch(e.movesMoney) { on -> actions.onChange { it.copy(movesMoney = on) } }
+            }
+            if (e.id == null && e.movesMoney) {
                 Text(
                     stringResource(if (e.direction == DebtDirection.LENT) R.string.feature_debts_paid_from else R.string.feature_debts_received_in),
                     style = MaterialTheme.typography.labelLarge,
@@ -390,11 +408,6 @@ private fun EditorSheet(e: DebtEditor, state: DebtsUiState, actions: DebtActions
                             leadingIcon = { ScribbleIcon(ScribbleIcons.forKey(a.type.name.lowercase()), null, size = 18.dp) },
                         )
                     }
-                    FilterChip(
-                        selected = e.accountId == null,
-                        onClick = { actions.onChange { it.copy(accountId = null) } },
-                        label = { Text(stringResource(R.string.feature_debts_no_source)) },
-                    )
                     AssistChip(
                         onClick = actions.onAddSource,
                         label = { Text(stringResource(R.string.feature_debts_new_source)) },
@@ -469,15 +482,18 @@ private fun RepaymentSheet(r: RepaymentEditor, accounts: List<Account>, actions:
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Text(stringResource(if (lent) R.string.feature_debts_received_in else R.string.feature_debts_paid_from), style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                accounts.forEach { a ->
-                    FilterChip(
-                        selected = r.accountId == a.id,
-                        onClick = { actions.onChangeRepayment { it.copy(accountId = a.id) } },
-                        label = { Text(a.name) },
-                        leadingIcon = { ScribbleIcon(ScribbleIcons.forKey(a.type.name.lowercase()), null, size = 18.dp) },
-                    )
+            BalanceSwitch(r.movesMoney) { on -> actions.onChangeRepayment { it.copy(movesMoney = on) } }
+            if (r.movesMoney) {
+                Text(stringResource(if (lent) R.string.feature_debts_received_in else R.string.feature_debts_paid_from), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    accounts.forEach { a ->
+                        FilterChip(
+                            selected = r.accountId == a.id,
+                            onClick = { actions.onChangeRepayment { it.copy(accountId = a.id) } },
+                            label = { Text(a.name) },
+                            leadingIcon = { ScribbleIcon(ScribbleIcons.forKey(a.type.name.lowercase()), null, size = 18.dp) },
+                        )
+                    }
                 }
             }
             FilterChip(selected = false, onClick = { pickingDate = true }, label = { Text(r.date.short()) })
@@ -513,3 +529,23 @@ private fun DateDialog(initial: LocalDate, onPick: (LocalDate) -> Unit, onClear:
 
 private val shortDay = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 internal fun LocalDate.short(): String = format(shortDay)
+
+/** "Count in my balance": on, the money goes through a source; off, it is only a note. */
+@Composable
+private fun BalanceSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.feature_debts_counts_in_balance), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(if (on) R.string.feature_debts_counts_in_balance_on else R.string.feature_debts_counts_in_balance_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = on, onCheckedChange = null)
+    }
+}

@@ -47,13 +47,15 @@ data class DebtEditor(
     val person: String = "",
     val amount: String = "",
     val accountId: UUID? = null,
+    /** Off: only a record, so no source balance changes. */
+    val movesMoney: Boolean = true,
     val categoryId: UUID? = null,
     val date: LocalDate,
     val dueDate: LocalDate? = null,
     val note: String = "",
     val error: ValidationException.Reason? = null,
 ) {
-    val canSave: Boolean get() = person.isNotBlank() && amount.toPaise() != null
+    val canSave: Boolean get() = person.isNotBlank() && amount.toPaise() != null && (!movesMoney || id != null || accountId != null)
 }
 
 /** "They paid me back" or "I paid them back". */
@@ -62,8 +64,10 @@ data class RepaymentEditor(
     val amount: String,
     val accountId: UUID?,
     val date: LocalDate,
+    /** Off: only a record, so no source balance changes. */
+    val movesMoney: Boolean = true,
 ) {
-    val canSave: Boolean get() = amount.toPaise() != null && accountId != null
+    val canSave: Boolean get() = amount.toPaise() != null && (!movesMoney || accountId != null)
 }
 
 data class DebtsUiState(
@@ -138,7 +142,7 @@ class DebtsViewModel @Inject constructor(
         try {
             if (e.id == null) {
                 val at = ZonedDateTime.of(e.date, LocalTime.now(env.clock), env.zone).toInstant()
-                debts.create(DebtDraft(e.person, e.direction, amount, e.accountId, e.categoryId, at, e.dueDate, e.note))
+                debts.create(DebtDraft(e.person, e.direction, amount, e.accountId.takeIf { e.movesMoney }, e.categoryId, at, e.dueDate, e.note))
             } else {
                 debts.update(e.id, e.person, amount, e.categoryId, e.dueDate, e.note)
             }
@@ -171,7 +175,7 @@ class DebtsViewModel @Inject constructor(
     fun saveRepayment() = viewModelScope.launch {
         val r = repayment.value ?: return@launch
         val amount = r.amount.toPaise() ?: return@launch
-        val account = r.accountId ?: return@launch
+        val account = if (r.movesMoney) r.accountId ?: return@launch else null
         debts.recordRepayment(r.debt.id, amount, account, ZonedDateTime.of(r.date, LocalTime.now(env.clock), env.zone).toInstant())
         repayment.value = null
     }

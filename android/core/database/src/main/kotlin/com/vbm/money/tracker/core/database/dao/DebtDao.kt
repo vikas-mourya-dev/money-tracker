@@ -19,8 +19,21 @@ data class DebtRow(
     @ColumnInfo(name = "category_color") val categoryColor: String?,
 )
 
+/** Money moved for debts in a time range, by the debt's direction and the move's type. */
+data class DebtMoveSum(val direction: String, val type: String, val total: Long)
+
 @Dao
 interface DebtDao {
+    @Query(
+        """
+        SELECT d.direction AS direction, t.type AS type, SUM(t.amount) AS total
+        FROM transactions t JOIN debts d ON d.id = t.debt_id
+        WHERE t.deleted_at IS NULL AND d.deleted_at IS NULL AND t.occurred_at >= :fromMillis AND t.occurred_at < :toMillis
+        GROUP BY d.direction, t.type
+        """,
+    )
+    fun observeMoveSums(fromMillis: Long, toMillis: Long): Flow<List<DebtMoveSum>>
+
     @Query(
         """
         SELECT d.*,

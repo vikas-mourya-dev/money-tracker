@@ -257,6 +257,9 @@ internal fun ReportsContent(
                 }
             }
         }
+        if (!state.lending.isEmpty || state.debtTotals.owedToYou > 0 || state.debtTotals.youOwe > 0) {
+            item(key = "lending") { LendingCard(state) }
+        }
     }
 
     if (pickingDates) {
@@ -369,6 +372,27 @@ private fun TotalsCard(state: ReportsUiState) {
                 Modifier.weight(1f),
             )
         }
+    }
+}
+
+/** Lent and borrowed: not income or spending, so it has its own section. */
+@Composable
+private fun LendingCard(state: ReportsUiState) {
+    val l = state.lending
+    SectionCard(title = stringResource(R.string.feature_reports_lending)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Figure(stringResource(R.string.feature_reports_lent), l.lent, MoneyTheme.money.transfer, Modifier.weight(1f))
+            Figure(stringResource(R.string.feature_reports_got_back), l.gotBack, MoneyTheme.money.income, Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Figure(stringResource(R.string.feature_reports_borrowed), l.borrowed, MoneyTheme.money.transfer, Modifier.weight(1f))
+            Figure(stringResource(R.string.feature_reports_paid_back), l.paidBack, MoneyTheme.money.expense, Modifier.weight(1f))
+        }
+        Text(
+            stringResource(R.string.feature_reports_lending_open, formatMoney(state.debtTotals.owedToYou), formatMoney(state.debtTotals.youOwe)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

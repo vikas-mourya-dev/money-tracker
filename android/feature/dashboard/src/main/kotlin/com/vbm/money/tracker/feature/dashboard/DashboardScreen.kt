@@ -42,6 +42,7 @@ import com.vbm.money.tracker.core.designsystem.component.budgetColor
 import com.vbm.money.tracker.core.designsystem.component.formatMoney
 import com.vbm.money.tracker.core.model.BudgetProgress
 import com.vbm.money.tracker.core.model.TransactionType
+import com.vbm.money.tracker.core.model.DebtDirection
 import com.vbm.money.tracker.core.model.UpcomingPayment
 import com.vbm.money.tracker.core.designsystem.component.CategoryIcon
 import com.vbm.money.tracker.core.designsystem.component.CategoryShareRow
@@ -65,6 +66,7 @@ fun DashboardScreen(
     onOpenReports: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenDebts: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -78,6 +80,7 @@ fun DashboardScreen(
             onOpenReports = onOpenReports,
             onOpenBudgets = onOpenBudgets,
             onOpenRecurring = onOpenRecurring,
+            onOpenDebts = onOpenDebts,
             modifier = modifier,
         )
     }
@@ -133,6 +136,34 @@ private fun UpcomingCard(upcoming: List<UpcomingPayment>, onOpen: () -> Unit) {
     }
 }
 
+/** Lent and borrowed, kept apart from spending and income. */
+@Composable
+private fun DebtsCard(state: DashboardUiState, onOpen: () -> Unit) {
+    SectionCard(
+        title = stringResource(R.string.feature_dashboard_debts),
+        trailing = { TextButton(onClick = onOpen) { Text(stringResource(R.string.feature_dashboard_see_all)) } },
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Figure(stringResource(R.string.feature_dashboard_owed_to_you), state.debtTotals.owedToYou, MoneyTheme.money.income, Modifier.weight(1f))
+            Figure(stringResource(R.string.feature_dashboard_you_owe), state.debtTotals.youOwe, MoneyTheme.money.expense, Modifier.weight(1f))
+        }
+        state.openDebts.take(3).forEach { d ->
+            val lent = d.direction == DebtDirection.LENT
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(d.person, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(if (lent) R.string.feature_dashboard_owes_you else R.string.feature_dashboard_you_owe_them),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AmountText(d.outstanding, color = if (lent) MoneyTheme.money.income else MoneyTheme.money.expense)
+            }
+        }
+    }
+}
+
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 private val dayFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 
@@ -145,6 +176,7 @@ internal fun DashboardContent(
     onOpenReports: () -> Unit,
     onOpenBudgets: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
+    onOpenDebts: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val report = state.report
@@ -163,6 +195,7 @@ internal fun DashboardContent(
         item { NetWorthCard(state.netWorth, state.accounts) }
         if (state.budgets.isNotEmpty()) item(key = "budgets") { BudgetsCard(state.budgets, onOpenBudgets) }
         if (state.upcoming.isNotEmpty()) item(key = "upcoming") { UpcomingCard(state.upcoming, onOpenRecurring) }
+        if (state.openDebts.isNotEmpty()) item(key = "debts") { DebtsCard(state, onOpenDebts) }
         item {
             PeriodSwitcher(
                 label = state.month.format(monthFormat),
