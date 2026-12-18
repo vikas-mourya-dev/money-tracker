@@ -287,9 +287,12 @@ public class SyncService {
                 return result(item.id(), Status.CONFLICT, null, server);
             }
             if (server.deletedAt() != null) {
-                throw ApiException.conflict("deleted", "This transaction was deleted.");
-            }
-            if (item.deletedAt() != null) {
+                if (item.deletedAt() != null) {
+                    throw ApiException.conflict("deleted", "This transaction was deleted.");
+                }
+                // Undo of a delete this device already sent: the same version brings the row back.
+                transactions.restore(userId, item.id(), request(item, null));
+            } else if (item.deletedAt() != null) {
                 transactions.delete(userId, item.id());
             } else {
                 // Sync does not carry tags: keep the ones the transaction has.
