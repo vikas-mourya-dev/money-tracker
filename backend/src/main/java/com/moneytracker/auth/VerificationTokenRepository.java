@@ -12,6 +12,8 @@ interface VerificationTokenRepository extends JpaRepository<VerificationToken, U
 
     Optional<VerificationToken> findByTokenHashAndType(String tokenHash, String type);
 
+    Optional<VerificationToken> findFirstByUserIdAndTypeAndUsedAtIsNullOrderByCreatedAtDesc(UUID userId, String type);
+
     boolean existsByUserIdAndTypeAndCreatedAtAfter(UUID userId, String type, Instant after);
 
     @Modifying

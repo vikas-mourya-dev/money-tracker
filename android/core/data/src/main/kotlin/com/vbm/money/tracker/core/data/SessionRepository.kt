@@ -120,6 +120,10 @@ class SessionRepository @Inject constructor(
     /** Returns the server's message, which is the same whether or not the account exists. */
     suspend fun forgotPassword(email: String): String = apiCall { api.forgotPassword(EmailRequest(email.trim())) }.message
 
+    /** Sets a new password with the 6-digit code from the reset email. */
+    suspend fun resetPassword(email: String, code: String, newPassword: String): String =
+        apiCall { api.resetPassword(com.vbm.money.tracker.core.network.ResetPasswordRequest(email.trim(), code.trim(), newPassword)) }.message
+
     /**
      * Signs out on this phone and clears its copy of the account's data. The server keeps
      * everything that was synced. Changes not yet synced are lost, so callers warn first.

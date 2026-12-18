@@ -77,6 +77,8 @@ app:
     from: ${APP_MAIL_FROM:Money Tracker <no-reply@moneytracker.local>}
     max-attempts: 5
     sender-enabled: true
+    # The app name in email headers, footers and subjects (one place to rename the app).
+    app-name: ${APP_NAME:Money Tracker}
     poll-interval: PT5S  # ISO-8601 (Spring 5 schedulers do not read 5s)
   recurring:
     scheduler-enabled: true

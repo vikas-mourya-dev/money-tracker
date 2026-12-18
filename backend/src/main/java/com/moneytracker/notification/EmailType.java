@@ -1,16 +1,19 @@
 package com.moneytracker.notification;
 
-/** Each email type has a subject and a Thymeleaf template at templates/email/{template}.html. */
+/**
+ * Each email type has a subject ({app} becomes the app name) and a Thymeleaf template at
+ * templates/email/{template}.html, which fills in the shared templates/email/layout.html.
+ */
 public enum EmailType {
 
-    VERIFY_EMAIL("Verify your email for Money Tracker", "verify-email"),
-    PASSWORD_RESET("Reset your Money Tracker password", "password-reset"),
-    PASSWORD_CHANGED("Your Money Tracker password was changed", "password-changed"),
-    BUDGET_ALERT("Budget alert from Money Tracker", "budget-alert"),
+    VERIFY_EMAIL("Verify your email for {app}", "verify-email"),
+    PASSWORD_RESET("Your {app} password reset code", "password-reset"),
+    PASSWORD_CHANGED("Your {app} password was changed", "password-changed"),
+    BUDGET_ALERT("Budget alert from {app}", "budget-alert"),
     LARGE_TRANSACTION("Large transaction recorded", "large-transaction"),
     RECURRING_REMINDER("Upcoming recurring payment", "recurring-reminder"),
-    SUMMARY("Your Money Tracker summary", "summary"),
-    NEW_DEVICE_LOGIN("New sign-in to your Money Tracker account", "new-device-login"),
+    SUMMARY("Your {app} summary", "summary"),
+    NEW_DEVICE_LOGIN("New sign-in to your {app} account", "new-device-login"),
     SUPPORT_TICKET("New support ticket", "support-ticket");
 
     private final String subject;

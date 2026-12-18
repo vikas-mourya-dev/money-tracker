@@ -101,6 +101,9 @@ interface AuthApi {
     @POST("api/v1/auth/forgot-password")
     suspend fun forgotPassword(@Body body: EmailRequest): MessageDto
 
+    @POST("api/v1/auth/reset-password")
+    suspend fun resetPassword(@Body body: ResetPasswordRequest): MessageDto
+
     @POST("api/v1/auth/logout")
     suspend fun logout(@Body body: RefreshRequest)
 }

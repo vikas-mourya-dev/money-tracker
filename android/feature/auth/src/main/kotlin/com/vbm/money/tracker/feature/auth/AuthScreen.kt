@@ -73,6 +73,7 @@ fun AuthScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val resetDone = stringResource(R.string.feature_auth_reset_done)
     LaunchedEffect(startWithSignUp) { if (startWithSignUp) viewModel.setMode(AuthMode.SIGN_UP) }
     LaunchedEffect(viewModel) { viewModel.signedIn.collect(onSignedIn) }
     AuthContent(
@@ -92,7 +93,7 @@ fun AuthScreen(
                 }
             }
         },
-        onForgot = viewModel::forgotPassword,
+        onForgot = { email -> viewModel.passwordWasReset(email, resetDone) },
         onServerAddress = viewModel::setServerAddress,
     )
 }
@@ -256,17 +257,12 @@ internal fun AuthContent(
     }
 
     if (forgotOpen) {
-        TextInputDialog(
-            title = stringResource(R.string.feature_auth_forgot_title),
-            message = stringResource(R.string.feature_auth_forgot_message),
-            label = stringResource(R.string.feature_auth_email),
-            initial = form.email,
-            confirm = stringResource(R.string.feature_auth_forgot_send),
-            keyboardType = KeyboardType.Email,
+        ForgotPasswordSheet(
+            initialEmail = form.email,
             onDismiss = { forgotOpen = false },
-            onConfirm = {
+            onDone = { email ->
                 forgotOpen = false
-                onForgot(it)
+                onForgot(email)
             },
         )
     }

@@ -30,7 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     static final Duration VERIFY_TTL = Duration.ofHours(24);
-    static final Duration RESET_TTL = Duration.ofMinutes(30);
+    static final Duration RESET_TTL = Duration.ofMinutes(10);
+    static final int RESET_MAX_TRIES = 5;
+    private static final java.security.SecureRandom CODES = new java.security.SecureRandom();
     private static final Duration RESEND_COOLDOWN = Duration.ofMinutes(1);
     private static final String INVALID_CREDENTIALS = "Email or password is incorrect.";
 
@@ -248,38 +250,60 @@ public class AuthService {
 
     // ---------- password reset and change ----------
 
-    /** Always succeeds from the caller's view, so it never reveals which emails have accounts. */
+    /**
+     * Emails a 6-digit reset code if an active account has this email. Always succeeds from the
+     * caller's view, so it never reveals which emails have accounts. A new code replaces the old one;
+     * asking again within a minute sends nothing more.
+     */
     @Transactional
     public void forgotPassword(String email) {
         users.findActiveByEmail(email.trim())
                 .filter(u -> u.getStatus() != UserStatus.DISABLED)
                 .ifPresent(user -> {
                     Instant now = Instant.now();
+                    if (verificationTokens.existsByUserIdAndTypeAndCreatedAtAfter(
+                            user.getId(), VerificationToken.PASSWORD_RESET, now.minus(RESEND_COOLDOWN))) {
+                        return;
+                    }
                     verificationTokens.invalidateAll(user.getId(), VerificationToken.PASSWORD_RESET, now);
-                    String raw = TokenHasher.newToken();
+                    String code = String.format("%06d", CODES.nextInt(1_000_000));
                     verificationTokens.save(new VerificationToken(user.getId(), VerificationToken.PASSWORD_RESET,
-                            TokenHasher.hash(raw), now.plus(RESET_TTL)));
-                    notifications.queueEmail(user.getId(), user.getEmail(), EmailType.PASSWORD_RESET,
-                            secretVars(user, raw, links.resetPasswordUrl()));
+                            resetHash(user.getId(), code), now.plus(RESET_TTL)));
+                    Map<String, Object> vars = new HashMap<>();
+                    vars.put("name", user.getFullName());
+                    vars.put("minutes", RESET_TTL.toMinutes());
+                    vars.put(NotificationService.SECRET_PREFIX + "code", code);
+                    notifications.queueEmail(user.getId(), user.getEmail(), EmailType.PASSWORD_RESET, vars);
                     audit.record(user.getId(), "PASSWORD_RESET_REQUESTED", "user", user.getId(), null);
                 });
     }
 
-    @Transactional
-    public void resetPassword(String rawToken, String newPassword) {
+    /** Sets a new password with the emailed code. Five wrong codes and the code stops working. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public void resetPassword(String email, String code, String newPassword) {
         Instant now = Instant.now();
+        ApiException invalid = ApiException.badRequest("invalid-code", "That code is wrong or has expired. Ask for a new one.");
+        User user = users.findActiveByEmail(email.trim()).orElseThrow(() -> invalid);
         VerificationToken token = verificationTokens
-                .findByTokenHashAndType(TokenHasher.hash(rawToken), VerificationToken.PASSWORD_RESET)
+                .findFirstByUserIdAndTypeAndUsedAtIsNullOrderByCreatedAtDesc(user.getId(), VerificationToken.PASSWORD_RESET)
                 .filter(t -> t.isUsableAt(now))
-                .orElseThrow(() -> ApiException.badRequest("invalid-token", "This link is invalid or has expired."));
+                .orElseThrow(() -> invalid);
+        if (!java.security.MessageDigest.isEqual(token.getTokenHash().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                resetHash(user.getId(), code.trim()).getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+            token.failedAttempt(RESET_MAX_TRIES, now);
+            throw invalid;
+        }
         token.use(now);
-        User user = users.findActiveById(token.getUserId()).orElseThrow(
-                () -> ApiException.badRequest("invalid-token", "This link is invalid or has expired."));
         applyNewPassword(user, newPassword);
         user.setEmailVerified(true); // they proved they can read this inbox
         user.setFailedLogins(0);
         user.setLockedUntil(null);
         audit.record(user.getId(), "PASSWORD_RESET", "user", user.getId(), null);
+    }
+
+    /** Codes are short, so the user id goes into the hash: the same code for two people never clashes. */
+    private static String resetHash(UUID userId, String code) {
+        return TokenHasher.hash("reset:" + userId + ":" + code);
     }
 
     /** Changes the password of a signed-in user and returns fresh tokens for this device. */

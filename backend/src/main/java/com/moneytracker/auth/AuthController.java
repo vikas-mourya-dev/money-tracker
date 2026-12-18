@@ -97,16 +97,16 @@ class AuthController {
 
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    @Operation(summary = "Email a password reset link, if the account exists")
+    @Operation(summary = "Email a 6-digit password reset code, if the account exists")
     MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
         auth.forgotPassword(req.email());
-        return new MessageResponse("If an account exists for that email, a reset link is on its way.");
+        return new MessageResponse("If an account exists for that email, we've sent it a 6-digit code.");
     }
 
     @PostMapping("/reset-password")
-    @Operation(summary = "Set a new password with the reset code")
+    @Operation(summary = "Set a new password with the emailed 6-digit code")
     MessageResponse resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
-        auth.resetPassword(req.token(), req.newPassword());
+        auth.resetPassword(req.email(), req.code(), req.newPassword());
         return new MessageResponse("Your password has been reset. Please log in.");
     }
 }
