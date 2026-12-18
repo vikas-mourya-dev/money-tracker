@@ -32,6 +32,8 @@ public class AuthService {
     static final Duration VERIFY_TTL = Duration.ofHours(24);
     static final Duration RESET_TTL = Duration.ofMinutes(10);
     static final int RESET_MAX_TRIES = 5;
+    /** Codes one account can get in a day, so nobody can keep guessing or flood an inbox. */
+    static final int RESET_CODES_PER_DAY = 5;
     private static final java.security.SecureRandom CODES = new java.security.SecureRandom();
     private static final Duration RESEND_COOLDOWN = Duration.ofMinutes(1);
     private static final String INVALID_CREDENTIALS = "Email or password is incorrect.";
@@ -253,7 +255,7 @@ public class AuthService {
     /**
      * Emails a 6-digit reset code if an active account has this email. Always succeeds from the
      * caller's view, so it never reveals which emails have accounts. A new code replaces the old one;
-     * asking again within a minute sends nothing more.
+     * asking again within a minute, or after five codes in a day, sends nothing more.
      */
     @Transactional
     public void forgotPassword(String email) {
@@ -262,7 +264,9 @@ public class AuthService {
                 .ifPresent(user -> {
                     Instant now = Instant.now();
                     if (verificationTokens.existsByUserIdAndTypeAndCreatedAtAfter(
-                            user.getId(), VerificationToken.PASSWORD_RESET, now.minus(RESEND_COOLDOWN))) {
+                            user.getId(), VerificationToken.PASSWORD_RESET, now.minus(RESEND_COOLDOWN))
+                            || verificationTokens.countByUserIdAndTypeAndCreatedAtAfter(user.getId(),
+                                    VerificationToken.PASSWORD_RESET, now.minus(Duration.ofDays(1))) >= RESET_CODES_PER_DAY) {
                         return;
                     }
                     verificationTokens.invalidateAll(user.getId(), VerificationToken.PASSWORD_RESET, now);

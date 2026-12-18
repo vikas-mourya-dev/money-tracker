@@ -31,6 +31,9 @@ interface MoneyApi {
     @PATCH("api/v1/me")
     suspend fun updateMe(@Body body: UpdateMeRequest): MeDto
 
+    @PUT("api/v1/me/currency")
+    suspend fun changeCurrency(@Body body: ChangeCurrencyRequest): MeDto
+
     @PUT("api/v1/me/password")
     suspend fun changePassword(@Body body: ChangePasswordRequest): AuthResponseDto
 

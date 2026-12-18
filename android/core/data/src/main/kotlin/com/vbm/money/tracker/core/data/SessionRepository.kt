@@ -52,6 +52,7 @@ class SessionRepository @Inject constructor(
     private val local: LocalDataRepository,
     private val defaults: BuildDefaults,
     private val scheduler: dagger.Lazy<SyncScheduler>,
+    private val currency: dagger.Lazy<AccountCurrency>,
     @ApplicationScope private val scope: CoroutineScope,
 ) : TokenSource, AccountMode {
     private val refreshLock = Mutex()
@@ -160,6 +161,7 @@ class SessionRepository @Inject constructor(
             prefs.setGuestDataChoicePending(true)
         } else {
             local.wipe()
+            currency.get().adoptAccountCurrency()
             scheduler.get().syncNow()
         }
         prefs.setOnboardingDone(true)

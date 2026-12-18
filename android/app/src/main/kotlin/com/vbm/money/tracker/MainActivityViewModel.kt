@@ -13,6 +13,7 @@ import com.vbm.money.tracker.core.datastore.UserPreferencesRepository
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.vbm.money.tracker.core.data.ServerAlerts
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import javax.inject.Inject
 
 sealed interface MainUiState {
@@ -34,13 +35,20 @@ class MainActivityViewModel @Inject constructor(
     private val alerts: ServerAlerts,
 ) : ViewModel() {
     val uiState: StateFlow<MainUiState> = combine(
-        appearanceRepository.appearance,
-        preferences.onboardingDone,
-        preferences.guestDataChoicePending,
-        sessions.user,
-        preferences.appLock,
-    ) { a, done, choosing, user, lock ->
-        MainUiState.Ready(a, showOnboarding = !done, showGuestDataChoice = choosing && user != null, appLockOn = lock.enabled) as MainUiState
+        combine(
+            appearanceRepository.appearance,
+            preferences.onboardingDone,
+            preferences.guestDataChoicePending,
+            sessions.user,
+            preferences.appLock,
+        ) { a, done, choosing, user, lock ->
+            MainUiState.Ready(a, showOnboarding = !done, showGuestDataChoice = choosing && user != null, appLockOn = lock.enabled)
+        },
+        preferences.currency,
+    ) { ready, currency ->
+        // Set before the first frame, so amounts never flash in the wrong currency.
+        MoneyFormat.currencyCode = currency
+        ready as MainUiState
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
 

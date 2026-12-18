@@ -187,6 +187,9 @@ data class PullResponse(
 // ---- Profile, settings and support (M4) ----
 
 @Serializable
+data class ChangeCurrencyRequest(val currency: String)
+
+@Serializable
 data class MeDto(
     val id: String,
     val email: String,

@@ -7,6 +7,7 @@ import com.vbm.money.tracker.core.network.ItemResult
 import com.vbm.money.tracker.core.network.MoneyApi
 import com.vbm.money.tracker.core.network.SyncBatch
 import com.vbm.money.tracker.core.network.apiCall
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +34,7 @@ class GuestImporter @Inject constructor(
     private val local: LocalDataRepository,
     private val prefs: UserPreferencesRepository,
     private val budgets: BudgetRepository,
+    private val currency: AccountCurrency,
 ) {
     private val dao = db.syncDao()
 
@@ -117,6 +119,7 @@ class GuestImporter @Inject constructor(
         local.resetSyncState()
         // Budgets aren't part of the import call; the guest's one budget goes up on its own.
         budgets.uploadGuestBudgets()
+        currency.pushPhoneCurrency(prefs.currency.first())
         prefs.setGuestDataChoicePending(false)
         sync.sync()
         return ImportReport(moved, existing, renamed, refused)
@@ -125,6 +128,7 @@ class GuestImporter @Inject constructor(
     /** Throws the guest data away and downloads the account as it is on the server. */
     suspend fun startFresh() {
         local.wipe()
+        currency.adoptAccountCurrency()
         prefs.setGuestDataChoicePending(false)
         sync.sync()
     }

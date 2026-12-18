@@ -27,6 +27,19 @@ interface SyncDao {
     @Query("DELETE FROM sync_outbox")
     suspend fun clearOutbox()
 
+    // Changing the currency relabels every amount; the numbers stay, nothing is converted.
+    @Query("UPDATE accounts SET currency = :code WHERE currency <> :code")
+    suspend fun relabelAccounts(code: String)
+
+    @Query("UPDATE transactions SET currency = :code WHERE currency <> :code")
+    suspend fun relabelTransactions(code: String)
+
+    @Query("UPDATE debts SET currency = :code WHERE currency <> :code")
+    suspend fun relabelDebts(code: String)
+
+    @Query("UPDATE budgets SET currency = :code WHERE currency <> :code")
+    suspend fun relabelBudgets(code: String)
+
     @Query("SELECT * FROM accounts WHERE id IN (:ids)")
     suspend fun accounts(ids: List<String>): List<AccountEntity>
 

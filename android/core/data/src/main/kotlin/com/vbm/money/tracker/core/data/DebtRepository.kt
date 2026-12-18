@@ -95,7 +95,7 @@ class DebtRepository @Inject constructor(
             dao.upsert(
                 DebtEntity(
                     id = id.toString(), person = person, direction = draft.direction.name, amount = draft.amount,
-                    currency = "INR", categoryId = draft.categoryId?.toString(), occurredAt = draft.occurredAt.toEpochMilli(),
+                    currency = com.vbm.money.tracker.core.model.Currencies.current, categoryId = draft.categoryId?.toString(), occurredAt = draft.occurredAt.toEpochMilli(),
                     dueDate = draft.dueDate?.toString(), note = draft.note?.trim()?.ifBlank { null }, settledAt = null,
                     createdAt = now, updatedAt = now,
                 ),

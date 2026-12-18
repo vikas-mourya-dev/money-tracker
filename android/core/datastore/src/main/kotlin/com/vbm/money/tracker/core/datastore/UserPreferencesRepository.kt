@@ -72,7 +72,15 @@ class UserPreferencesRepository @Inject constructor(
         if (createdAt == null) prefs.remove(LAST_ALERT_SEEN) else prefs[LAST_ALERT_SEEN] = createdAt
     }
 
+    /** The currency every amount is shown in (ISO code, like INR or USD). */
+    val currency: Flow<String> = dataStore.data
+        .map { it[CURRENCY] ?: com.vbm.money.tracker.core.model.Currencies.DEFAULT }
+        .distinctUntilChanged()
+
+    suspend fun setCurrency(code: String) = dataStore.edit { it[CURRENCY] = code }
+
     private companion object {
+        val CURRENCY = stringPreferencesKey("currency")
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val APP_LOCK_AFTER = intPreferencesKey("app_lock_after_seconds")
         val PHONE_NOTIFICATIONS = booleanPreferencesKey("phone_notifications")

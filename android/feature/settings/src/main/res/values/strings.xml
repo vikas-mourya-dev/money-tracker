@@ -21,6 +21,14 @@
     <string name="feature_settings_load_failed">Couldn\'t load your account settings. Tap to try again.</string>
     <string name="feature_settings_loading">Loading your account settings…</string>
 
+    <string name="feature_settings_general">General</string>
+    <string name="feature_settings_currency">Currency</string>
+    <string name="feature_settings_currency_value">%1$s (%2$s, %3$s)</string>
+    <string name="feature_settings_currency_title">Choose your currency</string>
+    <string name="feature_settings_currency_note">Every amount keeps its number and gets the new symbol, so ₹500 becomes $500. Nothing is converted.</string>
+    <string name="feature_settings_currency_note_account">Every amount keeps its number and gets the new symbol, so ₹500 becomes $500. Nothing is converted. Your other phones switch too.</string>
+    <string name="feature_settings_currency_confirm">Switch</string>
+    <string name="feature_settings_currency_changed">Amounts are now shown in %1$s</string>
     <string name="feature_settings_security">Security</string>
     <string name="feature_settings_app_lock">App lock</string>
     <string name="feature_settings_app_lock_sub">Ask for your fingerprint, face or screen lock when the app opens, and hide it in recent apps</string>

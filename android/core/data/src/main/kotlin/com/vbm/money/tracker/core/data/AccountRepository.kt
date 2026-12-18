@@ -34,7 +34,7 @@ class AccountRepository @Inject constructor(
         name: String,
         type: AccountType,
         openingBalance: Long,
-        currency: String = "INR",
+        currency: String = com.vbm.money.tracker.core.model.Currencies.current,
         icon: String? = null,
         color: String? = null,
     ): UUID {

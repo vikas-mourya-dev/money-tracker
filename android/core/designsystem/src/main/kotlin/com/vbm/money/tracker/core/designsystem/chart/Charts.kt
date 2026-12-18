@@ -33,19 +33,22 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import com.vbm.money.tracker.core.designsystem.theme.Motion
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTheme
 import com.vbm.money.tracker.core.designsystem.theme.motionTween
 
-/** "₹1.2L", "₹45k", "₹900": short money labels for chart axes. Takes paise. */
+/** "₹1.2L", "₹45k", "$900": short money labels for chart axes, in the app's currency. Takes minor units. */
 fun formatCompactMoney(minorUnits: Long): String {
-    val rupees = minorUnits / 100.0
-    val abs = kotlin.math.abs(rupees)
-    val sign = if (rupees < 0) "-" else ""
+    val major = minorUnits / 100.0
+    val abs = kotlin.math.abs(major)
+    val sign = if (major < 0) "-" else ""
     fun trim(v: Double) = if (v >= 10 || v % 1.0 == 0.0) "%.0f".format(Locale.ROOT, v) else "%.1f".format(Locale.ROOT, v)
-    return sign + "₹" + when {
-        abs >= 1_00_00_000 -> trim(abs / 1_00_00_000) + "Cr"
-        abs >= 1_00_000 -> trim(abs / 1_00_000) + "L"
+    val indian = MoneyFormat.currencyCode == "INR"
+    return sign + MoneyFormat.symbol + when {
+        indian && abs >= 1_00_00_000 -> trim(abs / 1_00_00_000) + "Cr"
+        indian && abs >= 1_00_000 -> trim(abs / 1_00_000) + "L"
+        !indian && abs >= 1_000_000 -> trim(abs / 1_000_000) + "M"
         abs >= 1_000 -> trim(abs / 1_000) + "k"
         else -> "%.0f".format(Locale.ROOT, abs)
     }

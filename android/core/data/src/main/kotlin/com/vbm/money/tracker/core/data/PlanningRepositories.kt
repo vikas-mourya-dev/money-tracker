@@ -63,7 +63,7 @@ class BudgetRepository @Inject constructor(
                     val end = b.period.endAfter(start)
                     val from = start.atStartOfDay(env.zone).toInstant().toEpochMilli()
                     val to = end.atStartOfDay(env.zone).toInstant().toEpochMilli()
-                    dao.observeSpent(b.categoryId?.toString(), "INR", from, to)
+                    dao.observeSpent(b.categoryId?.toString(), com.vbm.money.tracker.core.model.Currencies.current, from, to)
                         .map { spent -> BudgetProgress(b, start, end.minusDays(1), spent) }
                 },
             ) { it.toList() }
@@ -116,6 +116,7 @@ class BudgetRepository @Inject constructor(
         categoryId = categoryId?.toString(),
         period = period.name,
         amount = amount,
+        currency = com.vbm.money.tracker.core.model.Currencies.current,
         alertThresholdPct = alertThresholdPct,
         createdAt = createdAt,
         updatedAt = now,

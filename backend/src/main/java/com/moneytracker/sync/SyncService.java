@@ -547,7 +547,7 @@ public class SyncService {
         String xmin = jdbc.queryForObject("SELECT pg_snapshot_xmin(pg_current_snapshot())::text", p, String.class);
         p.addValue("xmin", xmin);
         List<Change> changes = jdbc.query("""
-                SELECT entity, id, x::text AS x, s FROM (
+                SELECT entity, id, x::text AS xid_text, s FROM (
                     SELECT 'account' AS entity, id, sync_xid AS x, sync_seq AS s, deleted_at IS NOT NULL AS del
                       FROM accounts WHERE user_id = :user
                     UNION ALL
@@ -565,7 +565,7 @@ public class SyncService {
                 ) c
                 WHERE (x, s) > (CAST(:cx AS text)::xid8, :cs) AND x < CAST(:xmin AS text)::xid8
                   AND NOT (:initial AND del)
-                ORDER BY x, s
+                ORDER BY c.x, c.s -- as xid8: sorting the text would put 1000 before 997
                 LIMIT :limit
                 """, p, (rs, i) -> new Change(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3),
                 rs.getLong(4)));
