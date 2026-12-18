@@ -43,6 +43,7 @@ public class Transaction {
     private UUID destinationAccountId;
     private UUID categoryId;
     private UUID recurringRuleId;
+    private UUID debtId;
     private Instant occurredAt;
     private String payee;
     private String note;
@@ -124,6 +125,14 @@ public class Transaction {
 
     public void setCategoryId(UUID categoryId) {
         this.categoryId = categoryId;
+    }
+
+    public UUID getDebtId() {
+        return debtId;
+    }
+
+    public void setDebtId(UUID debtId) {
+        this.debtId = debtId;
     }
 
     public UUID getRecurringRuleId() {

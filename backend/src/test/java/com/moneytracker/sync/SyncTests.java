@@ -66,7 +66,7 @@ class SyncTests extends IntegrationTest {
         assertThat(systemCategory("Food and dining")).isEqualTo(systemId("EXPENSE", "Food and dining"));
         assertThat(systemCategory("Salary")).isEqualTo(systemId("INCOME", "Salary"));
         Integer mismatched = jdbc.queryForObject("SELECT count(*) FROM categories WHERE user_id IS NULL", Integer.class);
-        assertThat(mismatched).isEqualTo(22);
+        assertThat(mismatched).isEqualTo(29);
     }
 
     @Test

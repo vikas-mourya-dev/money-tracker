@@ -32,9 +32,25 @@ import org.springframework.web.bind.annotation.RestController;
 class CategoryController {
 
     private final CategoryService service;
+    private final CategoryPrefService prefs;
 
-    CategoryController(CategoryService service) {
+    CategoryController(CategoryService service, CategoryPrefService prefs) {
         this.service = service;
+        this.prefs = prefs;
+    }
+
+    @GetMapping("/prefs")
+    @PreAuthorize("hasAuthority('category:read')")
+    @Operation(summary = "Your pinned and hidden categories; categories not listed are unpinned and shown")
+    List<CategoryPrefService.PrefView> prefs() {
+        return prefs.list(CurrentUser.id());
+    }
+
+    @PutMapping("/{id}/prefs")
+    @PreAuthorize("hasAuthority('category:read')")
+    @Operation(summary = "Pin (with an order) or hide a category, built-in ones too")
+    CategoryPrefService.PrefView setPrefs(@PathVariable UUID id, @Valid @RequestBody CategoryPrefService.PrefRequest req) {
+        return prefs.set(CurrentUser.id(), id, req);
     }
 
     @GetMapping

@@ -124,25 +124,30 @@ public class ReportService {
         MapSqlParameterSource p = range(userId, u, q).addValue("tz", u.zone().getId());
         String unit = q.groupBy().sqlUnit();
         List<Map<String, Object>> rows = new ArrayList<>();
-        BigDecimal[] totals = {BigDecimal.ZERO, BigDecimal.ZERO};
+        BigDecimal[] totals = {BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO};
         BigDecimal running = cashFlow ? balanceBefore(userId, u, q) : BigDecimal.ZERO;
         BigDecimal startBalance = running;
         List<Map<String, Object>> raw = jdbc.queryForList("""
                 SELECT date_trunc('%s', occurred_at AT TIME ZONE :tz)::date AS period,
                        COALESCE(SUM(amount) FILTER (WHERE type = 'INCOME'), 0) AS income,
-                       COALESCE(SUM(amount) FILTER (WHERE type = 'EXPENSE'), 0) AS expense
+                       COALESCE(SUM(amount) FILTER (WHERE type = 'EXPENSE'), 0) AS expense,
+                       COALESCE(SUM(CASE WHEN type = 'BORROW' THEN amount WHEN type = 'LEND' THEN -amount END), 0)
+                           AS lending
                 FROM transactions
-                WHERE user_id = :user AND deleted_at IS NULL AND type IN ('INCOME', 'EXPENSE') AND currency = :currency
+                WHERE user_id = :user AND deleted_at IS NULL AND type IN (%s) AND currency = :currency
                   AND occurred_at >= :from AND occurred_at < :to
                 GROUP BY period ORDER BY period
-                """.formatted(unit), p);
+                """.formatted(unit, cashFlow ? "'INCOME', 'EXPENSE', 'LEND', 'BORROW'" : "'INCOME', 'EXPENSE'"), p);
         for (Map<String, Object> r : raw) {
             BigDecimal income = (BigDecimal) r.get("income");
             BigDecimal expense = (BigDecimal) r.get("expense");
             BigDecimal net = income.subtract(expense);
-            running = running.add(net);
+            // Money lent out or borrowed moves account balances without being income or expense.
+            BigDecimal lending = (BigDecimal) r.get("lending");
+            running = running.add(net).add(lending);
             totals[0] = totals[0].add(income);
             totals[1] = totals[1].add(expense);
+            totals[2] = totals[2].add(lending);
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("period", r.get("period").toString());
             row.put("income", income);
@@ -150,6 +155,7 @@ public class ReportService {
             row.put("net", net);
             row.put("savingsRate", income.signum() == 0 ? null : percent(net, income));
             if (cashFlow) {
+                row.put("lending", lending);
                 row.put("balance", running);
             }
             rows.add(row);
@@ -163,7 +169,9 @@ public class ReportService {
         total.put("net", totals[0].subtract(totals[1]));
         total.put("savingsRate", totals[0].signum() == 0 ? null : percent(totals[0].subtract(totals[1]), totals[0]));
         if (cashFlow) {
+            cols.add(Column.money("lending", "Lent (-) / borrowed (+)"));
             cols.add(Column.money("balance", "Balance at end"));
+            total.put("lending", totals[2]);
             total.put("balance", running);
             total.put("openingBalance", startBalance);
         }
@@ -314,8 +322,9 @@ public class ReportService {
                 WHERE user_id = :user AND deleted_at IS NULL AND currency = :currency
                 """, range(userId, u, q), BigDecimal.class);
         BigDecimal net = jdbc.queryForObject("""
-                SELECT COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE -amount END), 0) FROM transactions
-                WHERE user_id = :user AND deleted_at IS NULL AND type IN ('INCOME', 'EXPENSE')
+                SELECT COALESCE(SUM(CASE WHEN type IN ('INCOME', 'BORROW') THEN amount ELSE -amount END), 0)
+                FROM transactions
+                WHERE user_id = :user AND deleted_at IS NULL AND type IN ('INCOME', 'EXPENSE', 'LEND', 'BORROW')
                   AND currency = :currency AND occurred_at < :from
                 """, range(userId, u, q), BigDecimal.class);
         return opening.add(net);

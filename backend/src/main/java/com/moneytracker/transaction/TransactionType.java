@@ -8,13 +8,18 @@ public enum TransactionType {
     /** Money leaves a source account. */
     EXPENSE,
     /** Money moves from a source account to a destination account. */
-    TRANSFER;
+    TRANSFER,
+    /** Money leaves a source account to a debt: lending to someone, or paying back what you borrowed. */
+    LEND,
+    /** Money arrives in a destination account from a debt: borrowing, or being paid back. */
+    BORROW;
 
     public CategoryType categoryType() {
         return switch (this) {
             case INCOME -> CategoryType.INCOME;
             case EXPENSE -> CategoryType.EXPENSE;
-            case TRANSFER -> null;
+            case TRANSFER -> CategoryType.TRANSFER;
+            case LEND, BORROW -> CategoryType.DEBT;
         };
     }
 }

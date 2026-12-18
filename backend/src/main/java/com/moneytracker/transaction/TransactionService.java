@@ -12,6 +12,7 @@ import com.moneytracker.account.Account;
 import com.moneytracker.account.AccountService;
 import com.moneytracker.account.BalanceService;
 import com.moneytracker.category.CategoryService;
+import com.moneytracker.debt.DebtService;
 import com.moneytracker.common.error.ApiException;
 import com.moneytracker.common.error.NotFoundException;
 import com.moneytracker.common.web.PageResponse;
@@ -40,10 +41,12 @@ public class TransactionService {
     private final CategoryService categories;
     private final UserPreferencesRepository preferences;
     private final ApplicationEventPublisher events;
+    private final DebtService debts;
 
     public TransactionService(TransactionRepository transactions, TagRepository tags, AccountService accounts,
             BalanceService balances, CategoryService categories, UserPreferencesRepository preferences,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, DebtService debts) {
+        this.debts = debts;
         this.transactions = transactions;
         this.tags = tags;
         this.accounts = accounts;
@@ -186,11 +189,33 @@ public class TransactionService {
                 if (source.equals(destination)) {
                     throw ApiException.badRequest("same-account", "A transfer needs two different accounts.");
                 }
-                if (req.categoryId() != null) {
-                    throw ApiException.badRequest("invalid-category", "Transfers do not have a category.");
-                }
-                category = null;
+                // A transfer may carry a TRANSFER category (savings, card bill...), or none.
             }
+            case LEND -> {
+                if (destination != null) {
+                    throw ApiException.badRequest("invalid-accounts", "Lending has a source account and no destination.");
+                }
+                source = source != null ? source : prefs == null ? null : prefs.getDefaultSourceAccountId();
+                require(source, "source");
+            }
+            case BORROW -> {
+                if (source != null) {
+                    throw ApiException.badRequest("invalid-accounts", "Borrowing has a destination account and no source.");
+                }
+                destination = destination != null ? destination : prefs == null ? null : prefs.getDefaultDestinationAccountId();
+                require(destination, "destination");
+            }
+        }
+        UUID debt = req.debtId();
+        String debtCurrency = null;
+        if (type == TransactionType.LEND || type == TransactionType.BORROW) {
+            if (debt == null) {
+                throw ApiException.badRequest("debt-required", "Lending and borrowing need the debt they belong to.");
+            }
+            debtCurrency = debts.usableCurrency(userId, debt);
+            category = category != null ? category : debts.categoryOf(debt);
+        } else if (debt != null) {
+            throw ApiException.badRequest("invalid-debt", "Only LEND and BORROW transactions belong to a debt.");
         }
 
         // Accounts may stay as they are on an edit even if archived since; new ones must be usable.
@@ -200,6 +225,9 @@ public class TransactionService {
         if (src != null && dst != null && !src.getCurrency().equals(dst.getCurrency())) {
             throw ApiException.badRequest("currency-mismatch",
                     "Transfers between accounts in different currencies are not supported yet.");
+        }
+        if (debtCurrency != null && !debtCurrency.equals(currency)) {
+            throw ApiException.badRequest("currency-mismatch", "The account and the debt use different currencies.");
         }
         if (category != null && !category.equals(t.getCategoryId())) {
             categories.usable(userId, category, type.categoryType());
@@ -217,6 +245,7 @@ public class TransactionService {
         t.setSourceAccountId(source);
         t.setDestinationAccountId(destination);
         t.setCategoryId(category);
+        t.setDebtId(debt);
         t.setOccurredAt(req.occurredAt() != null ? req.occurredAt() : t.getOccurredAt() != null ? t.getOccurredAt() : Instant.now());
         t.setPayee(blankToNull(req.payee()));
         t.setNote(blankToNull(req.note()));

@@ -47,12 +47,13 @@ One package per feature under `com.moneytracker`:
 | `notification` | Email outbox and templates | 2 |
 | `account` | Money sources (cash, bank, card, wallet) | 3 |
 | `category` | System and custom categories | 3 |
-| `transaction` | Income, expense and transfer | 3 |
+| `transaction` | Income, expense, transfer, lend and borrow | 3 |
 | `budget`, `recurring` | Budgets with alerts, recurring transactions | 4 |
 | `dashboard`, `report` | Dashboard summary, reports, CSV/PDF export, summary emails | 5 |
 | `privacy` | Download all your data, delete your account | 6 |
 | `sync` | Offline sync and guest import for the Android app | M3 |
 | `support` | Help and support tickets | M4 |
+| `debt` | Lending and borrowing (debts settled through LEND/BORROW transactions) | M5 |
 
 ## Database
 
@@ -139,6 +140,8 @@ Emails from these features:
 ## Sync for the Android app
 
 `POST /api/v1/sync/push`, `GET /api/v1/sync/pull?cursor=` and `POST /api/v1/import/guest` keep the phone's offline copy in step with the server: versions catch conflicting edits, the cursor returns only committed changes, deletes included, and guest data moves into a new account in one call. Money is in paise and times in epoch milliseconds. Full contract: [docs/sync-contract.md](docs/sync-contract.md).
+
+Lending and borrowing: `/api/v1/debts` records who owes what; money moves through `LEND` and `BORROW` transactions that carry the `debtId`. Transfers may carry a TRANSFER category (Savings, Investment, Credit card bill, Cash withdrawal or your own). Pinned and hidden categories: `/api/v1/categories/prefs`. All of them sync.
 
 ## Help and support
 

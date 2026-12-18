@@ -63,14 +63,56 @@ public final class SyncDtos {
             String note,
             Long createdAt,
             Long updatedAt,
+            Long deletedAt,
+            UUID debtId) {
+    }
+
+    /**
+     * Money lent to or borrowed from a person. {@code direction} is LENT or BORROWED, {@code dueDate} is a calendar
+     * date "yyyy-MM-dd". Balances move only through LEND/BORROW transactions that carry this id as {@code debtId}.
+     */
+    public record DebtItem(
+            @NotNull UUID id,
+            long version,
+            String person,
+            String direction,
+            Long amount,
+            String currency,
+            UUID categoryId,
+            Long occurredAt,
+            String dueDate,
+            String note,
+            Long settledAt,
+            Long createdAt,
+            Long updatedAt,
             Long deletedAt) {
     }
 
-    /** Up to 500 changes in all. */
+    /** The user's own setting for one category (built-in or custom), keyed by {@code categoryId}. */
+    public record CategoryPrefItem(
+            @NotNull UUID categoryId,
+            long version,
+            boolean pinned,
+            int pinOrder,
+            boolean hidden,
+            Long updatedAt) {
+    }
+
+    /** Up to 500 changes per list. */
     public record PushRequest(
             @Size(max = 500) List<@Valid AccountItem> accounts,
             @Size(max = 500) List<@Valid CategoryItem> categories,
-            @Size(max = 500) List<@Valid TransactionItem> transactions) {
+            @Size(max = 500) List<@Valid TransactionItem> transactions,
+            @Size(max = 500) List<@Valid DebtItem> debts,
+            @Size(max = 500) List<@Valid CategoryPrefItem> categoryPrefs) {
+
+        List<DebtItem> debtsOrEmpty() {
+            return debts == null ? List.of() : debts;
+        }
+
+        List<CategoryPrefItem> categoryPrefsOrEmpty() {
+            return categoryPrefs == null ? List.of() : categoryPrefs;
+        }
 
         List<AccountItem> accountsOrEmpty() {
             return accounts == null ? List.of() : accounts;
@@ -85,14 +127,16 @@ public final class SyncDtos {
         }
     }
 
-    /** A guest's data, all of it new to the server. Up to 1,000 accounts, 1,000 categories and 5,000 transactions a call: send more in several calls, accounts and categories first. Safe to repeat. */
+    /** A guest's data, all of it new to the server. Up to 1,000 accounts, 1,000 categories, 5,000 transactions, 1,000 debts and 1,000 category settings a call: send more in several calls, accounts, categories and debts first. Safe to repeat. */
     public record GuestImportRequest(
             @Size(max = 1000) List<@Valid AccountItem> accounts,
             @Size(max = 1000) List<@Valid CategoryItem> categories,
-            @Size(max = 5000) List<@Valid TransactionItem> transactions) {
+            @Size(max = 5000) List<@Valid TransactionItem> transactions,
+            @Size(max = 1000) List<@Valid DebtItem> debts,
+            @Size(max = 1000) List<@Valid CategoryPrefItem> categoryPrefs) {
 
         PushRequest asPush() {
-            return new PushRequest(accounts, categories, transactions);
+            return new PushRequest(accounts, categories, transactions, debts, categoryPrefs);
         }
     }
 
@@ -122,17 +166,21 @@ public final class SyncDtos {
     public record PushResponse(
             List<ItemResult<AccountItem>> accounts,
             List<ItemResult<CategoryItem>> categories,
-            List<ItemResult<TransactionItem>> transactions) {
+            List<ItemResult<TransactionItem>> transactions,
+            List<ItemResult<DebtItem>> debts,
+            List<ItemResult<CategoryPrefItem>> categoryPrefs) {
     }
 
     /**
-     * Changes since the cursor, oldest first. Deleted accounts and transactions come with {@code deletedAt} set;
+     * Changes since the cursor, oldest first. Deleted accounts, transactions and debts come with {@code deletedAt} set;
      * deleted categories are listed by id. Store {@code cursor} and pull again while {@code hasMore} is true.
      */
     public record PullResponse(
             List<AccountItem> accounts,
             List<CategoryItem> categories,
             List<TransactionItem> transactions,
+            List<DebtItem> debts,
+            List<CategoryPrefItem> categoryPrefs,
             List<UUID> deletedCategoryIds,
             String cursor,
             boolean hasMore) {
