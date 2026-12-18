@@ -27,6 +27,6 @@
     <string name="feature_transactions_pin">Pin to the front</string>
     <string name="feature_transactions_unpin">Unpin</string>
     <string name="feature_transactions_pinned">Pinned</string>
-    <string name="feature_transactions_show_all">Show all\n(%1$d hidden)</string>
+    <string name="feature_transactions_show_all">Show all (%1$d)</string>
     <string name="feature_transactions_show_less">Show fewer</string>
 </resources>
