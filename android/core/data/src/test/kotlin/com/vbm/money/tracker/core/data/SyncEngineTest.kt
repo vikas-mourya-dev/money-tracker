@@ -177,6 +177,23 @@ class SyncEngineTest {
     }
 
     @Test
+    fun followsACurrencyChangedOnAnotherPhone() = runTest {
+        var adopted = 0
+        val follow = object : AccountCurrency {
+            override suspend fun adoptAccountCurrency() { adopted++ }
+            override suspend fun pushPhoneCurrency(code: String) = Unit
+        }
+        val engine = SyncEngine(db, kit.api, kit.sessions, env, accounts, kit.prefs) { follow }
+        kit.reply(PullResponse(accounts = listOf(AccountDto(UUID(2, 2).toString(), 1, "HDFC", "BANK", "INR", 0)), cursor = "1:1"))
+        engine.sync()
+        assertEquals(0, adopted)
+
+        kit.reply(PullResponse(accounts = listOf(AccountDto(UUID(2, 2).toString(), 2, "HDFC", "BANK", "USD", 0)), cursor = "2:2"))
+        engine.sync()
+        assertEquals(1, adopted)
+    }
+
+    @Test
     fun guestsDoNotSync() = runTest {
         kit.sessions.clear()
         assertNull(engine.sync())

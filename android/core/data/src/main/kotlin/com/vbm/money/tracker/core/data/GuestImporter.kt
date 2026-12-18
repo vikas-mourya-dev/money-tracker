@@ -51,6 +51,9 @@ class GuestImporter @Inject constructor(
             }
         }
 
+        // Agree on one currency first: the guest's if they picked one, otherwise the account's.
+        if (prefs.currencyChosen.first()) currency.pushPhoneCurrency(prefs.currency.first()) else currency.adoptAccountCurrency()
+
         // Sources and categories first, as the server needs them before the transactions.
         val accounts = dao.liveAccounts()
         val categories = dao.liveCustomCategories()
@@ -119,7 +122,6 @@ class GuestImporter @Inject constructor(
         local.resetSyncState()
         // Budgets aren't part of the import call; the guest's one budget goes up on its own.
         budgets.uploadGuestBudgets()
-        currency.pushPhoneCurrency(prefs.currency.first())
         prefs.setGuestDataChoicePending(false)
         sync.sync()
         return ImportReport(moved, existing, renamed, refused)

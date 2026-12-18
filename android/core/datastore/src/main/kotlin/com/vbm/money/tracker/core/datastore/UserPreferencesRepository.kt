@@ -77,6 +77,9 @@ class UserPreferencesRepository @Inject constructor(
         .map { it[CURRENCY] ?: com.vbm.money.tracker.core.model.Currencies.DEFAULT }
         .distinctUntilChanged()
 
+    /** False until a currency is picked in Settings or taken from an account. */
+    val currencyChosen: Flow<Boolean> = dataStore.data.map { it[CURRENCY] != null }.distinctUntilChanged()
+
     suspend fun setCurrency(code: String) = dataStore.edit { it[CURRENCY] = code }
 
     private companion object {

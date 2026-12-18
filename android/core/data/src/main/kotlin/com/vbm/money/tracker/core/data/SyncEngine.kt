@@ -19,6 +19,7 @@ import com.vbm.money.tracker.core.network.MoneyApi
 import com.vbm.money.tracker.core.network.SyncBatch
 import com.vbm.money.tracker.core.network.TransactionDto
 import com.vbm.money.tracker.core.network.apiCall
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,6 +60,7 @@ class SyncEngine @Inject constructor(
     private val env: Environment,
     private val accounts: AccountRepository,
     private val prefs: UserPreferencesRepository,
+    private val currency: dagger.Lazy<AccountCurrency> = dagger.Lazy { AccountCurrency.None },
 ) {
     private val dao = db.syncDao()
     private val outbox = db.outboxDao()
@@ -288,8 +290,12 @@ class SyncEngine @Inject constructor(
     private suspend fun pull(): Int {
         var cursor = dao.state(STATE_KEY)?.cursor
         var applied = 0
+        val currencies = mutableSetOf<String>()
         do {
             val page = apiCall { api.pull(cursor, PULL_LIMIT) }
+            page.accounts.mapTo(currencies) { it.currency }
+            page.transactions.mapTo(currencies) { it.currency }
+            page.debts.mapTo(currencies) { it.currency }
             db.withTransaction {
                 // Debts before transactions, which point at them.
                 applied += applyAccounts(page.accounts) + applyCategories(page.categories) + applyDebts(page.debts) +
@@ -302,6 +308,8 @@ class SyncEngine @Inject constructor(
                 dao.saveState(SyncStateEntity(STATE_KEY, cursor, dao.state(STATE_KEY)?.lastSyncedAt))
             }
         } while (page.hasMore)
+        // The account's currency was changed on another phone: follow it, so totals and new entries match.
+        if (currencies.any { it != prefs.currency.first() }) currency.get().adoptAccountCurrency()
         return applied
     }
 
