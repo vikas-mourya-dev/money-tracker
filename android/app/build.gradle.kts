@@ -81,6 +81,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:support"))
     implementation(project(":feature:planning"))
+    implementation(project(":feature:debts"))
     implementation(libs.androidx.biometric)
     // Only for the theme: the fingerprint dialog on Android 8 and 9 is an AppCompat dialog.
     implementation(libs.androidx.appcompat)

@@ -69,16 +69,16 @@ object ReportPdf {
         if (lines.isNotEmpty()) {
             writer.heading(labels.transactions, 14f)
             lines.forEach { l ->
-                val what = listOfNotNull(l.payee, l.category ?: labels.uncategorised.takeIf { l.type != TransactionType.TRANSFER }, l.note)
+                val what = listOfNotNull(l.payee, l.category ?: labels.uncategorised.takeIf { l.type == TransactionType.EXPENSE || l.type == TransactionType.INCOME }, l.note)
                     .distinct().joinToString(" · ")
                 val signed = when (l.type) {
-                    TransactionType.EXPENSE -> -l.amount
+                    TransactionType.EXPENSE, TransactionType.LEND -> -l.amount
                     else -> l.amount
                 }
                 val where = when (l.type) {
                     TransactionType.TRANSFER -> "${l.from.orEmpty()} → ${l.to.orEmpty()}"
-                    TransactionType.EXPENSE -> l.from.orEmpty()
-                    TransactionType.INCOME -> l.to.orEmpty()
+                    TransactionType.EXPENSE, TransactionType.LEND -> l.from.orEmpty()
+                    TransactionType.INCOME, TransactionType.BORROW -> l.to.orEmpty()
                 }
                 writer.row("${l.date.format(day)}   $what", formatMoney(signed), detail = where)
             }

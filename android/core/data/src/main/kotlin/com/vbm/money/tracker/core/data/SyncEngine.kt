@@ -12,6 +12,8 @@ import com.vbm.money.tracker.core.model.AccountType
 import com.vbm.money.tracker.core.network.AccountDto
 import com.vbm.money.tracker.core.network.ApiError
 import com.vbm.money.tracker.core.network.CategoryDto
+import com.vbm.money.tracker.core.network.CategoryPrefDto
+import com.vbm.money.tracker.core.network.DebtDto
 import com.vbm.money.tracker.core.network.ItemResult
 import com.vbm.money.tracker.core.network.MoneyApi
 import com.vbm.money.tracker.core.network.SyncBatch
@@ -60,6 +62,8 @@ class SyncEngine @Inject constructor(
 ) {
     private val dao = db.syncDao()
     private val outbox = db.outboxDao()
+    private val debtDao = db.debtDao()
+    private val prefDao = db.categoryPrefDao()
     private val lock = Mutex()
     private val running = MutableStateFlow(false)
     private val lastError = MutableStateFlow<String?>(null)
@@ -106,19 +110,27 @@ class SyncEngine @Inject constructor(
             val accounts = byKind[OutboxEntity.ACCOUNT].orEmpty()
             val categories = byKind[OutboxEntity.CATEGORY].orEmpty()
             val transactions = byKind[OutboxEntity.TRANSACTION].orEmpty()
+            val debts = byKind[OutboxEntity.DEBT].orEmpty()
+            val prefs = byKind[OutboxEntity.CATEGORY_PREF].orEmpty()
 
             val accountRows = dao.accounts(accounts.map { it.entityId }).associateBy { it.id }
             val categoryRows = dao.categories(categories.map { it.entityId }).associateBy { it.id }
             val transactionRows = dao.transactions(transactions.map { it.entityId }).associateBy { it.id }
+            val debtRows = debtDao.byIds(debts.map { it.entityId }).associateBy { it.id }
+            val prefRows = prefDao.byIds(prefs.map { it.entityId }).associateBy { it.categoryId }
 
             // Entries whose row is gone, or that point at a built-in category, have nothing to send.
             val sendAccounts = accounts.filter { accountRows[it.entityId] != null }
             val sendCategories = categories.filter { categoryRows[it.entityId]?.isSystem == false }
             val sendTransactions = transactions.filter { transactionRows[it.entityId] != null }
+            val sendDebts = debts.filter { debtRows[it.entityId] != null }
+            val sendPrefs = prefs.filter { prefRows[it.entityId] != null }
             val nothingToSend = (accounts - sendAccounts.toSet()) + (categories - sendCategories.toSet()) +
-                (transactions - sendTransactions.toSet())
+                (transactions - sendTransactions.toSet()) + (debts - sendDebts.toSet()) + (prefs - sendPrefs.toSet())
             nothingToSend.forEach { dao.deleteOutbox(it.seq) }
-            if (sendAccounts.isEmpty() && sendCategories.isEmpty() && sendTransactions.isEmpty()) return@repeat
+            if (sendAccounts.isEmpty() && sendCategories.isEmpty() && sendTransactions.isEmpty() &&
+                sendDebts.isEmpty() && sendPrefs.isEmpty()
+            ) return@repeat
 
             val result = apiCall {
                 api.push(
@@ -126,6 +138,8 @@ class SyncEngine @Inject constructor(
                         accounts = sendAccounts.map { accountRows.getValue(it.entityId).toDto() },
                         categories = sendCategories.map { categoryRows.getValue(it.entityId).toDto() },
                         transactions = sendTransactions.map { transactionRows.getValue(it.entityId).toDto() },
+                        debts = sendDebts.map { debtRows.getValue(it.entityId).toDto() },
+                        categoryPrefs = sendPrefs.map { prefRows.getValue(it.entityId).toDto() },
                     ),
                 )
             }
@@ -167,6 +181,31 @@ class SyncEngine @Inject constructor(
                     progress = true
                     if (done == Settled.REFUSED) refused++ else if (done == Settled.SENT) pushed++
                 }
+                sendDebts.zip(result.debts).forEach { (entry, r) ->
+                    val local = debtRows.getValue(entry.entityId)
+                    val done = settle(
+                        entry, r, local.updatedAt, r.server?.updatedAt, retried,
+                        takeServer = { debtDao.upsert(r.server!!.toEntity()) },
+                        setVersion = { debtDao.setVersion(local.id, it) },
+                        markGone = { debtDao.upsert(local.copy(deletedAt = env.now(), syncStatus = SyncStatus.SYNCED)) },
+                        markProblem = { debtDao.markProblem(local.id) },
+                    )
+                    progress = true
+                    if (done == Settled.REFUSED) refused++ else if (done == Settled.SENT) pushed++
+                }
+                sendPrefs.zip(result.categoryPrefs).forEach { (entry, r) ->
+                    val local = prefRows.getValue(entry.entityId)
+                    val done = settle(
+                        entry, r, local.updatedAt, r.server?.updatedAt, retried,
+                        takeServer = { prefDao.upsert(r.server!!.toEntity()) },
+                        setVersion = { prefDao.setVersion(local.categoryId, it) },
+                        markGone = { prefDao.delete(local.categoryId) },
+                        // A refused setting (say, for a category gone on the server) just stays on this phone.
+                        markProblem = {},
+                    )
+                    progress = true
+                    if (done == Settled.REFUSED) refused++ else if (done == Settled.SENT) pushed++
+                }
             }
             if (!progress) return pushed to refused
         }
@@ -192,7 +231,8 @@ class SyncEngine @Inject constructor(
     ): Settled {
         val stillSame = dao.outboxSeq(entry.entity, entry.entityId) == entry.seq
         val serverVersion = (r.server as? AccountDto)?.version ?: (r.server as? CategoryDto)?.version
-            ?: (r.server as? TransactionDto)?.version
+            ?: (r.server as? TransactionDto)?.version ?: (r.server as? DebtDto)?.version
+            ?: (r.server as? CategoryPrefDto)?.version
         return when (r.status) {
             ItemResult.ACCEPTED -> {
                 if (stillSame && r.server != null) {
@@ -251,9 +291,12 @@ class SyncEngine @Inject constructor(
         do {
             val page = apiCall { api.pull(cursor, PULL_LIMIT) }
             db.withTransaction {
-                applied += applyAccounts(page.accounts) + applyCategories(page.categories) + applyTransactions(page.transactions)
+                // Debts before transactions, which point at them.
+                applied += applyAccounts(page.accounts) + applyCategories(page.categories) + applyDebts(page.debts) +
+                    applyTransactions(page.transactions) + applyPrefs(page.categoryPrefs)
                 page.deletedCategoryIds.forEach { id ->
                     if (dao.outboxSeq(OutboxEntity.CATEGORY, id) == null) dao.markCategoryDeleted(id, env.now())
+                    if (dao.outboxSeq(OutboxEntity.CATEGORY_PREF, id) == null) prefDao.delete(id)
                 }
                 cursor = page.cursor ?: cursor
                 dao.saveState(SyncStateEntity(STATE_KEY, cursor, dao.state(STATE_KEY)?.lastSyncedAt))
@@ -272,8 +315,20 @@ class SyncEngine @Inject constructor(
         val fresh = rows.filter { dao.outboxSeq(OutboxEntity.CATEGORY, it.id) == null }
         if (fresh.isEmpty()) return 0
         val existing: Map<String, CategoryEntity> = dao.categories(fresh.map { it.id }).associateBy { it.id }
-        var next = db.categoryDao().maxSortOrder("EXPENSE").coerceAtLeast(db.categoryDao().maxSortOrder("INCOME"))
+        var next = listOf("EXPENSE", "INCOME", "TRANSFER", "DEBT").maxOf { db.categoryDao().maxSortOrder(it) }
         dao.upsertCategories(fresh.map { dto -> dto.toEntity(existing[dto.id]?.sortOrder ?: ++next) })
+        return fresh.size
+    }
+
+    private suspend fun applyDebts(rows: List<DebtDto>): Int {
+        val fresh = rows.filter { dao.outboxSeq(OutboxEntity.DEBT, it.id) == null }
+        debtDao.upsertAll(fresh.map { it.toEntity() })
+        return fresh.size
+    }
+
+    private suspend fun applyPrefs(rows: List<CategoryPrefDto>): Int {
+        val fresh = rows.filter { dao.outboxSeq(OutboxEntity.CATEGORY_PREF, it.categoryId) == null }
+        prefDao.upsertAll(fresh.map { it.toEntity() })
         return fresh.size
     }
 

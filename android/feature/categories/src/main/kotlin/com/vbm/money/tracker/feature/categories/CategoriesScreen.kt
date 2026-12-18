@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +59,10 @@ import com.vbm.money.tracker.core.model.GuestLimits
 @Composable
 fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    CategoriesContent(state, onBack, viewModel::setType, viewModel::startAdd, viewModel::startEdit, viewModel::setArchived)
+    CategoriesContent(
+        state, onBack, viewModel::setType, viewModel::startAdd, viewModel::startEdit, viewModel::setArchived,
+        CategoryArrangeActions(viewModel::togglePin, viewModel::toggleHidden, viewModel::movePin),
+    )
     state.editor?.let { CategoryEditorSheet(it, viewModel::edit, viewModel::saveEditor, viewModel::closeEditor) }
     if (state.limitReached) {
         GuestLimitDialog(
@@ -68,6 +74,13 @@ fun CategoriesScreen(onBack: () -> Unit, viewModel: CategoriesViewModel = hiltVi
     }
 }
 
+/** Pin, hide and reorder: how the categories show in the add sheet. */
+data class CategoryArrangeActions(
+    val onTogglePin: (Category) -> Unit = {},
+    val onToggleHidden: (Category) -> Unit = {},
+    val onMove: (Category, Int) -> Unit = { _, _ -> },
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CategoriesContent(
@@ -77,6 +90,7 @@ internal fun CategoriesContent(
     onAdd: () -> Unit,
     onEdit: (Category) -> Unit,
     onArchive: (Category, Boolean) -> Unit,
+    arrange: CategoryArrangeActions = CategoryArrangeActions(),
 ) {
     Scaffold(
         topBar = {
@@ -91,7 +105,7 @@ internal fun CategoriesContent(
                 SecondaryTabRow(selectedTabIndex = types.indexOf(state.type)) {
                     types.forEach { t ->
                         Tab(selected = state.type == t, onClick = { onType(t) }, text = {
-                            Text(stringResource(if (t == CategoryType.EXPENSE) R.string.feature_categories_expense else R.string.feature_categories_income))
+                            Text(stringResource(t.label))
                         })
                     }
                 }
@@ -105,30 +119,112 @@ internal fun CategoriesContent(
             )
         },
     ) { padding ->
-        val (mine, system) = state.categories.partition { !it.isSystem }
+        val pinned = state.categories.filter { it.pinned }.sortedBy { it.pinOrder }
+        val (mine, system) = state.categories.filter { !it.pinned }.partition { !it.isSystem }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 96.dp)) {
+            item(key = "hint") {
+                Text(
+                    stringResource(R.string.feature_categories_arrange_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                )
+            }
+            if (pinned.isNotEmpty()) {
+                item(key = "pinned") { Section(stringResource(R.string.feature_categories_pinned)) }
+                itemsIndexed(pinned, key = { _, c -> "p" + c.id }) { i, c ->
+                    ListItem(
+                        onClick = { onEdit(c) },
+                        leadingContent = { CategoryIcon(c.icon, c.color) },
+                        trailingContent = {
+                            Row {
+                                IconButton(onClick = { arrange.onMove(c, -1) }, enabled = i > 0) {
+                                    ScribbleIcon(ScribbleIcons.ArrowUp, stringResource(R.string.feature_categories_move_up, c.name))
+                                }
+                                IconButton(onClick = { arrange.onMove(c, 1) }, enabled = i < pinned.lastIndex) {
+                                    ScribbleIcon(ScribbleIcons.ArrowDown, stringResource(R.string.feature_categories_move_down, c.name))
+                                }
+                                PinButton(c, arrange.onTogglePin)
+                            }
+                        },
+                    ) { Text(c.name) }
+                }
+            }
             if (mine.isNotEmpty()) {
                 item(key = "mine") { Section(stringResource(R.string.feature_categories_mine)) }
                 items(mine, key = { it.id }) { c ->
                     ListItem(
                         onClick = { onEdit(c) },
                         leadingContent = { CategoryIcon(c.icon, c.color) },
-                        supportingContent = if (c.archived) ({ Text(stringResource(R.string.feature_categories_archived)) }) else null,
+                        supportingContent = status(c),
                         trailingContent = {
-                            TextButton(onClick = { onArchive(c, !c.archived) }) {
-                                Text(stringResource(if (c.archived) R.string.feature_categories_restore else R.string.feature_categories_archive))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (!c.archived) {
+                                    PinButton(c, arrange.onTogglePin)
+                                    HideButton(c, arrange.onToggleHidden)
+                                }
+                                TextButton(onClick = { onArchive(c, !c.archived) }) {
+                                    Text(stringResource(if (c.archived) R.string.feature_categories_restore else R.string.feature_categories_archive))
+                                }
                             }
                         },
                     ) { Text(c.name) }
                 }
             }
-            item(key = "system") { Section(stringResource(R.string.feature_categories_built_in)) }
-            items(system, key = { it.id }) { c ->
-                ListItem(leadingContent = { CategoryIcon(c.icon, c.color) }) { Text(c.name) }
+            if (system.isNotEmpty()) {
+                item(key = "system") { Section(stringResource(R.string.feature_categories_built_in)) }
+                items(system, key = { it.id }) { c ->
+                    ListItem(
+                        leadingContent = { CategoryIcon(c.icon, c.color) },
+                        supportingContent = status(c),
+                        trailingContent = {
+                            Row {
+                                PinButton(c, arrange.onTogglePin)
+                                HideButton(c, arrange.onToggleHidden)
+                            }
+                        },
+                    ) { Text(c.name) }
+                }
             }
         }
     }
 }
+
+private fun status(c: Category): (@Composable () -> Unit)? = when {
+    c.archived -> ({ Text(stringResource(R.string.feature_categories_archived)) })
+    c.hidden -> ({ Text(stringResource(R.string.feature_categories_hidden)) })
+    else -> null
+}
+
+@Composable
+private fun PinButton(c: Category, onToggle: (Category) -> Unit) {
+    IconToggleButton(checked = c.pinned, onCheckedChange = { onToggle(c) }) {
+        ScribbleIcon(
+            ScribbleIcons.Pin,
+            stringResource(if (c.pinned) R.string.feature_categories_unpin else R.string.feature_categories_pin, c.name),
+            tint = if (c.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun HideButton(c: Category, onToggle: (Category) -> Unit) {
+    IconToggleButton(checked = c.hidden, onCheckedChange = { onToggle(c) }) {
+        ScribbleIcon(
+            if (c.hidden) ScribbleIcons.EyeOff else ScribbleIcons.Eye,
+            stringResource(if (c.hidden) R.string.feature_categories_show else R.string.feature_categories_hide, c.name),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private val CategoryType.label: Int
+    get() = when (this) {
+        CategoryType.EXPENSE -> R.string.feature_categories_expense
+        CategoryType.INCOME -> R.string.feature_categories_income
+        CategoryType.TRANSFER -> R.string.feature_categories_transfer
+        CategoryType.DEBT -> R.string.feature_categories_debt
+    }
 
 @Composable
 private fun Section(text: String) {

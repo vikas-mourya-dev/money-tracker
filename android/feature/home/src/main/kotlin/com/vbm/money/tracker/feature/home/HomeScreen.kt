@@ -71,6 +71,7 @@ import java.util.UUID
 fun HomeScreen(
     onAdd: (categoryId: UUID?) -> Unit,
     onEdit: (UUID) -> Unit,
+    onOpenDebt: (UUID) -> Unit = {},
     onSignIn: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -89,6 +90,7 @@ fun HomeScreen(
             items = items,
             onAdd = onAdd,
             onEdit = onEdit,
+            onOpenDebt = onOpenDebt,
             onSignIn = onSignIn,
             onQuery = viewModel::setQuery,
             onType = viewModel::setType,
@@ -112,6 +114,7 @@ internal fun HomeContent(
     items: LazyPagingItems<HomeListItem>,
     onAdd: (UUID?) -> Unit,
     onEdit: (UUID) -> Unit,
+    onOpenDebt: (UUID) -> Unit = {},
     onQuery: (String) -> Unit,
     onType: (TransactionType?) -> Unit,
     onDelete: (UUID) -> Unit,
@@ -164,7 +167,10 @@ internal fun HomeContent(
             when (val entry = items[index]) {
                 is HomeListItem.Day -> DayHeader(entry.date, today)
                 is HomeListItem.Row -> SwipeToDelete(onDelete = { onDelete(entry.item.transaction.id) }) {
-                    TransactionRow(entry.item, onClick = { onEdit(entry.item.transaction.id) })
+                    TransactionRow(entry.item, onClick = {
+                        val t = entry.item.transaction
+                        t.debtId?.let(onOpenDebt) ?: onEdit(t.id)
+                    })
                 }
                 null -> Spacer(Modifier.size(56.dp))
             }
@@ -315,22 +321,27 @@ internal fun TransactionRow(item: TransactionListItem, onClick: () -> Unit) {
         TransactionType.EXPENSE -> "-" to money.expense
         TransactionType.INCOME -> "+" to money.income
         TransactionType.TRANSFER -> "" to money.transfer
+        // Lending money moves money but isn't spending or income.
+        TransactionType.LEND -> "-" to money.transfer
+        TransactionType.BORROW -> "+" to money.transfer
     }
     val title = when (t.type) {
-        TransactionType.TRANSFER -> stringResource(R.string.feature_home_transfer)
+        TransactionType.TRANSFER -> item.categoryName ?: stringResource(R.string.feature_home_transfer)
+        TransactionType.LEND -> stringResource(R.string.feature_home_lend, t.payee.orEmpty())
+        TransactionType.BORROW -> stringResource(R.string.feature_home_borrow, t.payee.orEmpty())
         else -> item.categoryName ?: stringResource(R.string.feature_home_uncategorised)
     }
     val subtitle = when (t.type) {
         TransactionType.TRANSFER -> "${item.sourceName} → ${item.destinationName}"
-        TransactionType.EXPENSE -> listOfNotNull(t.note, item.sourceName).joinToString(" · ")
-        TransactionType.INCOME -> listOfNotNull(t.note, item.destinationName).joinToString(" · ")
+        TransactionType.EXPENSE, TransactionType.LEND -> listOfNotNull(t.note, item.sourceName).joinToString(" · ")
+        TransactionType.INCOME, TransactionType.BORROW -> listOfNotNull(t.note, item.destinationName).joinToString(" · ")
     }
     Surface(onClick = onClick, color = MaterialTheme.colorScheme.surface) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (t.type == TransactionType.TRANSFER) {
+            if (t.type == TransactionType.TRANSFER && item.categoryIcon == null) {
                 CategoryIcon(iconKey = null, colorHex = null, glyph = ScribbleIcons.Repeat)
             } else {
                 CategoryIcon(item.categoryIcon, item.categoryColor)

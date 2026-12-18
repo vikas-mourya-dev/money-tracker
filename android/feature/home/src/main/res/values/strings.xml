@@ -22,4 +22,6 @@
     <string name="feature_home_deleted">Transaction deleted</string>
     <string name="feature_home_undo">Undo</string>
     <string name="feature_home_no_match">Nothing matches this search.</string>
+    <string name="feature_home_lend">Money to %1$s</string>
+    <string name="feature_home_borrow">Money from %1$s</string>
 </resources>

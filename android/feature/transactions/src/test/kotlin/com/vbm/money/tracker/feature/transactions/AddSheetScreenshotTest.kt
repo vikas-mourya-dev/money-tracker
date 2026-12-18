@@ -34,12 +34,22 @@ class AddSheetScreenshotTest {
         Account(id(2), "HDFC", AccountType.BANK, "INR", 0, 4_000_000, null, null, false),
         Account(id(3), "Paytm", AccountType.WALLET, "INR", 0, 50_000, null, null, false),
     )
+    private val transferCategories = listOf(
+        Category(id(20), "Savings", CategoryType.TRANSFER, "bank", "#00897B", true, null, false),
+        Category(id(21), "Investment", CategoryType.TRANSFER, "investment", "#3949AB", true, null, false),
+        Category(id(22), "Credit card bill", CategoryType.TRANSFER, "card", "#8E24AA", true, null, false),
+        Category(id(23), "Cash withdrawal", CategoryType.TRANSFER, "cash", "#6D4C41", true, null, false),
+    )
+
     private val categories = listOf(
         Category(id(10), "Food and dining", CategoryType.EXPENSE, "utensils", "#E53935", true, null, false),
         Category(id(11), "Groceries", CategoryType.EXPENSE, "shopping-cart", "#D81B60", true, null, false),
-        Category(id(12), "Transport", CategoryType.EXPENSE, "bus", "#3949AB", true, null, false),
+        Category(id(12), "Transport", CategoryType.EXPENSE, "bus", "#3949AB", true, null, false, pinned = true, pinOrder = 1),
         Category(id(13), "Shopping", CategoryType.EXPENSE, "shopping-bag", "#039BE5", true, null, false),
         Category(id(14), "Bills", CategoryType.EXPENSE, "bolt", "#5E35B1", true, null, false),
+        Category(id(15), "Rent", CategoryType.EXPENSE, "home", "#8E24AA", true, null, false),
+        Category(id(16), "Fuel", CategoryType.EXPENSE, "gas-pump", "#1E88E5", true, null, false),
+        Category(id(17), "Health", CategoryType.EXPENSE, "heart-pulse", "#00ACC1", true, null, false, hidden = true),
     )
 
     private fun shot(name: String, form: AddForm, dark: Boolean) {
@@ -47,7 +57,7 @@ class AddSheetScreenshotTest {
             MoneyTrackerTheme(Appearance(colorTheme = ColorTheme.MINT), darkTheme = dark) {
                 Surface {
                     AddTransactionForm(
-                        state = AddUiState(form, accounts, if (form.type == TransactionType.TRANSFER) emptyList() else categories, true),
+                        state = AddUiState(form, accounts, if (form.type == TransactionType.TRANSFER) transferCategories else categories, true),
                         onType = {}, onKey = {}, onBackspace = {}, onClear = {}, onCategory = {}, onSource = {},
                         onDestination = {}, onDate = {}, onNote = {}, onSave = {},
                     )

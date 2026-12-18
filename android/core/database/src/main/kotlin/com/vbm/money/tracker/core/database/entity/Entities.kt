@@ -80,6 +80,8 @@ data class TransactionEntity(
     @ColumnInfo(name = "category_id") val categoryId: String?,
     @ColumnInfo(name = "occurred_at") val occurredAt: Long,
     val payee: String?,
+    /** For LEND and BORROW: the debt this money belongs to. */
+    @ColumnInfo(name = "debt_id", defaultValue = "NULL") val debtId: String? = null,
     val note: String?,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
@@ -107,6 +109,8 @@ data class OutboxEntity(
         const val ACCOUNT = "account"
         const val CATEGORY = "category"
         const val TRANSACTION = "transaction"
+        const val DEBT = "debt"
+        const val CATEGORY_PREF = "categoryPref"
     }
 }
 
@@ -135,4 +139,44 @@ data class BudgetEntity(
     val active: Boolean = true,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+)
+
+/**
+ * The user's own view of a category (built-in ones too): pinned to the front of the add sheet in
+ * their chosen order, or hidden from it. Kept apart from [CategoryEntity] because built-in
+ * categories are shared rows; on the backend this is user_category_prefs.
+ */
+@Entity(tableName = "category_prefs")
+data class CategoryPrefEntity(
+    @PrimaryKey @ColumnInfo(name = "category_id") val categoryId: String,
+    val pinned: Boolean = false,
+    @ColumnInfo(name = "pin_order") val pinOrder: Int = 0,
+    val hidden: Boolean = false,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(defaultValue = "0") val version: Int = 0,
+    @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus = SyncStatus.PENDING,
+)
+
+/**
+ * Money lent to (LENT) or borrowed from (BORROWED) a person. It has no account: the money moves
+ * through LEND and BORROW transactions that carry its id (backend/docs/sync-contract.md).
+ */
+@Entity(tableName = "debts", indices = [Index(value = ["settled_at", "occurred_at"])])
+data class DebtEntity(
+    @PrimaryKey val id: String,
+    val person: String,
+    val direction: String,
+    val amount: Long,
+    val currency: String,
+    @ColumnInfo(name = "category_id") val categoryId: String?,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    /** yyyy-MM-dd. */
+    @ColumnInfo(name = "due_date") val dueDate: String?,
+    val note: String?,
+    @ColumnInfo(name = "settled_at") val settledAt: Long?,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
+    val version: Int = 0,
+    @ColumnInfo(name = "sync_status") val syncStatus: SyncStatus = SyncStatus.PENDING,
 )
