@@ -49,6 +49,8 @@ class AddSheetScreenshotTest {
         Category(id(14), "Bills", CategoryType.EXPENSE, "bolt", "#5E35B1", true, null, false),
         Category(id(15), "Rent", CategoryType.EXPENSE, "home", "#8E24AA", true, null, false),
         Category(id(16), "Fuel", CategoryType.EXPENSE, "gas-pump", "#1E88E5", true, null, false),
+        Category(id(18), "Subscriptions", CategoryType.EXPENSE, "repeat", "#6D4C41", true, null, false),
+        Category(id(19), "Entertainment", CategoryType.EXPENSE, "film", "#FB8C00", true, null, false),
         Category(id(17), "Health", CategoryType.EXPENSE, "heart-pulse", "#00ACC1", true, null, false, hidden = true),
     )
 
