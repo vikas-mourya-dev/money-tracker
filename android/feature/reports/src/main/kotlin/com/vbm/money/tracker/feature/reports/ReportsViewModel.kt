@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import com.vbm.money.tracker.core.data.DebtPeriod
+import com.vbm.money.tracker.core.data.DebtRepository
+import com.vbm.money.tracker.core.data.DebtTotals
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -41,6 +44,9 @@ data class ReportsUiState(
     val canGoForward: Boolean,
     val earliestAllowed: LocalDate?,
     val today: LocalDate,
+    /** Lent, borrowed and paid back in the period; kept apart from income and spending. */
+    val lending: DebtPeriod = DebtPeriod(),
+    val debtTotals: DebtTotals = DebtTotals(0, 0),
 )
 
 data class CsvExport(val fileName: String, val content: String)
@@ -56,6 +62,7 @@ private data class Selection(val period: ReportPeriod, val span: DateSpan, val t
 @HiltViewModel
 class ReportsViewModel @Inject constructor(
     private val reports: ReportRepository,
+    private val debts: DebtRepository,
 ) : ViewModel() {
     private val selection = MutableStateFlow(
         Selection(ReportPeriod.MONTH, DateSpan.month(YearMonth.from(reports.today())), ReportTab.SPENDING),
@@ -86,7 +93,8 @@ class ReportsViewModel @Inject constructor(
                 earliestAllowed = earliest,
                 today = today,
             )
-        }
+        }.combine(debts.observePeriod(sel.span.start, sel.span.end)) { s, l -> s.copy(lending = l) }
+            .combine(debts.observeTotals()) { s, t -> s.copy(debtTotals = t) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setPeriod(period: ReportPeriod) = selection.update {

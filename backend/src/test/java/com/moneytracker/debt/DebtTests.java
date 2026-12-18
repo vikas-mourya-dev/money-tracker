@@ -182,4 +182,23 @@ class DebtTests extends IntegrationTest {
         assertThat(report.get("totals").get("lending").decimalValue()).isEqualByComparingTo("-300");
         assertThat(report.get("totals").get("balance").decimalValue()).isEqualByComparingTo("700");
     }
+    @Test
+    void aRecordOnlyLoanMovesNoBalance() throws Exception {
+        UserSession s = newUser();
+        String cash = createAccount(s, "Wallet", "CASH", "1000");
+        String debtId = apiPost(s, "/api/v1/debts", Map.of("person", "Asha", "direction", "BORROWED", "amount", "400",
+                "occurredAt", "2026-06-10T10:00:00Z"), 201).get("id").asText();
+        // No account: just a note of who is owed what.
+        JsonNode borrow = apiPost(s, "/api/v1/transactions", Map.of("type", "BORROW", "amount", "400",
+                "debtId", debtId, "occurredAt", "2026-06-10T10:00:00Z"), 201);
+        assertThat(borrow.get("destinationAccountId").isNull()).isTrue();
+        assertThat(borrow.get("currency").asText()).isEqualTo("INR");
+        apiPost(s, "/api/v1/transactions", Map.of("type", "LEND", "amount", "100",
+                "debtId", debtId, "occurredAt", "2026-06-12T10:00:00Z"), 201);
+        assertThat(balance(s, cash)).isEqualByComparingTo("1000");
+        assertThat(apiGet(s, "/api/v1/debts/" + debtId).get("outstanding").decimalValue()).isEqualByComparingTo("300");
+        JsonNode report = apiGet(s, "/api/v1/reports/cash-flow?from=2026-06-01&to=2026-06-30&groupBy=MONTH");
+        assertThat(report.get("totals").get("lending").decimalValue()).isEqualByComparingTo("0");
+        assertThat(report.get("totals").get("balance").decimalValue()).isEqualByComparingTo("1000");
+    }
 }

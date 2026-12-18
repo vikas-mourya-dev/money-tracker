@@ -130,12 +130,11 @@ class TransactionRepository @Inject constructor(
                 if (d.destinationAccountId == null) fail(ValidationException.Reason.DESTINATION_REQUIRED)
                 if (d.sourceAccountId == d.destinationAccountId) fail(ValidationException.Reason.SAME_SOURCE_AND_DESTINATION)
             }
+            // Lending and borrowing may skip the source: then it is only a record and no balance moves.
             TransactionType.LEND -> {
-                if (d.sourceAccountId == null) fail(ValidationException.Reason.SOURCE_REQUIRED)
                 if (d.destinationAccountId != null) fail(ValidationException.Reason.UNEXPECTED_ACCOUNT)
             }
             TransactionType.BORROW -> {
-                if (d.destinationAccountId == null) fail(ValidationException.Reason.DESTINATION_REQUIRED)
                 if (d.sourceAccountId != null) fail(ValidationException.Reason.UNEXPECTED_ACCOUNT)
             }
         }

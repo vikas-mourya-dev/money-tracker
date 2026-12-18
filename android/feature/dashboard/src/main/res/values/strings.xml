@@ -46,4 +46,9 @@
     <string name="feature_dashboard_percent">%1$d%%</string>
     <string name="feature_dashboard_upcoming">Coming up this week</string>
     <string name="feature_dashboard_recurring_payment">Recurring payment</string>
+    <string name="feature_dashboard_debts">Lent and borrowed</string>
+    <string name="feature_dashboard_owed_to_you">Owed to you</string>
+    <string name="feature_dashboard_you_owe">You owe</string>
+    <string name="feature_dashboard_owes_you">Owes you</string>
+    <string name="feature_dashboard_you_owe_them">You owe them</string>
 </resources>

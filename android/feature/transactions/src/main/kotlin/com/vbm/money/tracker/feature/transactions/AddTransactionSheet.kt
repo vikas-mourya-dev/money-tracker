@@ -37,8 +37,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -123,6 +126,8 @@ fun AddTransactionContent(
         onSave = viewModel::save,
         onAddSource = onAddSource,
         onTogglePin = viewModel::togglePin,
+        onPerson = viewModel::setPerson,
+        onMovesMoney = viewModel::setMovesMoney,
     )
 }
 
@@ -155,9 +160,12 @@ internal fun AddTransactionForm(
     onSave: () -> Unit,
     onAddSource: () -> Unit = {},
     onTogglePin: (Category) -> Unit = {},
+    onPerson: (String) -> Unit = {},
+    onMovesMoney: (Boolean) -> Unit = {},
 ) {
     val form = state.form
-    val types = TransactionType.everyday
+    // New entries can also be money lent or borrowed; those open as a debt in "Lent and borrowed".
+    val types = if (form.editingId == null) TransactionType.everyday + listOf(TransactionType.LEND, TransactionType.BORROW) else TransactionType.everyday
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val accent by animateColorAsState(
         when (form.type) {
@@ -176,10 +184,20 @@ internal fun AddTransactionForm(
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = Spacing.lg),
         )
-        SecondaryTabRow(selectedTabIndex = types.indexOf(form.type)) {
+        SecondaryScrollableTabRow(selectedTabIndex = types.indexOf(form.type).coerceAtLeast(0), edgePadding = Spacing.sm, minTabWidth = 64.dp) {
             types.forEach { t ->
-                Tab(selected = form.type == t, onClick = { onType(t) }, text = { Text(stringResource(t.label)) })
+                Tab(selected = form.type == t, onClick = { onType(t) }, text = { Text(stringResource(t.label), maxLines = 1, softWrap = false) })
             }
+        }
+        if (form.type.isDebtMove) {
+            OutlinedTextField(
+                value = form.person,
+                onValueChange = onPerson,
+                label = { Text(stringResource(if (form.type == TransactionType.LEND) R.string.feature_transactions_to_whom else R.string.feature_transactions_from_whom)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+            )
         }
 
         // Amount, big and in the type's colour; the sum shows under it while typing "120+45".
@@ -211,8 +229,16 @@ internal fun AddTransactionForm(
             CategoryGrid(state.categories, form.categoryId, onCategory, onTogglePin)
         }
         when (form.type) {
-            TransactionType.EXPENSE, TransactionType.LEND -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
-            TransactionType.INCOME, TransactionType.BORROW -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+            TransactionType.EXPENSE -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+            TransactionType.INCOME -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+            TransactionType.LEND -> {
+                BalanceSwitch(form.movesMoney, onMovesMoney)
+                if (form.movesMoney) SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+            }
+            TransactionType.BORROW -> {
+                BalanceSwitch(form.movesMoney, onMovesMoney)
+                if (form.movesMoney) SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+            }
             TransactionType.TRANSFER -> {
                 SourceRow(R.string.feature_transactions_from, state.accounts, form.sourceId, null, onSource, onAddSource)
                 SourceRow(R.string.feature_transactions_to, state.accounts, form.destinationId, form.sourceId, onDestination, onAddSource)
@@ -474,8 +500,30 @@ private val TransactionType.label: Int
     get() = when (this) {
         TransactionType.EXPENSE -> R.string.feature_transactions_expense
         TransactionType.INCOME -> R.string.feature_transactions_income
-        TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> R.string.feature_transactions_transfer
+        TransactionType.TRANSFER -> R.string.feature_transactions_transfer
+        TransactionType.LEND -> R.string.feature_transactions_lent
+        TransactionType.BORROW -> R.string.feature_transactions_borrowed
     }
+
+/** "Count in my balance": on, the money goes through a source; off, it is only a note. */
+@Composable
+private fun BalanceSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = onChange).padding(horizontal = Spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.feature_transactions_counts_in_balance), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(if (on) R.string.feature_transactions_counts_in_balance_on else R.string.feature_transactions_counts_in_balance_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = on, onCheckedChange = null)
+    }
+}
 
 @Composable
 private fun LocalDate.label(): String {
@@ -496,5 +544,6 @@ internal val ValidationException.Reason.message: Int
         ValidationException.Reason.CATEGORY_TYPE_MISMATCH,
         ValidationException.Reason.CATEGORY_NOT_ALLOWED_ON_TRANSFER,
         ValidationException.Reason.UNKNOWN_CATEGORY -> R.string.feature_transactions_error_category
+        ValidationException.Reason.PERSON_BLANK -> R.string.feature_transactions_error_person
         else -> R.string.feature_transactions_error_generic
     }

@@ -46,4 +46,10 @@
     <string name="feature_reports_pdf_out">Out</string>
     <string name="feature_reports_pdf_page">Page %1$d</string>
     <string name="feature_reports_pdf_uncategorised">Uncategorised</string>
+    <string name="feature_reports_lending">Lent and borrowed</string>
+    <string name="feature_reports_lent">You lent</string>
+    <string name="feature_reports_got_back">You got back</string>
+    <string name="feature_reports_borrowed">You borrowed</string>
+    <string name="feature_reports_paid_back">You paid back</string>
+    <string name="feature_reports_lending_open">Still open: %1$s owed to you, %2$s you owe</string>
 </resources>

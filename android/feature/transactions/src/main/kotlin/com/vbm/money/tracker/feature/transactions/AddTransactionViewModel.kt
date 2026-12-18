@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vbm.money.tracker.core.data.AccountRepository
 import com.vbm.money.tracker.core.data.CategoryRepository
+import com.vbm.money.tracker.core.data.DebtDraft
+import com.vbm.money.tracker.core.data.DebtRepository
 import com.vbm.money.tracker.core.data.Environment
 import com.vbm.money.tracker.core.data.TransactionDraft
 import com.vbm.money.tracker.core.data.TransactionRepository
@@ -12,6 +14,7 @@ import com.vbm.money.tracker.core.datastore.UserPreferencesRepository
 import com.vbm.money.tracker.core.model.Account
 import com.vbm.money.tracker.core.model.Category
 import com.vbm.money.tracker.core.model.CategoryType
+import com.vbm.money.tracker.core.model.DebtDirection
 import com.vbm.money.tracker.core.model.MoneyDefaults
 import com.vbm.money.tracker.core.model.TransactionType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +49,10 @@ data class AddForm(
     /** Time of day kept from the original when editing; new entries use "now". */
     val time: LocalTime? = null,
     val note: String = "",
+    /** Lent or borrowed: who it was. */
+    val person: String = "",
+    /** Lent or borrowed: off keeps it as a note only, so no source balance changes. */
+    val movesMoney: Boolean = true,
     val error: ValidationException.Reason? = null,
 ) {
     val amount: Long? get() = AmountExpression.evaluate(amountText)
@@ -59,8 +66,10 @@ data class AddUiState(
 ) {
     val canSave: Boolean
         get() = (form.amount ?: 0) > 0 && when (form.type) {
-            TransactionType.EXPENSE, TransactionType.LEND -> form.sourceId != null
-            TransactionType.INCOME, TransactionType.BORROW -> form.destinationId != null
+            TransactionType.EXPENSE -> form.sourceId != null
+            TransactionType.INCOME -> form.destinationId != null
+            TransactionType.LEND -> form.person.isNotBlank() && (!form.movesMoney || form.sourceId != null)
+            TransactionType.BORROW -> form.person.isNotBlank() && (!form.movesMoney || form.destinationId != null)
             TransactionType.TRANSFER -> form.sourceId != null && form.destinationId != null && form.sourceId != form.destinationId
         }
 }
@@ -75,6 +84,7 @@ class AddTransactionViewModel @Inject constructor(
     private val transactions: TransactionRepository,
     accounts: AccountRepository,
     private val categories: CategoryRepository,
+    private val debts: DebtRepository,
     private val preferences: UserPreferencesRepository,
     private val env: Environment,
 ) : ViewModel() {
@@ -141,11 +151,31 @@ class AddTransactionViewModel @Inject constructor(
     fun pickDate(date: LocalDate) = form.update { it.copy(date = date) }
     fun togglePin(c: Category) = viewModelScope.launch { categories.setPinned(c.id, !c.pinned) }
     fun setNote(note: String) = form.update { it.copy(note = note.take(500)) }
+    fun setPerson(person: String) = form.update { it.copy(person = person.take(100), error = null) }
+    fun setMovesMoney(on: Boolean) = form.update { it.copy(movesMoney = on, error = null) }
 
     fun save() = viewModelScope.launch {
         val f = form.value
         val amount = f.amount ?: return@launch
         val time = f.time ?: LocalTime.now(env.clock)
+        val at = ZonedDateTime.of(f.date, time, env.zone).toInstant()
+        if (f.type.isDebtMove && f.editingId == null) {
+            // A new loan: it becomes a debt (Lent and borrowed), with its first money move.
+            val lent = f.type == TransactionType.LEND
+            val account = if (!f.movesMoney) null else if (lent) f.sourceId else f.destinationId
+            try {
+                debts.create(
+                    DebtDraft(
+                        person = f.person, direction = if (lent) DebtDirection.LENT else DebtDirection.BORROWED, amount = amount,
+                        accountId = account, categoryId = f.categoryId, occurredAt = at, note = f.note,
+                    ),
+                )
+                events.send(AddEvent.Saved)
+            } catch (e: ValidationException) {
+                form.update { it.copy(error = e.reason) }
+            }
+            return@launch
+        }
         val draft = TransactionDraft(
             id = f.editingId,
             type = f.type,
@@ -153,7 +183,7 @@ class AddTransactionViewModel @Inject constructor(
             sourceAccountId = f.sourceId.takeIf { f.type != TransactionType.INCOME },
             destinationAccountId = f.destinationId.takeIf { f.type != TransactionType.EXPENSE },
             categoryId = f.categoryId,
-            occurredAt = ZonedDateTime.of(f.date, time, env.zone).toInstant(),
+            occurredAt = at,
             note = f.note,
         )
         try {

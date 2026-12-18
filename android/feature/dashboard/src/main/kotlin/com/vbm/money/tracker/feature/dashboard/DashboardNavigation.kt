@@ -12,8 +12,9 @@ fun NavGraphBuilder.dashboardScreen(
     onOpenReports: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenDebts: () -> Unit = {},
 ) {
     composable<DashboardRoute> {
-        DashboardScreen(onAdd = onAdd, onOpenReports = onOpenReports, onOpenBudgets = onOpenBudgets, onOpenRecurring = onOpenRecurring)
+        DashboardScreen(onAdd = onAdd, onOpenReports = onOpenReports, onOpenBudgets = onOpenBudgets, onOpenRecurring = onOpenRecurring, onOpenDebts = onOpenDebts)
     }
 }

@@ -141,6 +141,7 @@ fun MoneyTrackerApp(
                 onOpenReports = { navController.navigateToTab(ReportsRoute) },
                 onOpenBudgets = { navController.navigate(BudgetsRoute) },
                 onOpenRecurring = { navController.navigate(RecurringRoute) },
+                onOpenDebts = { navController.navigate(DebtsRoute()) },
             )
             debtsScreen(
                 onBack = navController::popBackStack,

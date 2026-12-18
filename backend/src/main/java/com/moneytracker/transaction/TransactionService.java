@@ -212,15 +212,13 @@ public class TransactionService {
                 if (destination != null) {
                     throw ApiException.badRequest("invalid-accounts", "Lending has a source account and no destination.");
                 }
-                source = source != null ? source : prefs == null ? null : prefs.getDefaultSourceAccountId();
-                require(source, "source");
+                // No source: a plain record that moves no balance.
             }
             case BORROW -> {
                 if (source != null) {
                     throw ApiException.badRequest("invalid-accounts", "Borrowing has a destination account and no source.");
                 }
-                destination = destination != null ? destination : prefs == null ? null : prefs.getDefaultDestinationAccountId();
-                require(destination, "destination");
+                // No destination: a plain record that moves no balance.
             }
         }
         UUID debt = req.debtId();
@@ -238,7 +236,7 @@ public class TransactionService {
         // Accounts may stay as they are on an edit even if archived since; new ones must be usable.
         Account src = source == null ? null : accountFor(userId, source, t.getSourceAccountId(), "source");
         Account dst = destination == null ? null : accountFor(userId, destination, t.getDestinationAccountId(), "destination");
-        String currency = src != null ? src.getCurrency() : dst.getCurrency();
+        String currency = src != null ? src.getCurrency() : dst != null ? dst.getCurrency() : debtCurrency;
         if (src != null && dst != null && !src.getCurrency().equals(dst.getCurrency())) {
             throw ApiException.badRequest("currency-mismatch",
                     "Transfers between accounts in different currencies are not supported yet.");
