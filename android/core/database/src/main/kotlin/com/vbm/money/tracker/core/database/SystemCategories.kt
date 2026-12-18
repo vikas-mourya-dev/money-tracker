@@ -37,11 +37,24 @@ object SystemCategories {
         Triple("Other expense", "ellipsis", "#9E9E9E"),
     )
 
+    private val transfer = listOf(
+        Triple("Savings", "piggy-bank", "#2E7D32"),
+        Triple("Investment", "chart-line", "#1565C0"),
+        Triple("Credit card bill", "credit-card", "#6A1B9A"),
+        Triple("Cash withdrawal", "wallet", "#EF6C00"),
+    )
+    private val debt = listOf(
+        Triple("Friends", "users", "#00897B"),
+        Triple("Family", "home-heart", "#D81B60"),
+        Triple("Personal loan", "landmark", "#5D4037"),
+    )
+
     fun idFor(type: String, name: String): String =
         UUID.nameUUIDFromBytes("system-category:$type:${name.lowercase()}".toByteArray()).toString()
 
     fun all(now: Long): List<CategoryEntity> =
-        income.toEntities("INCOME", now) + expense.toEntities("EXPENSE", now)
+        income.toEntities("INCOME", now) + expense.toEntities("EXPENSE", now) + transfer.toEntities("TRANSFER", now) +
+            debt.toEntities("DEBT", now)
 
     private fun List<Triple<String, String, String>>.toEntities(type: String, now: Long) =
         mapIndexed { i, (name, icon, color) ->

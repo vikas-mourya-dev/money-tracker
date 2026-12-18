@@ -41,12 +41,14 @@ class CategoryRepository @Inject constructor(
         val current = prefOf(id)
         val order = if (pinned && !current.pinned) prefs.maxPinOrder() + 1 else current.pinOrder
         prefs.upsert(current.copy(pinned = pinned, pinOrder = if (pinned) order else 0, hidden = if (pinned) false else current.hidden, updatedAt = env.now(), syncStatus = SyncStatus.PENDING))
+        queuePref(id)
     }
 
     /** Hides [id] from the add sheet, or shows it again. Hiding takes off its pin. */
     suspend fun setHidden(id: UUID, hidden: Boolean) = db.withTransaction {
         val current = prefOf(id)
         prefs.upsert(current.copy(hidden = hidden, pinned = if (hidden) false else current.pinned, updatedAt = env.now(), syncStatus = SyncStatus.PENDING))
+        queuePref(id)
     }
 
     /** Saves the pinned categories in the order given (first = 1). */
@@ -54,6 +56,7 @@ class CategoryRepository @Inject constructor(
         val now = env.now()
         ordered.forEachIndexed { i, id ->
             prefs.upsert(prefOf(id).copy(pinned = true, hidden = false, pinOrder = i + 1, updatedAt = now, syncStatus = SyncStatus.PENDING))
+            queuePref(id)
         }
     }
 
@@ -120,6 +123,10 @@ class CategoryRepository @Inject constructor(
         if (name.isBlank()) throw ValidationException(ValidationException.Reason.NAME_BLANK)
         if (dao.countWithName(type.name, name, exceptId) > 0) throw ValidationException(ValidationException.Reason.NAME_TAKEN)
     }
+
+    private suspend fun queuePref(id: UUID) = db.outboxDao().enqueue(
+        OutboxEntity(entity = OutboxEntity.CATEGORY_PREF, entityId = id.toString(), createdAt = env.now()),
+    )
 
     private suspend fun queue(id: String) = db.outboxDao().enqueue(
         OutboxEntity(entity = OutboxEntity.CATEGORY, entityId = id, createdAt = env.now()),

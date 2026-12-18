@@ -29,6 +29,7 @@ object DatabaseModule {
 
     @Provides fun accountDao(db: MoneyDatabase): AccountDao = db.accountDao()
     @Provides fun categoryDao(db: MoneyDatabase): CategoryDao = db.categoryDao()
+    @Provides fun debtDao(db: MoneyDatabase): com.vbm.money.tracker.core.database.dao.DebtDao = db.debtDao()
     @Provides fun transactionDao(db: MoneyDatabase): TransactionDao = db.transactionDao()
     @Provides fun outboxDao(db: MoneyDatabase): OutboxDao = db.outboxDao()
     @Provides fun reportDao(db: MoneyDatabase): ReportDao = db.reportDao()
@@ -40,6 +41,11 @@ object DatabaseModule {
 /** Seeds the system categories in the same transaction that creates the database. */
 object SeedCallback : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
+        seed(db, System.currentTimeMillis())
+    }
+
+    /** Adds built-in categories that came with an update (such as the transfer ones). Existing rows are left alone. */
+    override fun onOpen(db: SupportSQLiteDatabase) {
         seed(db, System.currentTimeMillis())
     }
 

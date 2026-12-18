@@ -18,9 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
@@ -154,13 +152,13 @@ internal fun AddTransactionForm(
     onTogglePin: (Category) -> Unit = {},
 ) {
     val form = state.form
-    val types = TransactionType.entries
+    val types = TransactionType.everyday
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val accent by animateColorAsState(
         when (form.type) {
             TransactionType.EXPENSE -> MoneyTheme.money.expense
             TransactionType.INCOME -> MoneyTheme.money.income
-            TransactionType.TRANSFER -> MoneyTheme.money.transfer
+            TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> MoneyTheme.money.transfer
         },
         label = "type colour",
     )
@@ -204,12 +202,12 @@ internal fun AddTransactionForm(
             }
         }
 
-        if (form.type != TransactionType.TRANSFER) {
+        if (state.categories.isNotEmpty()) {
             CategoryGrid(state.categories, form.categoryId, onCategory, onTogglePin)
         }
         when (form.type) {
-            TransactionType.EXPENSE -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
-            TransactionType.INCOME -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+            TransactionType.EXPENSE, TransactionType.LEND -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+            TransactionType.INCOME, TransactionType.BORROW -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
             TransactionType.TRANSFER -> {
                 SourceRow(R.string.feature_transactions_from, state.accounts, form.sourceId, null, onSource, onAddSource)
                 SourceRow(R.string.feature_transactions_to, state.accounts, form.destinationId, form.sourceId, onDestination, onAddSource)
@@ -278,88 +276,100 @@ internal fun AddTransactionForm(
  * Categories in three rows that scroll sideways: pinned ones first (with a pin), then the rest.
  * Hidden ones wait behind "Show all". A long press pins or unpins.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CategoryGrid(categories: List<Category>, selected: UUID?, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
     var showAll by rememberSaveable { mutableStateOf(false) }
     val hiddenCount = categories.count { it.hidden }
     val shown = categories.filter { showAll || !it.hidden || it.id == selected }.pinnedFirst()
-    val haptics = LocalHapticFeedback.current
-    LazyHorizontalGrid(
-        rows = GridCells.Fixed(3),
-        contentPadding = PaddingValues(horizontal = Spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    // Filled row by row, so pinned ones sit along the top row; the three rows scroll sideways together.
+    val tiles: List<Category?> = shown + if (hiddenCount > 0) listOf(null) else emptyList()
+    val perRow = (tiles.size + 2) / 3
+    Column(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        modifier = Modifier.fillMaxWidth().height(CATEGORY_TILE_HEIGHT * 3 + Spacing.xs * 2),
     ) {
-        items(shown, key = { it.id }) { c ->
-            val isSelected = c.id == selected
-            val border by animateColorAsState(
-                if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
-                label = "category border",
-            )
-            val pinLabel = stringResource(if (c.pinned) R.string.feature_transactions_unpin else R.string.feature_transactions_pin)
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(2.dp, border),
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier
-                    .width(84.dp)
-                    .height(CATEGORY_TILE_HEIGHT)
-                    .clip(RoundedCornerShape(16.dp))
-                    .combinedClickable(
-                        onClick = { onPick(c.id) },
-                        onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin(c) },
-                        onLongClickLabel = pinLabel,
-                    ),
-            ) {
-                Box {
-                    Column(
-                        Modifier.fillMaxSize().padding(vertical = Spacing.xs),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        CategoryIcon(c.icon, c.color, size = 32.dp)
-                        Text(
-                            c.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            textAlign = TextAlign.Center,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp),
-                        )
-                    }
-                    if (c.pinned) {
-                        ScribbleIcon(
-                            ScribbleIcons.Pin,
-                            contentDescription = stringResource(R.string.feature_transactions_pinned),
-                            size = 14.dp,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
-                        )
+        tiles.chunked(perRow.coerceAtLeast(1)).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                row.forEach { c ->
+                    if (c == null) {
+                        ShowAllTile(showAll, hiddenCount) { showAll = !showAll }
+                    } else {
+                        CategoryTile(c, c.id == selected, onPick, onTogglePin)
                     }
                 }
             }
         }
-        if (hiddenCount > 0) {
-            item(key = "show-all") {
-                Surface(
-                    onClick = { showAll = !showAll },
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.width(84.dp).height(CATEGORY_TILE_HEIGHT),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            if (showAll) stringResource(R.string.feature_transactions_show_less)
-                            else stringResource(R.string.feature_transactions_show_all, hiddenCount),
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(Spacing.xs),
-                        )
-                    }
-                }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val border by animateColorAsState(
+        if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
+        label = "category border",
+    )
+    val pinLabel = stringResource(if (c.pinned) R.string.feature_transactions_unpin else R.string.feature_transactions_pin)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(2.dp, border),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .width(84.dp)
+            .height(CATEGORY_TILE_HEIGHT)
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(
+                onClick = { onPick(c.id) },
+                onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin(c) },
+                onLongClickLabel = pinLabel,
+            ),
+    ) {
+        Box {
+            Column(
+                Modifier.fillMaxSize().padding(vertical = Spacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                CategoryIcon(c.icon, c.color, size = 32.dp)
+                Text(
+                    c.name,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp),
+                )
             }
+            if (c.pinned) {
+                ScribbleIcon(
+                    ScribbleIcons.Pin,
+                    contentDescription = stringResource(R.string.feature_transactions_pinned),
+                    size = 14.dp,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.width(84.dp).height(CATEGORY_TILE_HEIGHT),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                if (showingAll) stringResource(R.string.feature_transactions_show_less)
+                else stringResource(R.string.feature_transactions_show_all, hiddenCount),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(Spacing.xs),
+            )
         }
     }
 }
@@ -441,7 +451,7 @@ private val TransactionType.label: Int
     get() = when (this) {
         TransactionType.EXPENSE -> R.string.feature_transactions_expense
         TransactionType.INCOME -> R.string.feature_transactions_income
-        TransactionType.TRANSFER -> R.string.feature_transactions_transfer
+        TransactionType.TRANSFER, TransactionType.LEND, TransactionType.BORROW -> R.string.feature_transactions_transfer
     }
 
 @Composable

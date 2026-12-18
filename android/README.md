@@ -35,6 +35,14 @@ it all to the backend. Ids are UUIDs made on the phone, money is stored in paise
 - Recurring rules need an account, because the server adds their transactions on schedule
   (`/api/v1/recurring`); the phone gets them with the next sync.
 
+## Lending, pins and transfer categories
+
+- A debt (lent or borrowed) has no source of its own. The money moves through LEND (money out) and
+  BORROW (money in) transactions that point at it, so balances stay right and reports don't count it
+  as spending or income. Room is at version 4 (automatic migrations from 1).
+- Pinned and hidden categories live in `category_prefs` and sync as `categoryPrefs`. Transfers can
+  carry a TRANSFER category; built-in ones are seeded on every open, so updates add new ones.
+
 ## Notifications and app lock
 
 - No push service is used. After each background sync the app reads the server's alerts
@@ -107,6 +115,7 @@ recorded images live in each module's `screenshots/` folder.
 | `feature:onboarding` | First-run intro and "start as guest" |
 | `feature:dashboard` | Net worth, budget bars, payments coming up this week, month summary, spending donut, daily bars, insights |
 | `feature:reports` | Week, month, year or custom periods; income vs spending, categories, sources, 12-month trend, CSV and PDF export |
+| `feature:debts` | Money lent to and borrowed from people: what's still owed, repayments, due dates |
 | `feature:planning` | Budgets (week, month or year, per category or all spending, alert level) and recurring rules with what's coming up |
 | `feature:more` | Links to sources and categories, account and sync, appearance settings, budgets and support (coming) |
 | `build-logic` | Gradle convention plugins shared by the modules |

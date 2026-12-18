@@ -340,11 +340,13 @@ object ScribbleIcons {
         "gift" -> Gift
         "plane" -> Travel
         "bolt" -> Bills
-        "landmark", "bank", "loan" -> Bank
+        "landmark", "bank", "loan", "piggy-bank" -> Bank
         "cash" -> Cash
-        "card" -> Card
+        "card", "credit-card" -> Card
         "wallet" -> Wallet
-        "investment" -> Investment
+        "investment", "chart-line" -> Investment
+        "users", "person" -> Person
+        "home-heart" -> Home
         "plus-circle" -> Add
         "briefcase" -> Briefcase
         "store" -> Store

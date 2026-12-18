@@ -78,6 +78,19 @@ class CategoriesViewModel @Inject constructor(
         }
     }
 
+    fun togglePin(c: Category) = viewModelScope.launch { categories.setPinned(c.id, !c.pinned) }
+    fun toggleHidden(c: Category) = viewModelScope.launch { categories.setHidden(c.id, !c.hidden) }
+
+    /** Moves a pinned category one place up (-1) or down (+1). */
+    fun movePin(c: Category, by: Int) = viewModelScope.launch {
+        val pinned = uiState.value.categories.filter { it.pinned }.sortedBy { it.pinOrder }.toMutableList()
+        val i = pinned.indexOfFirst { it.id == c.id }
+        val j = i + by
+        if (i < 0 || j !in pinned.indices) return@launch
+        pinned.add(j, pinned.removeAt(i))
+        categories.reorderPins(pinned.map { it.id })
+    }
+
     fun setArchived(c: Category, archived: Boolean) = viewModelScope.launch {
         if (!c.isSystem) categories.setArchived(c.id, archived)
     }

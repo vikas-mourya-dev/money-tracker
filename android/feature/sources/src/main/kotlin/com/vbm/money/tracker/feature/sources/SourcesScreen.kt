@@ -54,7 +54,8 @@ import com.vbm.money.tracker.core.model.GuestLimits
 import com.vbm.money.tracker.core.model.MoneyDefaults
 
 @Composable
-fun SourcesScreen(onBack: () -> Unit, viewModel: SourcesViewModel = hiltViewModel()) {
+fun SourcesScreen(onBack: () -> Unit, addNew: Boolean = false, viewModel: SourcesViewModel = hiltViewModel()) {
+    androidx.compose.runtime.LaunchedEffect(addNew) { if (addNew) viewModel.startAddOnce() }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     SourcesContent(
         state = state,

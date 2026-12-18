@@ -59,8 +59,8 @@ data class AddUiState(
 ) {
     val canSave: Boolean
         get() = (form.amount ?: 0) > 0 && when (form.type) {
-            TransactionType.EXPENSE -> form.sourceId != null
-            TransactionType.INCOME -> form.destinationId != null
+            TransactionType.EXPENSE, TransactionType.LEND -> form.sourceId != null
+            TransactionType.INCOME, TransactionType.BORROW -> form.destinationId != null
             TransactionType.TRANSFER -> form.sourceId != null && form.destinationId != null && form.sourceId != form.destinationId
         }
 }
@@ -85,11 +85,18 @@ class AddTransactionViewModel @Inject constructor(
 
     private val accountList = accounts.observeAccounts()
     private val categoryList = form.map { it.type }.flatMapLatest { type ->
-        categories.observe(if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE)
+        categories.observe(
+            when (type) {
+                TransactionType.INCOME -> CategoryType.INCOME
+                TransactionType.EXPENSE -> CategoryType.EXPENSE
+                TransactionType.TRANSFER -> CategoryType.TRANSFER
+                TransactionType.LEND, TransactionType.BORROW -> CategoryType.DEBT
+            },
+        )
     }
 
     val uiState: StateFlow<AddUiState> = combine(form, accountList, categoryList, loaded) { f, a, c, l ->
-        AddUiState(f, a, if (f.type == TransactionType.TRANSFER) emptyList() else c, l)
+        AddUiState(f, a, c, l)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form.value, emptyList(), emptyList(), false))
 
     private var started = false
@@ -145,7 +152,7 @@ class AddTransactionViewModel @Inject constructor(
             amount = amount,
             sourceAccountId = f.sourceId.takeIf { f.type != TransactionType.INCOME },
             destinationAccountId = f.destinationId.takeIf { f.type != TransactionType.EXPENSE },
-            categoryId = f.categoryId.takeIf { f.type != TransactionType.TRANSFER },
+            categoryId = f.categoryId,
             occurredAt = ZonedDateTime.of(f.date, time, env.zone).toInstant(),
             note = f.note,
         )
@@ -164,8 +171,8 @@ internal fun AddForm.withDefaults(type: TransactionType, defaults: MoneyDefaults
     val source = defaults.defaultSourceId?.takeIf { it in ids } ?: ids.firstOrNull()
     val destination = defaults.defaultDestinationId?.takeIf { it in ids } ?: ids.firstOrNull()
     return when (type) {
-        TransactionType.EXPENSE -> copy(type = type, sourceId = sourceId ?: source, destinationId = null)
-        TransactionType.INCOME -> copy(type = type, destinationId = destination, sourceId = null)
+        TransactionType.EXPENSE, TransactionType.LEND -> copy(type = type, sourceId = sourceId ?: source, destinationId = null)
+        TransactionType.INCOME, TransactionType.BORROW -> copy(type = type, destinationId = destination, sourceId = null)
         TransactionType.TRANSFER -> {
             val from = sourceId ?: source
             copy(type = type, sourceId = from, destinationId = ids.firstOrNull { it != from })

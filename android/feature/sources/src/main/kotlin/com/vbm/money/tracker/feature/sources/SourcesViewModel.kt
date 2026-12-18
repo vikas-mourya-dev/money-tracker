@@ -56,6 +56,15 @@ class SourcesViewModel @Inject constructor(
 
     fun startAdd() { editor.value = SourceEditor() }
 
+    private var openedFromRoute = false
+
+    /** Opens the add form once, not again after rotation or coming back to the screen. */
+    fun startAddOnce() {
+        if (openedFromRoute) return
+        openedFromRoute = true
+        startAdd()
+    }
+
     fun startEdit(account: Account) {
         editor.value = SourceEditor(
             id = account.id,

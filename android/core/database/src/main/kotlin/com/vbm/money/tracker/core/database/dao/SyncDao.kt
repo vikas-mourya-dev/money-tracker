@@ -59,6 +59,7 @@ interface SyncDao {
         SELECT (SELECT COUNT(*) FROM accounts WHERE sync_status = 'CONFLICT')
              + (SELECT COUNT(*) FROM categories WHERE sync_status = 'CONFLICT')
              + (SELECT COUNT(*) FROM transactions WHERE sync_status = 'CONFLICT')
+             + (SELECT COUNT(*) FROM debts WHERE sync_status = 'CONFLICT')
         """,
     )
     fun observeProblemCount(): Flow<Int>

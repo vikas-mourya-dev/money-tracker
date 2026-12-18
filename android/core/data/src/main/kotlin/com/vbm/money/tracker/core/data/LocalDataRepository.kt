@@ -35,6 +35,7 @@ class LocalDataRepository @Inject constructor(
             dao.wipeCustomCategories()
             db.budgetDao().wipe()
             db.categoryPrefDao().wipe()
+            db.debtDao().wipe()
             dao.clearOutbox()
             dao.clearState()
         }

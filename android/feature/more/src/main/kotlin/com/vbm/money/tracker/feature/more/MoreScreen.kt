@@ -54,6 +54,7 @@ fun MoreScreen(
     onOpenSupport: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenRecurring: () -> Unit,
+    onOpenDebts: () -> Unit = {},
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
@@ -78,6 +79,7 @@ fun MoreScreen(
         onOpenSupport = onOpenSupport,
         onOpenBudgets = onOpenBudgets,
         onOpenRecurring = onOpenRecurring,
+        onOpenDebts = onOpenDebts,
     )
 }
 
@@ -96,6 +98,7 @@ internal fun MoreContent(
     onOpenSupport: () -> Unit = {},
     onOpenBudgets: () -> Unit = {},
     onOpenRecurring: () -> Unit = {},
+    onOpenDebts: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = Spacing.md)) {
@@ -112,6 +115,9 @@ internal fun MoreContent(
         }
         item(key = "recurring") {
             NavRow(ScribbleIcons.Bills, stringResource(R.string.feature_more_recurring), stringResource(R.string.feature_more_recurring_sub), onOpenRecurring)
+        }
+        item(key = "debts") {
+            NavRow(ScribbleIcons.Person, stringResource(R.string.feature_more_debts), stringResource(R.string.feature_more_debts_sub), onOpenDebts)
         }
         item { SectionTitle(stringResource(R.string.feature_more_app)) }
         item(key = "settings") {

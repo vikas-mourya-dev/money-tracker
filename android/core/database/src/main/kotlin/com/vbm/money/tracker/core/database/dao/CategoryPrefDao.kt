@@ -26,6 +26,15 @@ interface CategoryPrefDao {
     @Upsert
     suspend fun upsertAll(prefs: List<CategoryPrefEntity>)
 
+    @Query("SELECT * FROM category_prefs WHERE category_id IN (:ids)")
+    suspend fun byIds(ids: List<String>): List<CategoryPrefEntity>
+
+    @Query("UPDATE category_prefs SET version = :version WHERE category_id = :id")
+    suspend fun setVersion(id: String, version: Int)
+
+    @Query("DELETE FROM category_prefs WHERE category_id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM category_prefs")
     suspend fun wipe()
 }
