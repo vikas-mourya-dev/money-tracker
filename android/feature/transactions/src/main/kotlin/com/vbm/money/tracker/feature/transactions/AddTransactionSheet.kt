@@ -62,6 +62,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vbm.money.tracker.core.data.ValidationException
@@ -343,14 +346,18 @@ private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (U
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CategoryIcon(c.icon, c.color, size = 32.dp)
+                CategoryIcon(c.icon, c.color, size = 30.dp)
+                // Two lines, so names like "Subscriptions" or "Credit card bill" fit at 8 a row.
                 Text(
                     c.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    maxLines = 1,
+                    // Break long single words with a hyphen ("Subscrip-tions") rather than anywhere.
+                    style = MaterialTheme.typography.labelSmall.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
+                    lineHeight = 13.sp,
+                    maxLines = 2,
+                    minLines = 2,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Spacing.xs, vertical = 2.dp),
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
                 )
             }
             if (c.pinned) {
@@ -386,7 +393,7 @@ private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, width: Dp, onClic
     }
 }
 
-private val CATEGORY_TILE_HEIGHT = 68.dp
+private val CATEGORY_TILE_HEIGHT = 80.dp
 private val CATEGORY_TILE_MIN_WIDTH = 64.dp
 
 @Composable
