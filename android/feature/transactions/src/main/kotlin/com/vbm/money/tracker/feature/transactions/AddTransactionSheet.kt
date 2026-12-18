@@ -97,7 +97,9 @@ fun AddTransactionContent(
     presetCategoryId: UUID?,
     onDone: () -> Unit,
     onAddSource: () -> Unit,
-    viewModel: AddTransactionViewModel = hiltViewModel(key = "add-${transactionId ?: "new"}-$presetCategoryId"),
+    /** Changes each time the sheet opens, so every opening gets a fresh form. */
+    session: Int = 0,
+    viewModel: AddTransactionViewModel = hiltViewModel(key = "add-$session-${transactionId ?: "new"}-$presetCategoryId"),
 ) {
     LaunchedEffect(Unit) { viewModel.start(transactionId, presetCategoryId) }
     val haptics = LocalHapticFeedback.current
