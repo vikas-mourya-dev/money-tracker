@@ -29,6 +29,29 @@
     <string name="feature_settings_currency_note_account">Every amount keeps its number and gets the new symbol, so ₹500 becomes $500. Nothing is converted. Your other phones switch too.</string>
     <string name="feature_settings_currency_confirm">Switch</string>
     <string name="feature_settings_currency_changed">Amounts are now shown in %1$s</string>
+    <string name="feature_settings_sync">Sync with the server</string>
+    <string name="feature_settings_sync_title">How often to sync</string>
+    <string name="feature_settings_sync_note">Real time sends each change within seconds. With a timer, changes wait on this phone until the next sync. "Sync now" in More works with every choice. Android may run background syncs late to save battery, and 5 or 10 minutes is exact only while the app is open.</string>
+    <string name="feature_settings_sync_real_time">Real time (after each change)</string>
+    <string name="feature_settings_sync_manual">Only when I tap Sync now</string>
+    <string name="feature_settings_sync_month">Every month</string>
+    <string name="feature_settings_sync_long_gap">Until a sync runs, new entries are only on this phone. If the phone is lost or the app is removed, they are gone, and server alerts arrive late.</string>
+    <plurals name="feature_settings_sync_minutes">
+        <item quantity="one">Every %d minute</item>
+        <item quantity="other">Every %d minutes</item>
+    </plurals>
+    <plurals name="feature_settings_sync_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
+    <plurals name="feature_settings_sync_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="feature_settings_sync_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %d weeks</item>
+    </plurals>
     <string name="feature_settings_security">Security</string>
     <string name="feature_settings_app_lock">App lock</string>
     <string name="feature_settings_app_lock_sub">Ask for your fingerprint, face or screen lock when the app opens, and hide it in recent apps</string>

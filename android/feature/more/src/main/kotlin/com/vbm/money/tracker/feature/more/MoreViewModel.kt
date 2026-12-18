@@ -24,7 +24,7 @@ class MoreViewModel @Inject constructor(
     private val sessions: SessionRepository,
     private val scheduler: SyncScheduler,
     private val server: ServerAddressSource,
-    sync: SyncEngine,
+    private val sync: SyncEngine,
 ) : ViewModel() {
     val appearance: StateFlow<Appearance> = appearanceRepository.appearance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Appearance())
@@ -41,6 +41,8 @@ class MoreViewModel @Inject constructor(
     fun syncNow() = scheduler.syncNow()
 
     fun signOut(then: () -> Unit) = viewModelScope.launch {
+        // Send waiting changes first: with a long sync interval there may be many.
+        runCatching { sync.sync() }
         sessions.signOut()
         then()
     }

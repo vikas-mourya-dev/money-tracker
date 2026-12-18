@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vbm.money.tracker.core.model.AppLockSettings
 import com.vbm.money.tracker.core.model.MoneyDefaults
+import com.vbm.money.tracker.core.model.SyncFrequency
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -77,6 +78,13 @@ class UserPreferencesRepository @Inject constructor(
         .map { it[CURRENCY] ?: com.vbm.money.tracker.core.model.Currencies.DEFAULT }
         .distinctUntilChanged()
 
+    /** How often this phone syncs; kept per phone. */
+    val syncFrequency: Flow<SyncFrequency> = dataStore.data
+        .map { SyncFrequency.fromName(it[SYNC_FREQUENCY]) }
+        .distinctUntilChanged()
+
+    suspend fun setSyncFrequency(frequency: SyncFrequency) = dataStore.edit { it[SYNC_FREQUENCY] = frequency.name }
+
     /** False until a currency is picked in Settings or taken from an account. */
     val currencyChosen: Flow<Boolean> = dataStore.data.map { it[CURRENCY] != null }.distinctUntilChanged()
 
@@ -84,6 +92,7 @@ class UserPreferencesRepository @Inject constructor(
 
     private companion object {
         val CURRENCY = stringPreferencesKey("currency")
+        val SYNC_FREQUENCY = stringPreferencesKey("sync_frequency")
         val APP_LOCK = booleanPreferencesKey("app_lock")
         val APP_LOCK_AFTER = intPreferencesKey("app_lock_after_seconds")
         val PHONE_NOTIFICATIONS = booleanPreferencesKey("phone_notifications")
