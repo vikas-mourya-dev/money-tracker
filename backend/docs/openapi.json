@@ -331,10 +331,101 @@
         } ]
       }
     },
+    "/api/v1/debts/{id}" : {
+      "get" : {
+        "tags" : [ "Lending and borrowing" ],
+        "operationId" : "get_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DebtView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      },
+      "put" : {
+        "tags" : [ "Lending and borrowing" ],
+        "summary" : "Change a debt; set settledAt to mark it settled",
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DebtRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DebtView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      },
+      "delete" : {
+        "tags" : [ "Lending and borrowing" ],
+        "summary" : "Delete a debt that has no transactions left",
+        "operationId" : "delete_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
     "/api/v1/categories/{id}" : {
       "put" : {
         "tags" : [ "Categories" ],
-        "operationId" : "update_2",
+        "operationId" : "update_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -373,7 +464,7 @@
       "delete" : {
         "tags" : [ "Categories" ],
         "summary" : "Delete your own unused category; one in use is archived instead",
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -400,10 +491,51 @@
         } ]
       }
     },
+    "/api/v1/categories/{id}/prefs" : {
+      "put" : {
+        "tags" : [ "Categories" ],
+        "summary" : "Pin (with an order) or hide a category, built-in ones too",
+        "operationId" : "setPrefs",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrefRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrefView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
     "/api/v1/budgets/{id}" : {
       "put" : {
         "tags" : [ "Budgets" ],
-        "operationId" : "update_3",
+        "operationId" : "update_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -441,7 +573,7 @@
       },
       "delete" : {
         "tags" : [ "Budgets" ],
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -464,7 +596,7 @@
     "/api/v1/accounts/{id}" : {
       "get" : {
         "tags" : [ "Accounts" ],
-        "operationId" : "get_3",
+        "operationId" : "get_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -493,7 +625,7 @@
       "put" : {
         "tags" : [ "Accounts" ],
         "summary" : "Rename, restyle, archive, or correct the opening balance",
-        "operationId" : "update_4",
+        "operationId" : "update_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -532,7 +664,7 @@
       "delete" : {
         "tags" : [ "Accounts" ],
         "summary" : "Delete an unused account; one with transactions is archived instead (200 with the account)",
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -570,7 +702,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           }
         }, {
           "name" : "accountId",
@@ -1073,18 +1205,82 @@
         } ]
       }
     },
+    "/api/v1/debts" : {
+      "get" : {
+        "tags" : [ "Lending and borrowing" ],
+        "summary" : "Money you lent or borrowed, with what is still owed; settled ones only with includeSettled",
+        "operationId" : "list_3",
+        "parameters" : [ {
+          "name" : "includeSettled",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DebtView"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      },
+      "post" : {
+        "tags" : [ "Lending and borrowing" ],
+        "summary" : "Record a debt. Move the money with a LEND or BORROW transaction that carries its debtId",
+        "operationId" : "create_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DebtRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DebtView"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
     "/api/v1/categories" : {
       "get" : {
         "tags" : [ "Categories" ],
         "summary" : "Built-in and your own categories",
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "type",
           "in" : "query",
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "DEBT" ]
           }
         }, {
           "name" : "includeArchived",
@@ -1116,7 +1312,7 @@
       },
       "post" : {
         "tags" : [ "Categories" ],
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1147,7 +1343,7 @@
     "/api/v1/budgets" : {
       "get" : {
         "tags" : [ "Budgets" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1170,7 +1366,7 @@
       "post" : {
         "tags" : [ "Budgets" ],
         "summary" : "Create a weekly, monthly or yearly budget for a category or for all spending",
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1483,7 +1679,7 @@
       "get" : {
         "tags" : [ "Accounts" ],
         "summary" : "List your accounts with current balances",
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "includeArchived",
           "in" : "query",
@@ -1515,7 +1711,7 @@
       "post" : {
         "tags" : [ "Accounts" ],
         "summary" : "Create an account; currency defaults to your base currency",
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1547,7 +1743,7 @@
       "get" : {
         "tags" : [ "Me" ],
         "summary" : "The signed-in user's profile, roles and permissions",
-        "operationId" : "get_4",
+        "operationId" : "get_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1568,7 +1764,7 @@
         "tags" : [ "Privacy" ],
         "summary" : "Delete your account and all its data for good",
         "description" : "Send your password, or for an account without one (Google sign-in) confirm=DELETE.",
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1590,7 +1786,7 @@
       "patch" : {
         "tags" : [ "Me" ],
         "summary" : "Update name, base currency or timezone",
-        "operationId" : "update_5",
+        "operationId" : "update_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1663,7 +1859,7 @@
       "get" : {
         "tags" : [ "Support" ],
         "summary" : "One ticket, with its logs",
-        "operationId" : "get_5",
+        "operationId" : "get_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1769,7 +1965,7 @@
       },
       "delete" : {
         "tags" : [ "Transactions" ],
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "name" : "transactionId",
           "in" : "path",
@@ -1833,7 +2029,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           }
         }, {
           "name" : "accountId",
@@ -2021,7 +2217,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "DEBT" ]
           }
         }, {
           "name" : "rollup",
@@ -2108,7 +2304,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "DEBT" ]
           }
         }, {
           "name" : "rollup",
@@ -2207,7 +2403,7 @@
       "get" : {
         "tags" : [ "Notifications" ],
         "summary" : "Your in-app notifications, newest first",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "page",
           "in" : "query",
@@ -2295,7 +2491,7 @@
       "get" : {
         "tags" : [ "Dashboard" ],
         "summary" : "Home screen: balances, this month versus last, top categories, budgets, recent and upcoming",
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -2311,6 +2507,31 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Dashboard"
+                }
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearer" : [ ]
+        } ]
+      }
+    },
+    "/api/v1/categories/prefs" : {
+      "get" : {
+        "tags" : [ "Categories" ],
+        "summary" : "Your pinned and hidden categories; categories not listed are unpinned and shown",
+        "operationId" : "prefs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PrefView"
+                  }
                 }
               }
             }
@@ -2448,7 +2669,7 @@
       "get" : {
         "tags" : [ "Support" ],
         "summary" : "All tickets, newest first (logs only in the single-ticket view)",
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -2638,7 +2859,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
             "type" : "number",
@@ -2679,6 +2900,10 @@
             },
             "maxItems" : 10,
             "minItems" : 0
+          },
+          "debtId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         },
         "required" : [ "amount", "type" ]
@@ -2692,7 +2917,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
             "type" : "number"
@@ -2732,6 +2957,10 @@
               "type" : "string"
             }
           },
+          "debtId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -2751,7 +2980,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
             "type" : "number",
@@ -2812,7 +3041,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
             "type" : "number"
@@ -3028,6 +3257,109 @@
           }
         }
       },
+      "DebtRequest" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "person" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "LENT", "BORROWED" ]
+          },
+          "amount" : {
+            "type" : "number",
+            "minimum" : 1.0E-4
+          },
+          "currency" : {
+            "type" : "string",
+            "pattern" : "[A-Z]{3}"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "settledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "amount", "direction", "person" ]
+      },
+      "DebtView" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "person" : {
+            "type" : "string"
+          },
+          "direction" : {
+            "type" : "string",
+            "enum" : [ "LENT", "BORROWED" ]
+          },
+          "amount" : {
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "occurredAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "settledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "repaid" : {
+            "type" : "number"
+          },
+          "outstanding" : {
+            "type" : "number"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "UpdateCategoryRequest" : {
         "type" : "object",
         "properties" : {
@@ -3066,7 +3398,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "DEBT" ]
           },
           "parentId" : {
             "type" : "string",
@@ -3083,6 +3415,46 @@
           },
           "archived" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "PrefRequest" : {
+        "type" : "object",
+        "properties" : {
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "pinOrder" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0
+          },
+          "hidden" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PrefView" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "pinOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -3389,6 +3761,91 @@
         },
         "required" : [ "id" ]
       },
+      "CategoryPrefItem" : {
+        "type" : "object",
+        "properties" : {
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pinned" : {
+            "type" : "boolean"
+          },
+          "pinOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "categoryId" ]
+      },
+      "DebtItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "person" : {
+            "type" : "string"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "categoryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "occurredAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dueDate" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "settledAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "createdAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "updatedAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deletedAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id" ]
+      },
       "PushRequest" : {
         "type" : "object",
         "properties" : {
@@ -3412,6 +3869,22 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/TransactionItem"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "debts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DebtItem"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "categoryPrefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryPrefItem"
             },
             "maxItems" : 500,
             "minItems" : 0
@@ -3472,6 +3945,10 @@
           "deletedAt" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "debtId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         },
         "required" : [ "id" ]
@@ -3520,6 +3997,50 @@
           }
         }
       },
+      "ItemResultCategoryPrefItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "CONFLICT", "REJECTED", "IMPORTED", "EXISTING", "SKIPPED" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "server" : {
+            "$ref" : "#/components/schemas/CategoryPrefItem"
+          }
+        }
+      },
+      "ItemResultDebtItem" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "CONFLICT", "REJECTED", "IMPORTED", "EXISTING", "SKIPPED" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "server" : {
+            "$ref" : "#/components/schemas/DebtItem"
+          }
+        }
+      },
       "ItemResultTransactionItem" : {
         "type" : "object",
         "properties" : {
@@ -3561,6 +4082,18 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ItemResultTransactionItem"
+            }
+          },
+          "debts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemResultDebtItem"
+            }
+          },
+          "categoryPrefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ItemResultCategoryPrefItem"
             }
           }
         }
@@ -3639,6 +4172,22 @@
             },
             "maxItems" : 5000,
             "minItems" : 0
+          },
+          "debts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DebtItem"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0
+          },
+          "categoryPrefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryPrefItem"
+            },
+            "maxItems" : 1000,
+            "minItems" : 0
           }
         }
       },
@@ -3656,7 +4205,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "DEBT" ]
           },
           "parentId" : {
             "type" : "string",
@@ -4062,6 +4611,18 @@
               "$ref" : "#/components/schemas/TransactionItem"
             }
           },
+          "debts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DebtItem"
+            }
+          },
+          "categoryPrefs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryPrefItem"
+            }
+          },
           "deletedCategoryIds" : {
             "type" : "array",
             "items" : {
@@ -4154,7 +4715,7 @@
           },
           "type" : {
             "type" : "string",
-            "enum" : [ "INCOME", "EXPENSE", "TRANSFER" ]
+            "enum" : [ "INCOME", "EXPENSE", "TRANSFER", "LEND", "BORROW" ]
           },
           "amount" : {
             "type" : "number"

@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -29,7 +30,13 @@ import com.moneytracker.common.error.ApiException;
 import com.moneytracker.common.error.BusinessRuleException;
 import com.moneytracker.common.error.NotFoundException;
 import com.moneytracker.sync.SyncDtos.AccountItem;
+import com.moneytracker.category.CategoryPrefService;
+import com.moneytracker.debt.DebtService;
+import com.moneytracker.debt.DebtService.DebtRequest;
+import com.moneytracker.debt.DebtService.Direction;
 import com.moneytracker.sync.SyncDtos.CategoryItem;
+import com.moneytracker.sync.SyncDtos.CategoryPrefItem;
+import com.moneytracker.sync.SyncDtos.DebtItem;
 import com.moneytracker.sync.SyncDtos.ItemResult;
 import com.moneytracker.sync.SyncDtos.PullResponse;
 import com.moneytracker.sync.SyncDtos.PushRequest;
@@ -66,12 +73,17 @@ public class SyncService {
     private final AccountService accounts;
     private final CategoryService categories;
     private final TransactionService transactions;
+    private final DebtService debts;
+    private final CategoryPrefService prefs;
     private final NamedParameterJdbcTemplate jdbc;
     private final EntityManager em;
     private final TransactionTemplate perItem;
 
     SyncService(AccountService accounts, CategoryService categories, TransactionService transactions,
-            NamedParameterJdbcTemplate jdbc, EntityManager em, PlatformTransactionManager txManager) {
+            DebtService debts, CategoryPrefService prefs, NamedParameterJdbcTemplate jdbc, EntityManager em,
+            PlatformTransactionManager txManager) {
+        this.debts = debts;
+        this.prefs = prefs;
         this.accounts = accounts;
         this.categories = categories;
         this.transactions = transactions;
@@ -98,8 +110,13 @@ public class SyncService {
         List<ItemResult<AccountItem>> accRes = new ArrayList<>(nulls(acc.size()));
         List<ItemResult<CategoryItem>> catRes = new ArrayList<>(nulls(cat.size()));
         List<ItemResult<TransactionItem>> txRes = new ArrayList<>(nulls(tx.size()));
+        List<DebtItem> dbt = req.debtsOrEmpty();
+        List<CategoryPrefItem> prf = req.categoryPrefsOrEmpty();
+        List<ItemResult<DebtItem>> dbtRes = new ArrayList<>(nulls(dbt.size()));
+        List<ItemResult<CategoryPrefItem>> prfRes = new ArrayList<>(nulls(prf.size()));
 
-        // Creates and edits first, parents before children; then transactions; deletes last.
+        // Creates and edits first, parents before children; then debts, transactions and category settings;
+        // deletes last.
         for (int i = 0; i < acc.size(); i++) {
             if (acc.get(i).deletedAt() == null) {
                 accRes.set(i, account(userId, acc.get(i), importing));
@@ -108,8 +125,21 @@ public class SyncService {
         for (int i : parentsFirst(cat)) {
             catRes.set(i, category(userId, cat.get(i), importing));
         }
+        for (int i = 0; i < dbt.size(); i++) {
+            if (dbt.get(i).deletedAt() == null) {
+                dbtRes.set(i, debt(userId, dbt.get(i), importing));
+            }
+        }
         for (int i = 0; i < tx.size(); i++) {
             txRes.set(i, transaction(userId, tx.get(i), importing));
+        }
+        for (int i = 0; i < prf.size(); i++) {
+            prfRes.set(i, categoryPref(userId, prf.get(i), importing));
+        }
+        for (int i = 0; i < dbt.size(); i++) {
+            if (dbt.get(i).deletedAt() != null) {
+                dbtRes.set(i, debt(userId, dbt.get(i), importing));
+            }
         }
         List<Integer> catDeletes = new ArrayList<>();
         for (int i = 0; i < cat.size(); i++) {
@@ -125,7 +155,7 @@ public class SyncService {
                 accRes.set(i, account(userId, acc.get(i), importing));
             }
         }
-        return new PushResponse(accRes, catRes, txRes);
+        return new PushResponse(accRes, catRes, txRes, dbtRes, prfRes);
     }
 
     private ItemResult<AccountItem> account(UUID userId, AccountItem item, boolean importing) {
@@ -270,12 +300,80 @@ public class SyncService {
         });
     }
 
+    private ItemResult<DebtItem> debt(UUID userId, DebtItem item, boolean importing) {
+        return guarded(item.id(), () -> readDebt(item.id()), () -> {
+            Owner row = lock("debts", item.id());
+            if (row == null) {
+                if (item.deletedAt() != null) {
+                    return result(item.id(), importing ? Status.SKIPPED : Status.ACCEPTED, null, null);
+                }
+                debts.create(userId, debtRequest(item));
+                return created(item.id(), importing, false, readDebt(item.id()));
+            }
+            if (!row.userId().equals(userId)) {
+                return result(item.id(), Status.REJECTED, "id-taken", null);
+            }
+            DebtItem server = readDebt(item.id());
+            if (importing) {
+                return result(item.id(), Status.EXISTING, null, server);
+            }
+            if (sameDebt(item, server)) {
+                return result(item.id(), Status.ACCEPTED, null, server);
+            }
+            if (row.version() != item.version()) {
+                return result(item.id(), Status.CONFLICT, null, server);
+            }
+            if (server.deletedAt() != null) {
+                throw ApiException.conflict("deleted", "This debt was deleted.");
+            }
+            if (item.deletedAt() != null) {
+                debts.delete(userId, item.id());
+            } else {
+                debts.update(userId, item.id(), debtRequest(item));
+            }
+            return result(item.id(), Status.ACCEPTED, null, readDebt(item.id()));
+        });
+    }
+
+    private static DebtRequest debtRequest(DebtItem item) {
+        require(item.person() != null && !item.person().isBlank() && item.direction() != null
+                && item.amount() != null && item.amount() > 0, "person, direction and a positive amount");
+        return new DebtRequest(item.id(), item.person(), Direction.valueOf(item.direction()), money(item.amount()),
+                item.currency(), item.categoryId(),
+                item.occurredAt() == null ? null : Instant.ofEpochMilli(item.occurredAt()),
+                item.dueDate() == null || item.dueDate().isBlank() ? null : LocalDate.parse(item.dueDate()),
+                item.note(), item.settledAt() == null ? null : Instant.ofEpochMilli(item.settledAt()));
+    }
+
+    private ItemResult<CategoryPrefItem> categoryPref(UUID userId, CategoryPrefItem item, boolean importing) {
+        UUID id = item.categoryId();
+        return guarded(id, () -> readPref(userId, id), () -> {
+            List<Long> row = jdbc.queryForList(
+                    "SELECT version FROM category_prefs WHERE user_id = :user AND category_id = :id FOR UPDATE",
+                    Map.of("user", userId, "id", id), Long.class);
+            CategoryPrefItem server = row.isEmpty() ? null : readPref(userId, id);
+            if (server != null && importing) {
+                return result(id, Status.EXISTING, null, server);
+            }
+            if (server != null && server.pinned() == item.pinned() && server.pinOrder() == item.pinOrder()
+                    && server.hidden() == item.hidden()) {
+                return result(id, Status.ACCEPTED, null, server);
+            }
+            if (server != null && server.version() != item.version()) {
+                return result(id, Status.CONFLICT, null, server);
+            }
+            prefs.set(userId, id, new CategoryPrefService.PrefRequest(item.pinned(), item.pinOrder(), item.hidden()));
+            return server == null ? created(id, importing, false, readPref(userId, id))
+                    : result(id, Status.ACCEPTED, null, readPref(userId, id));
+        });
+    }
+
     private static TransactionRequest request(TransactionItem item, List<String> tags) {
         require(item.type() != null && item.amount() != null && item.amount() > 0, "type and a positive amount");
         return new TransactionRequest(item.id(), TransactionType.valueOf(item.type()), money(item.amount()),
                 item.sourceAccountId(), item.destinationAccountId(), item.categoryId(),
                 item.occurredAt() == null ? null : Instant.ofEpochMilli(item.occurredAt()), item.payee(), item.note(),
-                tags);
+                tags, item.debtId());
     }
 
     /** Runs one item in its own transaction; a broken rule becomes REJECTED with the server's row, if any. */
@@ -319,7 +417,7 @@ public class SyncService {
     }
 
     private Owner lock(String table, UUID id) {
-        // table is one of three fixed names, never user input
+        // table is one of four fixed names, never user input
         List<Owner> rows = jdbc.query("SELECT user_id, version FROM " + table + " WHERE id = :id FOR UPDATE",
                 Map.of("id", id), (rs, i) -> new Owner(rs.getObject(1, UUID.class), rs.getLong(2)));
         return rows.isEmpty() ? null : rows.get(0);
@@ -409,6 +507,17 @@ public class SyncService {
                 && Objects.equals(a.destinationAccountId(), s.destinationAccountId())
                 && Objects.equals(a.categoryId(), s.categoryId()) && Objects.equals(a.occurredAt(), s.occurredAt())
                 && Objects.equals(blank(a.payee()), s.payee()) && Objects.equals(blank(a.note()), s.note())
+                && Objects.equals(a.debtId(), s.debtId())
+                && (a.deletedAt() == null) == (s.deletedAt() == null);
+    }
+
+    private static boolean sameDebt(DebtItem a, DebtItem s) {
+        return Objects.equals(a.person() == null ? null : a.person().trim(), s.person())
+                && Objects.equals(a.direction(), s.direction()) && Objects.equals(a.amount(), s.amount())
+                && (a.currency() == null || a.currency().equals(s.currency()))
+                && Objects.equals(a.categoryId(), s.categoryId()) && Objects.equals(a.occurredAt(), s.occurredAt())
+                && Objects.equals(blank(a.dueDate()), s.dueDate()) && Objects.equals(blank(a.note()), s.note())
+                && Objects.equals(a.settledAt(), s.settledAt())
                 && (a.deletedAt() == null) == (s.deletedAt() == null);
     }
 
@@ -444,6 +553,11 @@ public class SyncService {
                     SELECT 'transaction', id, sync_xid, sync_seq, deleted_at IS NOT NULL
                       FROM transactions WHERE user_id = :user
                     UNION ALL
+                    SELECT 'debt', id, sync_xid, sync_seq, deleted_at IS NOT NULL FROM debts WHERE user_id = :user
+                    UNION ALL
+                    SELECT 'category-pref', category_id, sync_xid, sync_seq, false
+                      FROM category_prefs WHERE user_id = :user
+                    UNION ALL
                     SELECT 'category-deleted', id, sync_xid, sync_seq, true FROM category_tombstones WHERE user_id = :user
                 ) c
                 WHERE (x, s) > (CAST(:cx AS text)::xid8, :cs) AND x < CAST(:xmin AS text)::xid8
@@ -468,6 +582,7 @@ public class SyncService {
         List<UUID> cat = ids(changes, "category");
         List<UUID> tx = ids(changes, "transaction");
         return new PullResponse(readAccounts(acc), readCategories(cat), readTransactions(tx),
+                readDebts(ids(changes, "debt")), readPrefs(userId, ids(changes, "category-pref")),
                 ids(changes, "category-deleted"), next, more);
     }
 
@@ -526,14 +641,57 @@ public class SyncService {
         }
         return jdbc.query("""
                 SELECT id, version, type, amount, currency, source_account_id, destination_account_id, category_id,
-                       occurred_at, payee, note, created_at, updated_at, deleted_at
+                       occurred_at, payee, note, created_at, updated_at, deleted_at, debt_id
                 FROM transactions WHERE id IN (:ids) ORDER BY sync_xid, sync_seq""", Map.of("ids", ids),
                 (rs, i) -> new TransactionItem(rs.getObject("id", UUID.class), rs.getLong("version"),
                         rs.getString("type"), paise(rs.getBigDecimal("amount")), rs.getString("currency"),
                         rs.getObject("source_account_id", UUID.class),
                         rs.getObject("destination_account_id", UUID.class), rs.getObject("category_id", UUID.class),
                         millis(rs, "occurred_at"), rs.getString("payee"), rs.getString("note"),
-                        millis(rs, "created_at"), millis(rs, "updated_at"), millis(rs, "deleted_at")));
+                        millis(rs, "created_at"), millis(rs, "updated_at"), millis(rs, "deleted_at"),
+                        rs.getObject("debt_id", UUID.class)));
+    }
+
+    private DebtItem readDebt(UUID id) {
+        List<DebtItem> rows = readDebts(List.of(id));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private List<DebtItem> readDebts(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("""
+                SELECT id, version, person, direction, amount, currency, category_id, occurred_at, due_date, note,
+                       settled_at, created_at, updated_at, deleted_at
+                FROM debts WHERE id IN (:ids) ORDER BY sync_xid, sync_seq""", Map.of("ids", ids),
+                (rs, i) -> {
+                    LocalDate due = rs.getObject("due_date", LocalDate.class);
+                    return new DebtItem(rs.getObject("id", UUID.class), rs.getLong("version"), rs.getString("person"),
+                            rs.getString("direction"), paise(rs.getBigDecimal("amount")),
+                            rs.getString("currency").trim(), rs.getObject("category_id", UUID.class),
+                            millis(rs, "occurred_at"), due == null ? null : due.toString(), rs.getString("note"),
+                            millis(rs, "settled_at"), millis(rs, "created_at"), millis(rs, "updated_at"),
+                            millis(rs, "deleted_at"));
+                });
+    }
+
+    private CategoryPrefItem readPref(UUID userId, UUID categoryId) {
+        List<CategoryPrefItem> rows = readPrefs(userId, List.of(categoryId));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private List<CategoryPrefItem> readPrefs(UUID userId, Collection<UUID> categoryIds) {
+        if (categoryIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query("""
+                SELECT category_id, version, pinned, pin_order, hidden, updated_at FROM category_prefs
+                WHERE user_id = :user AND category_id IN (:ids) ORDER BY sync_xid, sync_seq""",
+                Map.of("user", userId, "ids", categoryIds),
+                (rs, i) -> new CategoryPrefItem(rs.getObject("category_id", UUID.class), rs.getLong("version"),
+                        rs.getBoolean("pinned"), rs.getInt("pin_order"), rs.getBoolean("hidden"),
+                        millis(rs, "updated_at")));
     }
 
     // ---------- units ----------

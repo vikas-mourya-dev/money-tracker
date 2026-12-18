@@ -72,6 +72,8 @@ public class PrivacyService {
                 SELECT a.id, a.transaction_id, a.file_name, a.content_type, a.size_bytes, a.created_at
                 FROM attachments a JOIN transactions t ON t.id = a.transaction_id
                 WHERE t.user_id = ? ORDER BY a.created_at""", userId));
+        out.put("debts", rows("SELECT * FROM debts WHERE user_id = ? ORDER BY occurred_at", userId));
+        out.put("categoryPrefs", rows("SELECT * FROM category_prefs WHERE user_id = ? ORDER BY category_id", userId));
         out.put("budgets", rows("SELECT * FROM budgets WHERE user_id = ? ORDER BY created_at", userId));
         out.put("recurringRules", rows("SELECT * FROM recurring_rules WHERE user_id = ? ORDER BY created_at", userId));
         out.put("savingsGoals", rows("SELECT * FROM savings_goals WHERE user_id = ? ORDER BY created_at", userId));

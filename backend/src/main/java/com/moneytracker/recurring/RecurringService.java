@@ -228,6 +228,9 @@ public class RecurringService {
 
     private void apply(UUID userId, RecurringRule r, RecurringRequest req) {
         TransactionType type = req.type();
+        if (type == TransactionType.LEND || type == TransactionType.BORROW) {
+            throw ApiException.badRequest("invalid-type", "Lending and borrowing cannot repeat.");
+        }
         boolean needsSource = type != TransactionType.INCOME;
         boolean needsDestination = type != TransactionType.EXPENSE;
         if (needsSource != (req.sourceAccountId() != null) || needsDestination != (req.destinationAccountId() != null)) {
@@ -235,6 +238,7 @@ public class RecurringService {
                 case INCOME -> "Recurring income needs a destination account and no source.";
                 case EXPENSE -> "A recurring expense needs a source account and no destination.";
                 case TRANSFER -> "A recurring transfer needs a source and a destination account.";
+                case LEND, BORROW -> "Lending and borrowing cannot repeat.";
             });
         }
         Account src = needsSource ? accounts.usable(userId, req.sourceAccountId(), "source") : null;
@@ -243,9 +247,6 @@ public class RecurringService {
             throw ApiException.badRequest("same-account", "A transfer needs two different accounts.");
         }
         if (req.categoryId() != null) {
-            if (type == TransactionType.TRANSFER) {
-                throw ApiException.badRequest("invalid-category", "Transfers do not have a category.");
-            }
             categories.usable(userId, req.categoryId(), type.categoryType());
         }
         if (req.endAt() != null && req.startAt() != null && req.endAt().isBefore(req.startAt())) {

@@ -175,7 +175,7 @@ public class CsvService {
         UUID source = type == TransactionType.INCOME || from.isEmpty() ? null : account(userId, from);
         UUID destination = type == TransactionType.EXPENSE || to.isEmpty() ? null : account(userId, to);
         String categoryName = get(rec, "category");
-        UUID category = categoryName.isEmpty() || type == TransactionType.TRANSFER ? null
+        UUID category = categoryName.isEmpty() ? null
                 : category(userId, categoryName, type.categoryType());
         String tags = get(rec, "tags");
         return new TransactionRequest(null, type, amount, source, destination, category,

@@ -33,7 +33,16 @@ public final class TransactionDtos {
             Instant occurredAt,
             @Size(max = 150) String payee,
             @Size(max = 500) String note,
-            @Size(max = 10) List<@Size(min = 1, max = 50) String> tags) {
+            @Size(max = 10) List<@Size(min = 1, max = 50) String> tags,
+            UUID debtId) {
+
+        /** Without a debt: income, expense and transfer. */
+        public TransactionRequest(UUID id, TransactionType type, BigDecimal amount, UUID sourceAccountId,
+                UUID destinationAccountId, UUID categoryId, Instant occurredAt, String payee, String note,
+                List<String> tags) {
+            this(id, type, amount, sourceAccountId, destinationAccountId, categoryId, occurredAt, payee, note, tags,
+                    null);
+        }
     }
 
     public record BulkTransactionRequest(@NotEmpty @Size(max = 500) List<@Valid TransactionRequest> transactions) {
@@ -52,6 +61,7 @@ public final class TransactionDtos {
             String payee,
             String note,
             List<String> tags,
+            UUID debtId,
             Instant createdAt,
             Instant updatedAt) {
 
@@ -59,7 +69,7 @@ public final class TransactionDtos {
             return new TransactionView(t.getId(), t.getType(), t.getAmount(), t.getCurrency(),
                     t.getSourceAccountId(), t.getDestinationAccountId(), t.getCategoryId(), t.getRecurringRuleId(),
                     t.getOccurredAt(), t.getPayee(), t.getNote(), t.getTags().stream().map(Tag::getName).toList(),
-                    t.getCreatedAt(), t.getUpdatedAt());
+                    t.getDebtId(), t.getCreatedAt(), t.getUpdatedAt());
         }
     }
 
