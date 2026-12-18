@@ -37,6 +37,12 @@ import com.vbm.money.tracker.core.designsystem.chart.BarChart
 import com.vbm.money.tracker.core.designsystem.chart.BarGroup
 import com.vbm.money.tracker.core.designsystem.chart.DonutChart
 import com.vbm.money.tracker.core.designsystem.component.AmountText
+import com.vbm.money.tracker.core.designsystem.component.BudgetBar
+import com.vbm.money.tracker.core.designsystem.component.budgetColor
+import com.vbm.money.tracker.core.designsystem.component.formatMoney
+import com.vbm.money.tracker.core.model.BudgetProgress
+import com.vbm.money.tracker.core.model.TransactionType
+import com.vbm.money.tracker.core.model.UpcomingPayment
 import com.vbm.money.tracker.core.designsystem.component.CategoryIcon
 import com.vbm.money.tracker.core.designsystem.component.CategoryShareRow
 import com.vbm.money.tracker.core.designsystem.component.EmptyState
@@ -44,7 +50,6 @@ import com.vbm.money.tracker.core.designsystem.component.PeriodSwitcher
 import com.vbm.money.tracker.core.designsystem.component.SectionCard
 import com.vbm.money.tracker.core.designsystem.component.categorySlices
 import com.vbm.money.tracker.core.designsystem.component.describeShares
-import com.vbm.money.tracker.core.designsystem.component.formatMoney
 import com.vbm.money.tracker.core.designsystem.icon.ScribbleIcons
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTheme
 import com.vbm.money.tracker.core.designsystem.theme.Spacing
@@ -58,6 +63,8 @@ import java.util.Locale
 fun DashboardScreen(
     onAdd: () -> Unit,
     onOpenReports: () -> Unit,
+    onOpenBudgets: () -> Unit,
+    onOpenRecurring: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
@@ -69,8 +76,60 @@ fun DashboardScreen(
             onNext = viewModel::nextMonth,
             onAdd = onAdd,
             onOpenReports = onOpenReports,
+            onOpenBudgets = onOpenBudgets,
+            onOpenRecurring = onOpenRecurring,
             modifier = modifier,
         )
+    }
+}
+
+@Composable
+private fun BudgetsCard(budgets: List<BudgetProgress>, onOpen: () -> Unit) {
+    SectionCard(
+        title = stringResource(R.string.feature_dashboard_budgets),
+        trailing = { TextButton(onClick = onOpen) { Text(stringResource(R.string.feature_dashboard_see_all)) } },
+    ) {
+        budgets.take(3).forEach { p ->
+            val name = p.budget.categoryName ?: stringResource(R.string.feature_dashboard_all_spending)
+            val spentOf = stringResource(R.string.feature_dashboard_spent_of, formatMoney(p.spent), formatMoney(p.budget.amount))
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Row {
+                    Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(
+                        stringResource(R.string.feature_dashboard_percent, p.percentUsed),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = budgetColor(p),
+                    )
+                }
+                BudgetBar(p, "$name: $spentOf", height = 8.dp)
+                Text(spentOf, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingCard(upcoming: List<UpcomingPayment>, onOpen: () -> Unit) {
+    SectionCard(
+        title = stringResource(R.string.feature_dashboard_upcoming),
+        trailing = { TextButton(onClick = onOpen) { Text(stringResource(R.string.feature_dashboard_see_all)) } },
+    ) {
+        upcoming.take(4).forEach { u ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(u.payee ?: stringResource(R.string.feature_dashboard_recurring_payment), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        u.runAt.atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(dayFormat),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AmountText(
+                    if (u.type == TransactionType.EXPENSE) -u.amount else u.amount,
+                    color = if (u.type == TransactionType.EXPENSE) MoneyTheme.money.expense else MoneyTheme.money.income,
+                )
+            }
+        }
     }
 }
 
@@ -84,6 +143,8 @@ internal fun DashboardContent(
     onNext: () -> Unit,
     onAdd: () -> Unit,
     onOpenReports: () -> Unit,
+    onOpenBudgets: () -> Unit = {},
+    onOpenRecurring: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val report = state.report
@@ -100,6 +161,8 @@ internal fun DashboardContent(
             )
         }
         item { NetWorthCard(state.netWorth, state.accounts) }
+        if (state.budgets.isNotEmpty()) item(key = "budgets") { BudgetsCard(state.budgets, onOpenBudgets) }
+        if (state.upcoming.isNotEmpty()) item(key = "upcoming") { UpcomingCard(state.upcoming, onOpenRecurring) }
         item {
             PeriodSwitcher(
                 label = state.month.format(monthFormat),

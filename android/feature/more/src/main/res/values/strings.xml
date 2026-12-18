@@ -5,13 +5,12 @@
     <string name="feature_more_sources_sub">Cash, bank, cards, wallets and default source</string>
     <string name="feature_more_categories">Categories</string>
     <string name="feature_more_categories_sub">Create your own expense and income categories</string>
-    <string name="feature_more_budgets">Budgets and goals</string>
-    <string name="feature_more_budgets_sub">Monthly limits and savings goals</string>
+    <string name="feature_more_budgets">Budgets</string>
+    <string name="feature_more_budgets_sub">Spending limits for a week, month or year</string>
     <string name="feature_more_recurring">Recurring</string>
     <string name="feature_more_recurring_sub">Rent, salary, subscriptions</string>
     <string name="feature_more_support">Help and support</string>
     <string name="feature_more_support_sub">FAQ, contact us, report a bug</string>
-    <string name="feature_more_soon">Soon</string>
     <string name="feature_more_appearance">Appearance</string>
     <string name="feature_more_app">App</string>
     <string name="feature_more_settings">Settings</string>

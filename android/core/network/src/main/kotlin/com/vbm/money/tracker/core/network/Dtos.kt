@@ -211,3 +211,72 @@ data class SupportTicketRequest(
 
 @Serializable
 data class SupportTicketDto(val id: String, val createdAt: String? = null)
+
+// ---- Budgets and recurring rules (M4). Amounts are decimal rupees, times ISO-8601. ----
+
+@Serializable
+data class BudgetDto(
+    val id: String,
+    val categoryId: String? = null,
+    val categoryName: String? = null,
+    val period: String,
+    val amount: Double,
+    val currency: String = "INR",
+    val alertThresholdPct: Int = 80,
+    val active: Boolean = true,
+)
+
+@Serializable
+data class BudgetRequest(
+    val id: String? = null,
+    val categoryId: String?,
+    val period: String,
+    val amount: Double,
+    val alertThresholdPct: Int,
+    val active: Boolean = true,
+)
+
+@Serializable
+data class RecurringDto(
+    val id: String,
+    val type: String,
+    val amount: Double,
+    val currency: String = "INR",
+    val sourceAccountId: String? = null,
+    val destinationAccountId: String? = null,
+    val categoryId: String? = null,
+    val payee: String? = null,
+    val note: String? = null,
+    val frequency: String,
+    val interval: Int = 1,
+    val nextRunAt: String? = null,
+    val endAt: String? = null,
+    val active: Boolean = true,
+)
+
+@Serializable
+data class RecurringRequest(
+    val id: String? = null,
+    val type: String,
+    val amount: Double,
+    val sourceAccountId: String?,
+    val destinationAccountId: String?,
+    val categoryId: String?,
+    val payee: String?,
+    val note: String?,
+    val frequency: String,
+    val interval: Int,
+    val startAt: String?,
+    val endAt: String? = null,
+    val active: Boolean,
+)
+
+@Serializable
+data class UpcomingDto(
+    val ruleId: String,
+    val runAt: String,
+    val type: String,
+    val amount: Double,
+    val currency: String = "INR",
+    val payee: String? = null,
+)

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feature_planning_back">Back</string>
+
+    <string name="feature_planning_budgets">Budgets</string>
+    <string name="feature_planning_add_budget">Add budget</string>
+    <string name="feature_planning_edit_budget">Edit budget</string>
+    <string name="feature_planning_all_spending">All spending</string>
+    <string name="feature_planning_budget_category">Category</string>
+    <string name="feature_planning_budget_amount">Limit</string>
+    <string name="feature_planning_budget_alert">Alert me at %1$d%%</string>
+    <string name="feature_planning_period_weekly">Weekly</string>
+    <string name="feature_planning_period_monthly">Monthly</string>
+    <string name="feature_planning_period_yearly">Yearly</string>
+    <string name="feature_planning_this_week">This week</string>
+    <string name="feature_planning_this_month">This month</string>
+    <string name="feature_planning_this_year">This year</string>
+    <string name="feature_planning_period_span">%1$s · %2$s to %3$s</string>
+    <string name="feature_planning_spent_of">%1$s of %2$s</string>
+    <string name="feature_planning_left">%1$s left</string>
+    <string name="feature_planning_over">%1$s over</string>
+    <string name="feature_planning_percent">%1$d%%</string>
+    <string name="feature_planning_save">Save</string>
+    <string name="feature_planning_delete">Delete</string>
+    <string name="feature_planning_budgets_empty_title">No budgets yet</string>
+    <string name="feature_planning_budgets_empty">Set a limit for a month, week or year and watch it fill up as you spend.</string>
+    <string name="feature_planning_budgets_guest">As a guest you get one budget on all spending. Sign in to set a budget per category and get alerts.</string>
+    <string name="feature_planning_limit_title">One budget as a guest</string>
+    <string name="feature_planning_limit_message">Guests get one budget on all spending. Sign in for a budget per category, alerts and sync across phones.</string>
+    <string name="feature_planning_ok">OK</string>
+    <string name="feature_planning_sign_in">Sign in</string>
+    <string name="feature_planning_offline">Can\'t reach the server. Budgets and recurring payments change only online.</string>
+
+    <string name="feature_planning_recurring">Recurring</string>
+    <string name="feature_planning_add_recurring">Add recurring</string>
+    <string name="feature_planning_edit_recurring">Edit recurring</string>
+    <string name="feature_planning_recurring_guest_title">Recurring needs an account</string>
+    <string name="feature_planning_recurring_guest">Rent, salary and subscriptions are added for you by the server on schedule, even when your phone is off. Sign in to use them.</string>
+    <string name="feature_planning_recurring_empty_title">Nothing repeats yet</string>
+    <string name="feature_planning_recurring_empty">Add rent, salary or a subscription once and it\'s added for you every time.</string>
+    <string name="feature_planning_upcoming">Coming up in 30 days</string>
+    <string name="feature_planning_rules">Your rules</string>
+    <string name="feature_planning_load_failed">Couldn\'t load recurring payments. Tap to try again.</string>
+    <string name="feature_planning_paused">Paused</string>
+    <string name="feature_planning_next">Next %1$s</string>
+    <string name="feature_planning_freq_daily">Daily</string>
+    <string name="feature_planning_freq_weekly">Weekly</string>
+    <string name="feature_planning_freq_monthly">Monthly</string>
+    <string name="feature_planning_freq_yearly">Yearly</string>
+    <plurals name="feature_planning_every_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="feature_planning_every_weeks">
+        <item quantity="one">Every week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="feature_planning_every_months">
+        <item quantity="one">Every month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="feature_planning_every_years">
+        <item quantity="one">Every year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+    <string name="feature_planning_type_expense">Expense</string>
+    <string name="feature_planning_type_income">Income</string>
+    <string name="feature_planning_type_transfer">Transfer</string>
+    <string name="feature_planning_amount">Amount</string>
+    <string name="feature_planning_payee">Name, for example Rent</string>
+    <string name="feature_planning_from">From</string>
+    <string name="feature_planning_to">Into</string>
+    <string name="feature_planning_choose">Choose</string>
+    <string name="feature_planning_category">Category</string>
+    <string name="feature_planning_repeat">Repeats</string>
+    <string name="feature_planning_interval">Every</string>
+    <string name="feature_planning_first">First on %1$s</string>
+    <string name="feature_planning_pick_date">Change date</string>
+    <string name="feature_planning_cancel">Cancel</string>
+    <string name="feature_planning_pause">Pause %1$s</string>
+</resources>

@@ -38,7 +38,7 @@ class GuestImporterTest {
         local = LocalDataRepository(db, kit.prefs)
         val accounts = AccountRepository(db, env, guestMode)
         val engine = SyncEngine(db, kit.api, kit.sessions, env, accounts, kit.prefs)
-        importer = GuestImporter(db, kit.api, engine, local, kit.prefs)
+        importer = GuestImporter(db, kit.api, engine, local, kit.prefs, BudgetRepository(db, kit.api, env, FakeAccountMode(guest = false)))
     }
 
     @After

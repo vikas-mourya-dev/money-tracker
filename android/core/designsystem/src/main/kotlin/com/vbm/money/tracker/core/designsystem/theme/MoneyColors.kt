@@ -15,6 +15,8 @@ data class MoneyColors(
     val transfer: Color,
     val incomeContainer: Color,
     val expenseContainer: Color,
+    /** A budget near its limit: amber, between fine and over. */
+    val warning: Color = Color(0xFFB26A00),
 )
 
 val LightMoneyColors = MoneyColors(
@@ -31,6 +33,7 @@ val DarkMoneyColors = MoneyColors(
     transfer = Color(0xFF9FA8FF),
     incomeContainer = Color(0xFF173B22),
     expenseContainer = Color(0xFF4A1C1A),
+    warning = Color(0xFFFFB74D),
 )
 
 val LocalMoneyColors = staticCompositionLocalOf { LightMoneyColors }

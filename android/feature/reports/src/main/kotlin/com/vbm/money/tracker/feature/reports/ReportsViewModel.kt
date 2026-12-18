@@ -45,6 +45,11 @@ data class ReportsUiState(
 
 data class CsvExport(val fileName: String, val content: String)
 
+/** A PDF to draw and share: the report on screen and its transactions. */
+data class PdfExport(val fileName: String, val report: com.vbm.money.tracker.core.model.Report, val lines: List<com.vbm.money.tracker.core.model.ExportLine>)
+
+enum class ExportFormat { CSV, PDF }
+
 private data class Selection(val period: ReportPeriod, val span: DateSpan, val tab: ReportTab)
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,10 +60,10 @@ class ReportsViewModel @Inject constructor(
     private val selection = MutableStateFlow(
         Selection(ReportPeriod.MONTH, DateSpan.month(YearMonth.from(reports.today())), ReportTab.SPENDING),
     )
-    private val exports = Channel<CsvExport>(Channel.BUFFERED)
+    private val exports = Channel<Any>(Channel.BUFFERED)
 
-    /** A CSV ready to share; the screen writes it to a file and opens the share sheet. */
-    val exportEvents: Flow<CsvExport> = exports.receiveAsFlow()
+    /** A [CsvExport] or [PdfExport] ready to share; the screen writes the file and opens the share sheet. */
+    val exportEvents: Flow<Any> = exports.receiveAsFlow()
 
     val state: StateFlow<ReportsUiState?> = selection.flatMapLatest { sel ->
         combine(
@@ -97,10 +102,17 @@ class ReportsViewModel @Inject constructor(
 
     fun setTab(tab: ReportTab) = selection.update { it.copy(tab = tab) }
 
-    fun exportCsv() {
+    fun export(format: ExportFormat) {
         val span = selection.value.span
+        val report = state.value?.report ?: return
         viewModelScope.launch {
-            exports.send(CsvExport("money-tracker-${span.start}-to-${span.end}.csv", reports.exportCsv(span)))
+            val name = "money-tracker-${span.start}-to-${span.end}"
+            exports.send(
+                when (format) {
+                    ExportFormat.CSV -> CsvExport("$name.csv", reports.exportCsv(span))
+                    ExportFormat.PDF -> PdfExport("$name.pdf", report, reports.exportLines(span))
+                },
+            )
         }
     }
 

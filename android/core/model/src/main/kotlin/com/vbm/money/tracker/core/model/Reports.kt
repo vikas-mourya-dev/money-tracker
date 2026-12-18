@@ -96,3 +96,15 @@ data class Report(
     val savingsRatePercent: Int?
         get() = if (totals.income <= 0) null else ((net * 100) / totals.income).toInt().coerceIn(-999, 100)
 }
+
+/** One transaction as it appears in an exported file. Amount is in paise, always positive. */
+data class ExportLine(
+    val date: java.time.LocalDate,
+    val type: TransactionType,
+    val amount: Long,
+    val category: String?,
+    val from: String?,
+    val to: String?,
+    val payee: String?,
+    val note: String?,
+)

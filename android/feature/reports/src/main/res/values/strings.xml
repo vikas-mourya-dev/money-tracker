@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="feature_reports_title">Reports</string>
-    <string name="feature_reports_export">Export CSV</string>
+    <string name="feature_reports_export">Export</string>
     <string name="feature_reports_share_title">Share report</string>
     <string name="feature_reports_week">Week</string>
     <string name="feature_reports_month">Month</string>
@@ -35,4 +35,15 @@
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
     </plurals>
+    <string name="feature_reports_export_csv">CSV for spreadsheets</string>
+    <string name="feature_reports_export_pdf">PDF report</string>
+    <string name="feature_reports_pdf_title">Money Tracker report</string>
+    <string name="feature_reports_pdf_spending">Spending</string>
+    <string name="feature_reports_pdf_by_category">Spending by category</string>
+    <string name="feature_reports_pdf_by_source">Sources</string>
+    <string name="feature_reports_pdf_transactions">Transactions</string>
+    <string name="feature_reports_pdf_in">In</string>
+    <string name="feature_reports_pdf_out">Out</string>
+    <string name="feature_reports_pdf_page">Page %1$d</string>
+    <string name="feature_reports_pdf_uncategorised">Uncategorised</string>
 </resources>
