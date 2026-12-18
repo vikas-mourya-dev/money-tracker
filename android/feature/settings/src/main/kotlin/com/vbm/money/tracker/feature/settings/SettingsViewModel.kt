@@ -3,6 +3,7 @@ package com.vbm.money.tracker.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vbm.money.tracker.core.data.AccountSettingsRepository
+import com.vbm.money.tracker.core.data.CurrencyRepository
 import com.vbm.money.tracker.core.data.LocalDataRepository
 import com.vbm.money.tracker.core.data.ReportRepository
 import com.vbm.money.tracker.core.data.SessionRepository
@@ -11,6 +12,7 @@ import com.vbm.money.tracker.core.model.AlertSettings
 import com.vbm.money.tracker.core.model.AppLockSettings
 import com.vbm.money.tracker.core.model.Profile
 import com.vbm.money.tracker.core.model.SignedInUser
+import com.vbm.money.tracker.core.model.SyncFrequency
 import com.vbm.money.tracker.core.network.ApiError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -31,6 +33,7 @@ import javax.inject.Inject
 /** A short message after an action, shown in a snackbar. */
 sealed interface SettingsNotice {
     data object Saved : SettingsNotice
+    data class CurrencyChanged(val code: String) : SettingsNotice
     data object PasswordChanged : SettingsNotice
     data object Offline : SettingsNotice
     data class Server(val message: String) : SettingsNotice
@@ -55,6 +58,9 @@ data class SettingsUiState(
     val account: AccountPart = AccountPart(),
     val appLock: AppLockSettings = AppLockSettings(),
     val phoneNotifications: Boolean = true,
+    /** ISO code of the currency amounts are shown in. */
+    val currency: String = com.vbm.money.tracker.core.model.Currencies.DEFAULT,
+    val syncFrequency: SyncFrequency = SyncFrequency.DEFAULT,
     val busy: Boolean = false,
     val notice: SettingsNotice? = null,
     /** Set when deleting the account failed because of the password, shown in the dialog. */
@@ -70,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private val prefs: UserPreferencesRepository,
     private val reports: ReportRepository,
     private val local: LocalDataRepository,
+    private val currency: CurrencyRepository,
 ) : ViewModel() {
     private val server = MutableStateFlow(AccountPart())
     private val transient = MutableStateFlow(Transient())
@@ -80,9 +87,13 @@ class SettingsViewModel @Inject constructor(
     private data class Transient(val busy: Boolean = false, val notice: SettingsNotice? = null, val deleteError: String? = null)
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        sessions.user, server, prefs.appLock, prefs.phoneNotifications, transient,
-    ) { user, part, lock, phone, t ->
-        SettingsUiState(user, if (user == null) AccountPart() else part, lock, phone, t.busy, t.notice, t.deleteError)
+        combine(sessions.user, server, prefs.appLock, prefs.phoneNotifications, currency.current) { user, part, lock, phone, code ->
+            SettingsUiState(user, if (user == null) AccountPart() else part, lock, phone, code)
+        },
+        transient,
+        prefs.syncFrequency,
+    ) { base, t, frequency ->
+        base.copy(syncFrequency = frequency, busy = t.busy, notice = t.notice, deleteError = t.deleteError)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -128,6 +139,17 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    /** Relabels every amount in the new currency; numbers stay as they are, nothing is converted. */
+    fun changeCurrency(code: String) {
+        if (code == uiState.value.currency) return
+        act {
+            currency.change(code)
+            SettingsNotice.CurrencyChanged(code)
+        }
+    }
+
+    fun setSyncFrequency(frequency: SyncFrequency) = viewModelScope.launch { prefs.setSyncFrequency(frequency) }
 
     fun setAppLock(on: Boolean) = viewModelScope.launch { prefs.setAppLock(on) }
 

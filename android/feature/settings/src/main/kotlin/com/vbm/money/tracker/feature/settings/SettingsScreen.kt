@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -26,8 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedSecureTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -46,9 +50,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -63,6 +70,8 @@ import com.vbm.money.tracker.core.designsystem.theme.Spacing
 import com.vbm.money.tracker.core.designsystem.util.shareTextFile
 import com.vbm.money.tracker.core.model.AlertSettings
 import com.vbm.money.tracker.core.model.AppLockSettings
+import com.vbm.money.tracker.core.model.Currencies
+import com.vbm.money.tracker.core.model.SyncFrequency
 import com.vbm.money.tracker.core.model.SummaryEmails
 import java.math.BigDecimal
 
@@ -88,6 +97,8 @@ data class SettingsActions(
     val onDeleteAccount: (password: String?, confirm: String?) -> Unit = { _, _ -> },
     val onClearDeleteError: () -> Unit = {},
     val onErase: () -> Unit = {},
+    val onCurrency: (String) -> Unit = {},
+    val onSyncFrequency: (SyncFrequency) -> Unit = {},
 )
 
 @Composable
@@ -140,6 +151,8 @@ fun SettingsScreen(onBack: () -> Unit, onStartOver: () -> Unit, viewModel: Setti
             onDeleteAccount = viewModel::deleteAccount,
             onClearDeleteError = viewModel::clearDeleteError,
             onErase = { viewModel.eraseThisPhone() },
+            onCurrency = viewModel::changeCurrency,
+            onSyncFrequency = viewModel::setSyncFrequency,
         ),
         onNoticeShown = viewModel::noticeShown,
     )
@@ -151,7 +164,7 @@ private fun Context.deviceAbilities() = DeviceAbilities(
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED,
 )
 
-private enum class Dialog { RENAME, PASSWORD, LARGE, DELETE, ERASE }
+private enum class Dialog { RENAME, PASSWORD, LARGE, DELETE, ERASE, CURRENCY, SYNC }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -224,6 +237,31 @@ internal fun SettingsContent(
                             )
                         }
                     }
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.feature_settings_general)) }
+            item {
+                val current = Currencies.of(state.currency)
+                Row(
+                    ScribbleIcons.Cash,
+                    stringResource(R.string.feature_settings_currency),
+                    stringResource(R.string.feature_settings_currency_value, current.name, current.code, current.symbol.trim()),
+                    onClick = { dialog = Dialog.CURRENCY },
+                )
+            }
+
+            if (state.signedIn) {
+                item {
+                    Row(
+                        ScribbleIcons.Repeat,
+                        stringResource(R.string.feature_settings_sync),
+                        syncFrequencyLabel(state.syncFrequency),
+                        onClick = { dialog = Dialog.SYNC },
+                    )
+                }
+                if (state.syncFrequency.isLongGap) {
+                    item { Note(stringResource(R.string.feature_settings_sync_long_gap)) }
                 }
             }
 
@@ -370,13 +408,125 @@ internal fun SettingsContent(
             },
             dismissButton = { TextButton(onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) } },
         )
+        Dialog.CURRENCY -> CurrencyDialog(
+            current = state.currency,
+            signedIn = state.signedIn,
+            onDismiss = { dialog = null },
+            onPick = { code ->
+                dialog = null
+                actions.onCurrency(code)
+            },
+        )
+        Dialog.SYNC -> SyncDialog(
+            current = state.syncFrequency,
+            onDismiss = { dialog = null },
+            onPick = { frequency ->
+                dialog = null
+                actions.onSyncFrequency(frequency)
+            },
+        )
         null -> Unit
     }
 }
 
 @Composable
+private fun syncFrequencyLabel(frequency: SyncFrequency): String = when (frequency) {
+    SyncFrequency.REAL_TIME -> stringResource(R.string.feature_settings_sync_real_time)
+    SyncFrequency.MANUAL -> stringResource(R.string.feature_settings_sync_manual)
+    else -> {
+        val m = frequency.minutes.toInt()
+        when {
+            m < 60 -> pluralStringResource(R.plurals.feature_settings_sync_minutes, m, m)
+            m < 24 * 60 -> pluralStringResource(R.plurals.feature_settings_sync_hours, m / 60, m / 60)
+            frequency == SyncFrequency.MONTH_1 -> stringResource(R.string.feature_settings_sync_month)
+            m % (7 * 24 * 60) == 0 -> pluralStringResource(R.plurals.feature_settings_sync_weeks, m / (7 * 24 * 60), m / (7 * 24 * 60))
+            else -> pluralStringResource(R.plurals.feature_settings_sync_days, m / (24 * 60), m / (24 * 60))
+        }
+    }
+}
+
+@Composable
+private fun SyncDialog(current: SyncFrequency, onDismiss: () -> Unit, onPick: (SyncFrequency) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feature_settings_sync_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.feature_settings_sync_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyColumn(Modifier.padding(top = Spacing.sm).heightIn(max = 360.dp)) {
+                    items(SyncFrequency.entries, key = { it.name }) { f ->
+                        ListItem(
+                            onClick = { picked = f },
+                            leadingContent = { RadioButton(selected = picked == f, onClick = null) },
+                            content = { Text(syncFrequencyLabel(f)) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
+                }
+                if (picked.isLongGap) {
+                    Text(
+                        stringResource(R.string.feature_settings_sync_long_gap),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = Spacing.sm),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(picked) }, enabled = picked != current) {
+                Text(stringResource(R.string.feature_settings_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun CurrencyDialog(current: String, signedIn: Boolean, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.feature_settings_currency_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(if (signedIn) R.string.feature_settings_currency_note_account else R.string.feature_settings_currency_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                LazyColumn(Modifier.padding(top = Spacing.sm).heightIn(max = 360.dp)) {
+                    items(Currencies.all, key = { it.code }) { c ->
+                        ListItem(
+                            onClick = { picked = c.code },
+                            leadingContent = { RadioButton(selected = picked == c.code, onClick = null) },
+                            supportingContent = { Text(c.code) },
+                            trailingContent = { Text(c.symbol.trim(), style = MaterialTheme.typography.titleMedium) },
+                            content = { Text(c.name) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(picked) }, enabled = picked != current) {
+                Text(stringResource(R.string.feature_settings_currency_confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
+@Composable
 private fun noticeText(notice: SettingsNotice): String = when (notice) {
     SettingsNotice.Saved -> stringResource(R.string.feature_settings_saved)
+    is SettingsNotice.CurrencyChanged -> stringResource(R.string.feature_settings_currency_changed, Currencies.of(notice.code).name)
     SettingsNotice.PasswordChanged -> stringResource(R.string.feature_settings_password_changed)
     SettingsNotice.Offline -> stringResource(R.string.feature_settings_offline)
     is SettingsNotice.Server -> notice.message

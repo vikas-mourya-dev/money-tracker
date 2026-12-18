@@ -22,6 +22,10 @@ data class RefreshRequest(val refreshToken: String)
 @Serializable
 data class EmailRequest(val email: String)
 
+/** The 6-digit code from the reset email, for the account with that email. */
+@Serializable
+data class ResetPasswordRequest(val email: String, val code: String, val newPassword: String)
+
 @Serializable
 data class AuthUserDto(
     val id: String,
@@ -181,6 +185,9 @@ data class PullResponse(
 )
 
 // ---- Profile, settings and support (M4) ----
+
+@Serializable
+data class ChangeCurrencyRequest(val currency: String)
 
 @Serializable
 data class MeDto(

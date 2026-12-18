@@ -1,5 +1,6 @@
 package com.vbm.money.tracker.feature.sources
 
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -233,7 +234,7 @@ private fun SourceEditorSheet(
                 value = editor.openingBalance,
                 onValueChange = { v -> onChange { it.copy(openingBalance = v.filter { c -> c.isDigit() || c == '.' || c == '-' }.take(15)) } },
                 label = { Text(stringResource(R.string.feature_sources_opening_balance)) },
-                prefix = { Text("₹") },
+                prefix = { Text(MoneyFormat.symbol) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),

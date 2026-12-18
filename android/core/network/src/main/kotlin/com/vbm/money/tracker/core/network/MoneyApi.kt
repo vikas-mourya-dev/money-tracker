@@ -31,6 +31,9 @@ interface MoneyApi {
     @PATCH("api/v1/me")
     suspend fun updateMe(@Body body: UpdateMeRequest): MeDto
 
+    @PUT("api/v1/me/currency")
+    suspend fun changeCurrency(@Body body: ChangeCurrencyRequest): MeDto
+
     @PUT("api/v1/me/password")
     suspend fun changePassword(@Body body: ChangePasswordRequest): AuthResponseDto
 
@@ -100,6 +103,9 @@ interface AuthApi {
 
     @POST("api/v1/auth/forgot-password")
     suspend fun forgotPassword(@Body body: EmailRequest): MessageDto
+
+    @POST("api/v1/auth/reset-password")
+    suspend fun resetPassword(@Body body: ResetPasswordRequest): MessageDto
 
     @POST("api/v1/auth/logout")
     suspend fun logout(@Body body: RefreshRequest)

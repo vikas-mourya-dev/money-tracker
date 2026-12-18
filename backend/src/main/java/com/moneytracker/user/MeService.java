@@ -19,11 +19,43 @@ public class MeService {
     private final UserRepository users;
     private final UserIdentityRepository identities;
     private final UserPreferencesRepository preferences;
+    private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc;
 
-    public MeService(UserRepository users, UserIdentityRepository identities, UserPreferencesRepository preferences) {
+    public MeService(UserRepository users, UserIdentityRepository identities, UserPreferencesRepository preferences,
+            org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate jdbc) {
         this.users = users;
         this.identities = identities;
         this.preferences = preferences;
+        this.jdbc = jdbc;
+    }
+
+    /** Currencies the app offers: two decimal places, so stored amounts keep their meaning. */
+    static boolean supported(String code) {
+        try {
+            return Currency.getInstance(code).getDefaultFractionDigits() == 2;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Switches the whole account to another currency. The app keeps one currency, so every source,
+     * transaction, debt, budget, goal and recurring rule is relabelled. Amounts stay the same numbers:
+     * there is no exchange-rate conversion. Phones pick the change up on their next pull.
+     */
+    @Transactional
+    public MeResponse changeCurrency(UUID userId, String code) {
+        if (!supported(code)) {
+            throw ApiException.badRequest("invalid-currency", "Currency " + code + " is not supported.");
+        }
+        User u = users.findActiveById(userId).orElseThrow();
+        u.setBaseCurrency(code);
+        users.flush();
+        var p = new org.springframework.jdbc.core.namedparam.MapSqlParameterSource("user", userId).addValue("c", code);
+        for (String table : java.util.List.of("accounts", "transactions", "debts", "budgets", "savings_goals", "recurring_rules")) {
+            jdbc.update("UPDATE " + table + " SET currency = :c WHERE user_id = :user AND currency <> :c", p);
+        }
+        return get(userId);
     }
 
     @Transactional(readOnly = true)

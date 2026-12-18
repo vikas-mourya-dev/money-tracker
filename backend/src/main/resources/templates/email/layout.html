@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--/* Shared look of every email: brand header, white card, footer. Each email fills in heading and content. */-->
+<html xmlns:th="http://www.thymeleaf.org" lang="en" th:fragment="page(pageHeading, pageContent)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title th:text="${appName}">Money Tracker</title>
+</head>
+<body style="margin:0;padding:0;background:#F2F5F3;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F2F5F3;">
+  <tr>
+    <td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+             style="max-width:560px;background:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #E3E9E5;">
+        <tr>
+          <td style="background:#1E8450;padding:20px 28px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="width:36px;height:36px;background:#FFFFFF;border-radius:18px;text-align:center;vertical-align:middle;font-size:20px;font-weight:700;color:#1E8450;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+                    th:text="${#strings.toUpperCase(#strings.substring(appName, 0, 1))}">M</td>
+                <td style="padding-left:12px;font-size:19px;font-weight:600;color:#FFFFFF;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;" th:text="${appName}">Money Tracker</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:30px 28px 26px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <h1 th:replace="${pageHeading}">Heading</h1>
+            <div th:replace="${pageContent}">Content</div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:18px 28px 22px;background:#F8FAF9;border-top:1px solid #E6EBE8;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <p style="margin:0 0 6px;font-size:12px;line-height:1.5;color:#6B7570;">
+              This is an automatic email from <span th:text="${appName}">Money Tracker</span>, your personal money diary. Please don't reply to it.</p>
+            <p style="margin:0;font-size:12px;line-height:1.5;color:#9AA39E;">
+              &copy; <span th:text="${year}">2026</span> <span th:text="${appName}">Money Tracker</span></p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.vbm.money.tracker.core.designsystem
 
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import com.vbm.money.tracker.core.designsystem.component.formatMoney
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,5 +28,16 @@ class FormatMoneyTest {
     fun negativeAndOtherCurrencies() {
         assertEquals("-₹5.00", formatMoney(-500))
         assertTrue(formatMoney(123456789, "USD").endsWith("1,234,567.89"))
+    }
+
+    @Test
+    fun followsTheAppCurrency() {
+        MoneyFormat.currencyCode = "USD"
+        try {
+            assertEquals("$1,234,567.89", formatMoney(123456789))
+            assertEquals("$", MoneyFormat.symbol)
+        } finally {
+            MoneyFormat.currencyCode = "INR"
+        }
     }
 }

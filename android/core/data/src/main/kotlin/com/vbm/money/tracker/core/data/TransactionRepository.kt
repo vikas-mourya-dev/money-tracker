@@ -33,7 +33,7 @@ data class TransactionDraft(
     val occurredAt: Instant,
     val note: String? = null,
     val payee: String? = null,
-    val currency: String = "INR",
+    val currency: String = com.vbm.money.tracker.core.model.Currencies.current,
     /** Needed for LEND and BORROW, refused on the other types. */
     val debtId: UUID? = null,
 )

@@ -57,7 +57,7 @@ class AccountFeaturesTest {
         kit = SyncTestKit()
         kit.sessions.save(TEST_SESSION)
         val local = LocalDataRepository(db, kit.prefs)
-        sessions = SessionRepository(kit.authApi, kit.sessions, kit.prefs, local, TestDefaults, { error("no sync in this test") }, kit.scope)
+        sessions = SessionRepository(kit.authApi, kit.sessions, kit.prefs, local, TestDefaults, { error("no sync in this test") }, { AccountCurrency.None }, kit.scope)
         settings = AccountSettingsRepository(kit.api, sessions, TestDefaults)
     }
 

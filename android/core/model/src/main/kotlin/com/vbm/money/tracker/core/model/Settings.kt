@@ -47,3 +47,35 @@ data class ServerAlert(
 }
 
 enum class TicketKind { QUESTION, BUG, FEATURE }
+
+/**
+ * How often a signed-in phone syncs with the server. [REAL_TIME] syncs a few seconds after each
+ * change (and hourly for other phones' changes); the others sync on a timer only; [MANUAL] syncs
+ * only when the person taps "Sync now". Android runs background work at most every 15 minutes, so
+ * 5 and 10 minutes are exact only while the app is open.
+ */
+enum class SyncFrequency(val minutes: Long) {
+    REAL_TIME(0),
+    MINUTES_5(5),
+    MINUTES_10(10),
+    MINUTES_30(30),
+    HOURS_1(60),
+    HOURS_5(5 * 60),
+    HOURS_10(10 * 60),
+    DAYS_1(24 * 60),
+    DAYS_2(2 * 24 * 60),
+    WEEKS_1(7 * 24 * 60),
+    WEEKS_2(14 * 24 * 60),
+    MONTH_1(30 * 24 * 60),
+    MANUAL(-1),
+    ;
+
+    /** Waiting a day or more means new entries live only on this phone for that long. */
+    val isLongGap: Boolean get() = this == MANUAL || minutes >= 24 * 60
+
+    companion object {
+        val DEFAULT = REAL_TIME
+
+        fun fromName(name: String?): SyncFrequency = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}

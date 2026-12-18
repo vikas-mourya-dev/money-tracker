@@ -12,6 +12,12 @@ interface VerificationTokenRepository extends JpaRepository<VerificationToken, U
 
     Optional<VerificationToken> findByTokenHashAndType(String tokenHash, String type);
 
+    /** Locked, so two guesses at the same time can't both slip past the try counter. */
+    @org.springframework.data.jpa.repository.Lock(javax.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<VerificationToken> findFirstByUserIdAndTypeAndUsedAtIsNullOrderByCreatedAtDesc(UUID userId, String type);
+
+    long countByUserIdAndTypeAndCreatedAtAfter(UUID userId, String type, Instant after);
+
     boolean existsByUserIdAndTypeAndCreatedAtAfter(UUID userId, String type, Instant after);
 
     @Modifying

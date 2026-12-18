@@ -1,5 +1,6 @@
 package com.vbm.money.tracker.feature.planning
 
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -237,7 +238,7 @@ private fun BudgetEditorSheet(editor: BudgetEditor, state: BudgetsUiState, actio
                 value = editor.amount,
                 onValueChange = { v -> actions.onChange { it.copy(amount = v.filter { c -> c.isDigit() || c == '.' }.take(13)) } },
                 label = { Text(stringResource(R.string.feature_planning_budget_amount)) },
-                prefix = { Text("₹") },
+                prefix = { Text(MoneyFormat.symbol) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),

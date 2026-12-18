@@ -25,6 +25,7 @@ class VerificationToken {
     private String tokenHash;
     private Instant expiresAt;
     private Instant usedAt;
+    private int attempts;
 
     @CreationTimestamp
     @javax.persistence.Column(updatable = false)
@@ -46,6 +47,18 @@ class VerificationToken {
 
     void use(Instant now) {
         usedAt = now;
+    }
+
+    /** Counts a wrong code; after [max] wrong tries the code stops working. */
+    void failedAttempt(int max, Instant now) {
+        attempts++;
+        if (attempts >= max) {
+            usedAt = now;
+        }
+    }
+
+    String getTokenHash() {
+        return tokenHash;
     }
 
     UUID getUserId() {

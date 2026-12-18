@@ -65,17 +65,19 @@ public class EmailOutboxSender {
         EmailType type = EmailType.valueOf(n.getType());
         Map<String, Object> vars = (Map<String, Object>) payload.getOrDefault("vars", Map.of());
         Context ctx = new Context();
+        ctx.setVariable("appName", props.appName());
+        ctx.setVariable("year", java.time.Year.now().getValue());
         vars.forEach((k, v) -> ctx.setVariable(k.startsWith(NotificationService.SECRET_PREFIX)
                 ? k.substring(NotificationService.SECRET_PREFIX.length()) : k, v));
         String html = templates.process("email/" + type.template(), ctx);
 
         MimeMessage message = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
         helper.setFrom(props.from());
         helper.setTo((String) payload.get("to"));
         Object subject = vars.get("subject");
-        helper.setSubject(subject instanceof String s && !s.isBlank() ? s : type.subject());
-        helper.setText(html, true);
+        helper.setSubject(subject instanceof String s && !s.isBlank() ? s : type.subject().replace("{app}", props.appName()));
+        helper.setText(plainText(html), html); // plain text for mail apps that don't show HTML
         mailSender.send(message);
     }
 
@@ -86,5 +88,19 @@ public class EmailOutboxSender {
         vars.replaceAll((k, v) -> k.startsWith(NotificationService.SECRET_PREFIX) ? "[sent]" : v);
         copy.put("vars", vars);
         return copy;
+    }
+
+    /** A readable plain-text copy of the HTML: no tags, links kept as text, blank lines between blocks. */
+    static String plainText(String html) {
+        String text = html.replaceAll("(?is)<(head|style|script)[^>]*>.*?</\\1>", "")
+                .replaceAll("(?is)<a [^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>", "$2 ($1)")
+                .replaceAll("(?i)<br\\s*/?>", "\n")
+                .replaceAll("(?i)</(p|h1|h2|h3|div|tr|table)>", "\n\n")
+                .replaceAll("(?i)</td>", "  ")
+                .replaceAll("<[^>]+>", "")
+                .replace("&#8377;", "₹").replace("&copy;", "(c)").replace("&nbsp;", " ")
+                .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&#39;", "'").replace("&quot;", "\"");
+        return text.lines().map(String::strip).collect(java.util.stream.Collectors.joining("\n"))
+                .replaceAll("\n{3,}", "\n\n").strip();
     }
 }

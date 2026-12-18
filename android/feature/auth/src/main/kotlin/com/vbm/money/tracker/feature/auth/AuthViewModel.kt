@@ -37,7 +37,7 @@ data class AuthForm(
     val password: String = "",
     val busy: Boolean = false,
     val problem: AuthProblem? = null,
-    /** Shown after "forgot password" was sent. */
+    /** Shown after the password was reset. */
     val notice: String? = null,
 )
 
@@ -101,16 +101,9 @@ class AuthViewModel @Inject constructor(
 
     fun googleFailed() = form.update { it.copy(busy = false, problem = AuthProblem.GoogleFailed) }
 
-    fun forgotPassword(email: String) {
-        viewModelScope.launch {
-            form.update { it.copy(busy = true, problem = null) }
-            try {
-                val message = sessions.forgotPassword(email)
-                form.update { it.copy(busy = false, notice = message) }
-            } catch (e: ApiError) {
-                form.update { it.copy(busy = false, problem = e.toProblem()) }
-            }
-        }
+    /** After a reset: back to sign-in with that email, ready for the new password. */
+    fun passwordWasReset(email: String, notice: String) = form.update {
+        it.copy(mode = AuthMode.SIGN_IN, email = email, password = "", problem = null, notice = notice)
     }
 
     /** Returns false when the text isn't a valid address. */

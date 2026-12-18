@@ -156,13 +156,35 @@ class AuthFlowTests extends IntegrationTest {
 
         postJson("/api/v1/auth/forgot-password", Map.of("email", email), 202);
         postJson("/api/v1/auth/forgot-password", Map.of("email", "nobody@example.com"), 202);
-        String raw = rawTokenFromOutbox(userId, "PASSWORD_RESET");
+        String code = secretFromOutbox(userId, "PASSWORD_RESET", "secret_code");
+        assertThat(code).matches("\\d{6}");
+        assertThat(drainOutbox()).isGreaterThanOrEqualTo(1); // the email template renders
 
-        postJson("/api/v1/auth/reset-password", Map.of("token", raw, "newPassword", "newpassword456"), 200);
+        String wrong = code.equals("000000") ? "111111" : "000000";
+        postJson("/api/v1/auth/reset-password", Map.of("email", email, "code", wrong, "newPassword", "newpassword456"), 400);
+        postJson("/api/v1/auth/reset-password", Map.of("email", "nobody@example.com", "code", code, "newPassword", "newpassword456"), 400);
+        postJson("/api/v1/auth/reset-password", Map.of("email", email, "code", code, "newPassword", "newpassword456"), 200);
         postJson("/api/v1/auth/login", Map.of("email", email, "password", "password123"), 401);
         postJson("/api/v1/auth/login", Map.of("email", email, "password", "newpassword456"), 200);
-        // old access token no longer works
+        // old access token no longer works, and the code works only once
         mvc.perform(get("/api/v1/me").header("Authorization", bearer(auth))).andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/reset-password", Map.of("email", email, "code", code, "newPassword", "another789"), 400);
+    }
+
+    @Test
+    void fiveWrongCodesStopTheCode() throws Exception {
+        String email = email();
+        JsonNode auth = signup(email, "password123");
+        UUID userId = UUID.fromString(auth.get("user").get("id").asText());
+        postJson("/api/v1/auth/forgot-password", Map.of("email", email), 202);
+        String code = secretFromOutbox(userId, "PASSWORD_RESET", "secret_code");
+        String wrong = code.equals("000000") ? "111111" : "000000";
+        for (int i = 0; i < AuthService.RESET_MAX_TRIES; i++) {
+            postJson("/api/v1/auth/reset-password", Map.of("email", email, "code", wrong, "newPassword", "newpassword456"), 400);
+        }
+        // even the right code no longer works
+        postJson("/api/v1/auth/reset-password", Map.of("email", email, "code", code, "newPassword", "newpassword456"), 400);
+        postJson("/api/v1/auth/login", Map.of("email", email, "password", "password123"), 200);
     }
 
     @Test
@@ -218,10 +240,14 @@ class AuthFlowTests extends IntegrationTest {
 
     /** Reads the raw token the way the email would carry it, before the sender wipes it. */
     private String rawTokenFromOutbox(UUID userId, String type) {
+        return secretFromOutbox(userId, type, "secret_token");
+    }
+
+    private String secretFromOutbox(UUID userId, String type, String key) {
         String payload = jdbc.queryForObject("""
-                SELECT payload->'vars'->>'secret_token' FROM notifications
+                SELECT payload->'vars'->>? FROM notifications
                 WHERE user_id = ? AND type = ? ORDER BY created_at DESC LIMIT 1
-                """, String.class, userId, type);
+                """, String.class, key, userId, type);
         assertThat(payload).isNotBlank();
         return payload;
     }

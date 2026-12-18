@@ -7,6 +7,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,9 +15,26 @@ import androidx.compose.ui.text.TextStyle
 import com.vbm.money.tracker.core.designsystem.theme.Motion
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTheme
 import com.vbm.money.tracker.core.designsystem.theme.tabular
+import com.vbm.money.tracker.core.model.Currencies
 import java.math.BigDecimal
-import java.util.Currency
 import java.util.Locale
+
+/**
+ * The app's currency, from Settings. It is Compose state, so every amount on screen redraws with the
+ * new symbol when it changes, without passing the currency through each screen.
+ */
+object MoneyFormat {
+    private val code = mutableStateOf(Currencies.current)
+
+    var currencyCode: String
+        get() = code.value
+        set(value) {
+            Currencies.current = value
+            code.value = value
+        }
+
+    val symbol: String get() = Currencies.of(currencyCode).symbol.trim()
+}
 
 /**
  * Formats an amount held in minor units (paise for INR) for display, for example
@@ -26,15 +44,14 @@ import java.util.Locale
  * lakh/crore grouping (1,23,456) while Android's ICU does; doing it ourselves gives the same
  * result on devices and in unit tests.
  */
-fun formatMoney(minorUnits: Long, currencyCode: String = "INR", locale: Locale = Locale.forLanguageTag("en-IN")): String {
-    val currency = Currency.getInstance(currencyCode)
-    val digits = currency.defaultFractionDigits.coerceAtLeast(0)
+fun formatMoney(minorUnits: Long, currencyCode: String = MoneyFormat.currencyCode, @Suppress("UNUSED_PARAMETER") locale: Locale = Locale.ROOT): String {
+    val digits = 2 // every currency the app offers has two decimals (Currencies)
     val abs = BigDecimal.valueOf(minorUnits, digits).abs().toPlainString()
     val whole = abs.substringBefore('.')
     val fraction = if (digits > 0) "." + abs.substringAfter('.') else ""
     val grouped = if (currencyCode == "INR") groupIndian(whole) else whole.reversed().chunked(3).joinToString(",").reversed()
     val sign = if (minorUnits < 0) "-" else ""
-    return sign + currency.getSymbol(locale) + grouped + fraction
+    return sign + Currencies.of(currencyCode).symbol + grouped + fraction
 }
 
 /** 1234567 -> 12,34,567: the last three digits, then pairs. */
@@ -49,7 +66,7 @@ private fun groupIndian(whole: String): String {
 fun AmountText(
     minorUnits: Long,
     modifier: Modifier = Modifier,
-    currencyCode: String = "INR",
+    currencyCode: String = MoneyFormat.currencyCode,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
 ) {

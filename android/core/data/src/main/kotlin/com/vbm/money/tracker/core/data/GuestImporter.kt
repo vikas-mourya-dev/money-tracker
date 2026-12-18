@@ -7,6 +7,7 @@ import com.vbm.money.tracker.core.network.ItemResult
 import com.vbm.money.tracker.core.network.MoneyApi
 import com.vbm.money.tracker.core.network.SyncBatch
 import com.vbm.money.tracker.core.network.apiCall
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +34,7 @@ class GuestImporter @Inject constructor(
     private val local: LocalDataRepository,
     private val prefs: UserPreferencesRepository,
     private val budgets: BudgetRepository,
+    private val currency: AccountCurrency,
 ) {
     private val dao = db.syncDao()
 
@@ -48,6 +50,9 @@ class GuestImporter @Inject constructor(
                 ItemResult.REJECTED -> refused++
             }
         }
+
+        // Agree on one currency first: the guest's if they picked one, otherwise the account's.
+        if (prefs.currencyChosen.first()) currency.pushPhoneCurrency(prefs.currency.first()) else currency.adoptAccountCurrency()
 
         // Sources and categories first, as the server needs them before the transactions.
         val accounts = dao.liveAccounts()
@@ -125,6 +130,7 @@ class GuestImporter @Inject constructor(
     /** Throws the guest data away and downloads the account as it is on the server. */
     suspend fun startFresh() {
         local.wipe()
+        currency.adoptAccountCurrency()
         prefs.setGuestDataChoicePending(false)
         sync.sync()
     }

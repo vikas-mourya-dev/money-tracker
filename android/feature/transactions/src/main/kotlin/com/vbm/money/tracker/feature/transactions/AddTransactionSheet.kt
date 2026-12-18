@@ -1,5 +1,6 @@
 package com.vbm.money.tracker.feature.transactions
 
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
@@ -205,7 +206,7 @@ internal fun AddTransactionForm(
         // Amount, big and in the type's colour; the sum shows under it while typing "120+45".
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg), horizontalAlignment = Alignment.End) {
             Text(
-                text = if (form.amountText.isEmpty()) formatMoney(0) else "₹" + form.amountText,
+                text = if (form.amountText.isEmpty()) formatMoney(0) else MoneyFormat.symbol + form.amountText,
                 style = MaterialTheme.typography.displayMedium.tabular(),
                 color = if (form.amountText.isEmpty()) MaterialTheme.colorScheme.outline else accent,
                 maxLines = 1,

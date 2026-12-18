@@ -52,6 +52,14 @@ class AuthScreenshotTest {
     )
 
     @Test
+    fun forgotPasswordCode() = shot("forgot_password_code_ocean_light", Appearance(ThemeMode.LIGHT, ColorTheme.OCEAN), false) {
+        ForgotPasswordForm(
+            ForgotState(codeSent = true, email = "asha@example.com", code = "4829", password = "newpass1", confirm = "newpass", resendIn = 42),
+            {}, {}, {}, {}, {}, {}, {},
+        )
+    }
+
+    @Test
     fun guestDataChoose() = shot("guest_data_choose_sunset_light", Appearance(ThemeMode.LIGHT, ColorTheme.SUNSET), false) {
         GuestDataContent(GuestDataUiState(email = "asha@example.com", summary = GuestDataSummary(3, 2, 148)), {}, {}, {})
     }

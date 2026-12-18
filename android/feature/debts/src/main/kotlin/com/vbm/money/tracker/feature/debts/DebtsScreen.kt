@@ -1,5 +1,6 @@
 package com.vbm.money.tracker.feature.debts
 
+import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -386,7 +387,7 @@ private fun EditorSheet(e: DebtEditor, state: DebtsUiState, actions: DebtActions
                 value = e.amount,
                 onValueChange = { v -> actions.onChange { it.copy(amount = v.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(14)) } },
                 label = { Text(stringResource(R.string.feature_debts_amount)) },
-                prefix = { Text("₹") },
+                prefix = { Text(MoneyFormat.symbol) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
@@ -476,7 +477,7 @@ private fun RepaymentSheet(r: RepaymentEditor, accounts: List<Account>, actions:
                 value = r.amount,
                 onValueChange = { v -> actions.onChangeRepayment { it.copy(amount = v.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(14)) } },
                 label = { Text(stringResource(R.string.feature_debts_amount)) },
-                prefix = { Text("₹") },
+                prefix = { Text(MoneyFormat.symbol) },
                 supportingText = { Text(stringResource(R.string.feature_debts_left, formatMoney(r.debt.outstanding))) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

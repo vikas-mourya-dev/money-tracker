@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="en">
-<body style="font-family: Arial, sans-serif; color: #222; max-width: 560px;">
-<h2>Large transaction recorded</h2>
-<p>Hi <span th:text="${name}">there</span>, an expense of <strong th:text="${amount} + ' ' + ${currency}">0</strong>
-   <span th:if="${payee}" th:text="'to ' + ${payee}"></span> was just recorded on <span th:text="${account}">your account</span>.</p>
-<p style="color:#777;font-size:12px;">You get this because the amount is above your large-transaction alert. Change it in the app's notification settings.</p>
+<html xmlns:th="http://www.thymeleaf.org" lang="en" th:replace="~{email/layout :: page(~{::h1}, ~{::section})}">
+<body>
+<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#14251B;font-weight:600;">Large transaction recorded</h1>
+<section>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1F2A24;">Hi <span th:text="${name}">there</span>,</p>
+<p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:#1F2A24;">An expense of <strong th:text="${amount} + ' ' + ${currency}">0</strong>
+   <span th:if="${payee}" th:text="'to ' + ${payee}"></span> was just recorded on <strong th:text="${account}">your account</strong>.</p>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.5;color:#6B7570;">You get this because the amount is above your large-transaction alert. Change it in the app's notification settings.</p>
+</section>
 </body>
 </html>

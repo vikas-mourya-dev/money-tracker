@@ -22,7 +22,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.vbm.money.tracker.core.data.SyncScheduler
+import kotlinx.coroutines.launch
 import com.vbm.money.tracker.core.designsystem.theme.MoneyTrackerTheme
 import com.vbm.money.tracker.core.designsystem.theme.isDark
 import com.vbm.money.tracker.ui.LockScreen
@@ -37,6 +42,8 @@ class MainActivity : FragmentActivity() {
 
     @Inject lateinit var appLock: AppLock
 
+    @Inject lateinit var syncScheduler: SyncScheduler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -44,6 +51,8 @@ class MainActivity : FragmentActivity() {
         splash.setKeepOnScreenCondition { viewModel.uiState.value is MainUiState.Loading || appLock.locked.value == null }
         enableEdgeToEdge()
         handleAlertTap(intent)
+        // Exact 5 and 10 minute syncs while the app is on screen; background work can't go below 15.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { syncScheduler.runWhileOpen() } }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()

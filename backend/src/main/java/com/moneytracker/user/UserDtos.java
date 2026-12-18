@@ -103,4 +103,10 @@ public final class UserDtos {
 
     public record PageResponse<T>(List<T> items, int page, int size, long totalItems, int totalPages) {
     }
+
+    public record ChangeCurrencyRequest(
+            @javax.validation.constraints.NotBlank
+            @javax.validation.constraints.Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter ISO currency code")
+            String currency) {
+    }
 }

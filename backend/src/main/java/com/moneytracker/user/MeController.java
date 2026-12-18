@@ -40,6 +40,12 @@ class MeController {
         return me.update(CurrentUser.id(), req);
     }
 
+    @PutMapping("/currency")
+    @Operation(summary = "Switch the account's currency; relabels every amount, no conversion")
+    MeResponse changeCurrency(@Valid @RequestBody UserDtos.ChangeCurrencyRequest req) {
+        return me.changeCurrency(CurrentUser.id(), req.currency());
+    }
+
     @GetMapping("/preferences")
     @Operation(summary = "Defaults and notification settings")
     PreferencesResponse preferences() {

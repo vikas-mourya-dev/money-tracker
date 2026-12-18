@@ -40,8 +40,10 @@ final class AuthDtos {
     record ForgotPasswordRequest(@NotBlank @Email String email) {
     }
 
+    /** The 6-digit code from the email, for the account with that email. */
     record ResetPasswordRequest(
-            @NotBlank String token,
+            @NotBlank @Email String email,
+            @NotBlank @javax.validation.constraints.Pattern(regexp = "\\d{6}", message = "must be the 6-digit code") String code,
             @NotBlank @Size(min = 8, max = 72, message = "must be 8 to 72 characters") String newPassword) {
     }
 
