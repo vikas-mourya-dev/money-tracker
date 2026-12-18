@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -461,7 +463,7 @@ private fun SyncDialog(current: SyncFrequency, onDismiss: () -> Unit, onPick: (S
                 LazyColumn(Modifier.padding(top = Spacing.sm).heightIn(max = 360.dp)) {
                     items(SyncFrequency.entries, key = { it.name }) { f ->
                         ListItem(
-                            onClick = { picked = f },
+                            modifier = Modifier.selectable(selected = picked == f, role = Role.RadioButton) { picked = f },
                             leadingContent = { RadioButton(selected = picked == f, onClick = null) },
                             content = { Text(syncFrequencyLabel(f)) },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -503,7 +505,7 @@ private fun CurrencyDialog(current: String, signedIn: Boolean, onDismiss: () -> 
                 LazyColumn(Modifier.padding(top = Spacing.sm).heightIn(max = 360.dp)) {
                     items(Currencies.all, key = { it.code }) { c ->
                         ListItem(
-                            onClick = { picked = c.code },
+                            modifier = Modifier.selectable(selected = picked == c.code, role = Role.RadioButton) { picked = c.code },
                             leadingContent = { RadioButton(selected = picked == c.code, onClick = null) },
                             supportingContent = { Text(c.code) },
                             trailingContent = { Text(c.symbol.trim(), style = MaterialTheme.typography.titleMedium) },
