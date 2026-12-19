@@ -26,10 +26,13 @@ class MoneyTrackerApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var appLock: AppLock
 
+    @Inject lateinit var engagement: EngagementScheduler
+
     override fun onCreate() {
         super.onCreate()
         syncScheduler.start()
         appLock.start()
+        engagement.start()
     }
 }
 

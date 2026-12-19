@@ -24,13 +24,15 @@ sealed interface MainUiState {
         /** Signed in with guest data whose fate the person hasn't chosen yet. */
         val showGuestDataChoice: Boolean,
         val appLockOn: Boolean = false,
+        /** Ask once whether to keep the quick-add notification. */
+        val askQuickAdd: Boolean = false,
     ) : MainUiState
 }
 
 @HiltViewModel
 class MainActivityViewModel @Inject constructor(
     appearanceRepository: AppearanceRepository,
-    preferences: UserPreferencesRepository,
+    private val preferences: UserPreferencesRepository,
     sessions: SessionRepository,
     private val alerts: ServerAlerts,
 ) : ViewModel() {
@@ -45,12 +47,18 @@ class MainActivityViewModel @Inject constructor(
             MainUiState.Ready(a, showOnboarding = !done, showGuestDataChoice = choosing && user != null, appLockOn = lock.enabled)
         },
         preferences.currency,
-    ) { ready, currency ->
+        preferences.engagement,
+    ) { ready, currency, engagement ->
         // Set before the first frame, so amounts never flash in the wrong currency.
         MoneyFormat.currencyCode = currency
-        ready as MainUiState
+        ready.copy(askQuickAdd = !engagement.quickAddAsked) as MainUiState
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState.Loading)
+
+    /** The answer to "keep quick add in your notifications?". */
+    fun keepQuickAdd(keep: Boolean) {
+        viewModelScope.launch { preferences.setQuickAdd(keep) }
+    }
 
     /** The person opened a phone notification: mark it read on the server too. */
     fun alertOpened(id: String) {

@@ -22,6 +22,29 @@
     <string name="alert_device_text">Signed in on %1$s. If this wasn\'t you, change your password.</string>
     <string name="alert_device_unknown">a new device</string>
 
+    <string name="channel_quick_add">Quick add</string>
+    <string name="channel_quick_add_text">Always in your notifications, to add an expense or income in two taps.</string>
+    <string name="channel_reminder">Daily reminder</string>
+    <string name="quick_add_title">Add to Money Tracker</string>
+    <string name="quick_add_text">Note it now, before you forget.</string>
+    <string name="quick_add_expense">+ Expense</string>
+    <string name="quick_add_income">+ Income</string>
+    <string name="reminder_title">Did you miss an expense today?</string>
+    <string name="reminder_text">Nothing is noted for today yet. Add what you spent, or tell us it was a no-spend day.</string>
+    <string name="reminder_add">Add expense</string>
+    <string name="reminder_none">No expense today</string>
+    <string name="praise_title">Wow, a whole day without spending!</string>
+    <string name="praise_text_first">You actually survived a day with no expenses. Nice going.</string>
+    <string name="praise_text_day">You got through %1$s with no expenses. Nice going.</string>
+    <plurals name="praise_text_streak">
+        <item quantity="one">That\'s %d no-spend day in a row. Keep it up!</item>
+        <item quantity="other">That\'s %d no-spend days in a row. Keep it up!</item>
+    </plurals>
+    <string name="keep_quick_add_title">Keep quick add in your notifications?</string>
+    <string name="keep_quick_add_text">A small, silent notification with + Expense and + Income buttons, so you can note money the moment you spend it. You can turn it off any time in Settings.</string>
+    <string name="keep_quick_add_yes">Keep it</string>
+    <string name="keep_quick_add_no">No thanks</string>
+
     <string name="lock_title">Money Tracker is locked</string>
     <string name="lock_body">Unlock with your fingerprint, face or screen lock.</string>
     <string name="lock_unlock">Unlock</string>
