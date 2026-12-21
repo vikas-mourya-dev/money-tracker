@@ -1,7 +1,7 @@
 [versions]
 androidxBiometric = "1.4.0"
 androidxAppcompat = "1.8.0"
-agp = "9.5.3"
+agp = "9.2.1" # newest the owner's Android Studio supports; check before raising
 # Kotlin 2.5 waits until Hilt can read its metadata (Hilt 2.61 supports up to 2.4).
 kotlin = "2.4.21"
 ksp = "2.3.15"
