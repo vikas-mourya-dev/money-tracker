@@ -3,6 +3,8 @@ package com.vbm.money.tracker.feature.transactions
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -11,6 +13,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.imePadding
 import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
@@ -142,6 +146,7 @@ fun AddTransactionContent(
         onSave = viewModel::save,
         onAddSource = onAddSource,
         onTogglePin = viewModel::togglePin,
+        onUnhide = viewModel::unhide,
         onPerson = viewModel::setPerson,
         onMovesMoney = viewModel::setMovesMoney,
     )
@@ -174,6 +179,7 @@ internal fun AddTransactionForm(
     onSave: () -> Unit,
     onAddSource: () -> Unit = {},
     onTogglePin: (Category) -> Unit = {},
+    onUnhide: (Category) -> Unit = {},
     onPerson: (String) -> Unit = {},
     onMovesMoney: (Boolean) -> Unit = {},
     /** Opens the phone keyboard on the amount for a new entry. Off in screenshot tests. */
@@ -296,6 +302,7 @@ internal fun AddTransactionForm(
                 pickingCategory = false
             },
             onTogglePin = onTogglePin,
+            onUnhide = onUnhide,
             onDismiss = { pickingCategory = false },
         )
     }
@@ -342,10 +349,14 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 private fun AmountField(text: String, amount: Long?, accent: androidx.compose.ui.graphics.Color, onAmount: (String) -> Unit, autoFocus: Boolean) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(autoFocus) { if (autoFocus) focus.requestFocus() }
+    // Keep the cursor where the user put it, but when the text changes from outside (the + button,
+    // or the view model cleaning it up), put the cursor at the end so the next digit goes after it.
+    var field by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    val value = if (field.text == text) field else TextFieldValue(text, TextRange(text.length))
     Section(stringResource(R.string.feature_transactions_amount)) {
         OutlinedTextField(
-            value = text,
-            onValueChange = onAmount,
+            value = value,
+            onValueChange = { field = it; onAmount(it.text) },
             placeholder = { Text("0", style = MaterialTheme.typography.headlineLarge.tabular()) },
             prefix = { Text(MoneyFormat.symbol, style = MaterialTheme.typography.headlineLarge, color = accent) },
             textStyle = MaterialTheme.typography.headlineLarge.tabular().copy(color = accent),
@@ -413,10 +424,12 @@ private fun CategoryPicker(
     selected: UUID?,
     onPick: (UUID) -> Unit,
     onTogglePin: (Category) -> Unit,
+    onUnhide: (Category) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val shown = categories.pinnedFirst().filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    val matching = categories.pinnedFirst().filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    val (hidden, shown) = matching.partition { it.hidden && it.id != selected }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(
@@ -446,6 +459,25 @@ private fun CategoryPicker(
                 modifier = Modifier.heightIn(max = 520.dp),
             ) {
                 items(shown, key = { it.id }) { c -> CategoryTile(c, c.id == selected, onPick, onTogglePin) }
+                if (hidden.isNotEmpty()) {
+                    // Hidden ones stay out of the quick row; here they sit apart, a long press brings one back.
+                    item(key = "hidden", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(Modifier.padding(top = Spacing.sm)) {
+                            Text(
+                                stringResource(R.string.feature_transactions_hidden_title, hidden.size),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(R.string.feature_transactions_unhide_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(hidden, key = { it.id }) { c ->
+                        CategoryTile(c, false, onPick, onUnhide, Modifier.alpha(0.6f), R.string.feature_transactions_unhide)
+                    }
+                }
             }
         }
     }
@@ -453,24 +485,31 @@ private fun CategoryPicker(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
+private fun CategoryTile(
+    c: Category,
+    isSelected: Boolean,
+    onPick: (UUID) -> Unit,
+    onLongPress: (Category) -> Unit,
+    modifier: Modifier = Modifier,
+    longPressLabel: Int? = null,
+) {
     val haptics = LocalHapticFeedback.current
     val border by animateColorAsState(
         if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
         label = "category border",
     )
-    val pinLabel = stringResource(if (c.pinned) R.string.feature_transactions_unpin else R.string.feature_transactions_pin)
+    val pinLabel = stringResource(longPressLabel ?: if (c.pinned) R.string.feature_transactions_unpin else R.string.feature_transactions_pin)
     Surface(
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(2.dp, border),
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(CATEGORY_TILE_HEIGHT)
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(
                 onClick = { onPick(c.id) },
-                onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onTogglePin(c) },
+                onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress(c) },
                 onLongClickLabel = pinLabel,
             ),
     ) {

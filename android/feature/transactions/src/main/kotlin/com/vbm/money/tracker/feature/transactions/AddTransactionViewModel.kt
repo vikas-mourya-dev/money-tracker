@@ -155,6 +155,7 @@ class AddTransactionViewModel @Inject constructor(
     fun pickDestination(id: UUID) = form.update { it.copy(destinationId = id, error = null) }
     fun pickDate(date: LocalDate) = form.update { it.copy(date = date) }
     fun togglePin(c: Category) = viewModelScope.launch { categories.setPinned(c.id, !c.pinned) }
+    fun unhide(c: Category) = viewModelScope.launch { categories.setHidden(c.id, false) }
     fun setNote(note: String) = form.update { it.copy(note = note.take(500)) }
     fun setPerson(person: String) = form.update { it.copy(person = person.take(100), error = null) }
     fun setMovesMoney(on: Boolean) = form.update { it.copy(movesMoney = on, error = null) }

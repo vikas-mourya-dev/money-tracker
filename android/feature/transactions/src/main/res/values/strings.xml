@@ -33,6 +33,9 @@
     <string name="feature_transactions_choose_category">Choose a category</string>
     <string name="feature_transactions_search_categories">Search categories</string>
     <string name="feature_transactions_pin_hint">Long-press a category to pin it to the front.</string>
+    <string name="feature_transactions_hidden_title">Hidden (%1$d)</string>
+    <string name="feature_transactions_unhide_hint">These stay out of the quick row. Long-press one to show it there again.</string>
+    <string name="feature_transactions_unhide">Show in the quick row</string>
     <string name="feature_transactions_new_source">New source</string>
     <string name="feature_transactions_pin">Pin to the front</string>
     <string name="feature_transactions_unpin">Unpin</string>
