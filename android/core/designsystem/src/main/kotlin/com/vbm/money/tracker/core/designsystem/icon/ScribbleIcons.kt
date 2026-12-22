@@ -150,6 +150,11 @@ object ScribbleIcons {
         circle(12f, 14.5f, 0.9f)
         circle(15.5f, 14.5f, 0.9f)
     }
+    val Note = scribbleGlyph("note") {
+        line(14.5f, 20.5f, 5.5f, 20.5f, 5.5f, 3.5f, 18.5f, 3.5f, 18.5f, 16.5f, 14.5f, 20.5f, 14.5f, 16.5f, 18.5f, 16.5f)
+        line(8.5f, 8f, 15.5f, 8f)
+        line(8.5f, 12f, 15.5f, 12f)
+    }
     val Idea = scribbleGlyph("idea") {
         arc(12f, 9.5f, 6f, 140f, 260f)
         line(8.2f, 13.5f, 9.5f, 17f, 14.5f, 17f, 15.8f, 13.5f)
@@ -310,7 +315,7 @@ object ScribbleIcons {
     val all: List<ScribbleGlyph> = listOf(
         Home, Dashboard, Add, Reports, More, Settings, Support, Search, Back, Check,
         Lock, Bell, Mail, Download, Trash, Info, Bug, Person, Pin, Eye, EyeOff, ArrowUp, ArrowDown,
-        ChevronLeft, ChevronRight, Share, Calendar, Idea, TrendUp, TrendDown,
+        ChevronLeft, ChevronRight, Share, Calendar, Note, Idea, TrendUp, TrendDown,
         Cash, Bank, Card, Wallet, Investment,
         Food, Groceries, Transport, Shopping, Health, Gift, Travel, Bills,
         Briefcase, Store, Percent, Refund, Fuel, Education, Film, Repeat, Shield, Donation,

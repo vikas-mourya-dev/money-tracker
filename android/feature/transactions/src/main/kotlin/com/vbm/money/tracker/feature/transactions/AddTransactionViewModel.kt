@@ -63,7 +63,14 @@ data class AddUiState(
     val accounts: List<Account>,
     val categories: List<Category>,
     val loaded: Boolean,
+    /** Show the note box all the time (setting), rather than behind a note button. */
+    val noteAlwaysShown: Boolean = false,
 ) {
+    /** Where the entry goes if no category is picked: "Other expense" or "Other income". */
+    val fallbackCategory: Category?
+        get() = fallbackCategoryId?.let { id -> categories.firstOrNull { it.id == id } }
+    internal val fallbackCategoryId: UUID? get() = form.type.categoryType().let(CategoryRepository::fallbackId)
+
     val canSave: Boolean
         get() = (form.amount ?: 0) > 0 && when (form.type) {
             TransactionType.EXPENSE -> form.sourceId != null
@@ -95,18 +102,11 @@ class AddTransactionViewModel @Inject constructor(
 
     private val accountList = accounts.observeAccounts()
     private val categoryList = form.map { it.type }.flatMapLatest { type ->
-        categories.observe(
-            when (type) {
-                TransactionType.INCOME -> CategoryType.INCOME
-                TransactionType.EXPENSE -> CategoryType.EXPENSE
-                TransactionType.TRANSFER -> CategoryType.TRANSFER
-                TransactionType.LEND, TransactionType.BORROW -> CategoryType.DEBT
-            },
-        )
+        categories.observe(type.categoryType())
     }
 
-    val uiState: StateFlow<AddUiState> = combine(form, accountList, categoryList, loaded) { f, a, c, l ->
-        AddUiState(f, a, c, l)
+    val uiState: StateFlow<AddUiState> = combine(form, accountList, categoryList, loaded, preferences.noteAlwaysShown) { f, a, c, l, note ->
+        AddUiState(f, a, c, l, note)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AddUiState(form.value, emptyList(), emptyList(), false))
 
     private var started = false
@@ -156,9 +156,16 @@ class AddTransactionViewModel @Inject constructor(
     fun pickDate(date: LocalDate) = form.update { it.copy(date = date) }
     fun togglePin(c: Category) = viewModelScope.launch { categories.setPinned(c.id, !c.pinned) }
     fun unhide(c: Category) = viewModelScope.launch { categories.setHidden(c.id, false) }
+    fun setNoteAlwaysShown(on: Boolean) = viewModelScope.launch { preferences.setNoteAlwaysShown(on) }
     fun setNote(note: String) = form.update { it.copy(note = note.take(500)) }
     fun setPerson(person: String) = form.update { it.copy(person = person.take(100), error = null) }
     fun setMovesMoney(on: Boolean) = form.update { it.copy(movesMoney = on, error = null) }
+
+    private suspend fun fallbackFor(type: TransactionType): UUID? {
+        val id = CategoryRepository.fallbackId(type.categoryType()) ?: return null
+        // Only if it is really there (it is seeded on every phone and account).
+        return id.takeIf { categories.get(it) != null }
+    }
 
     fun save() = viewModelScope.launch {
         val f = form.value
@@ -188,7 +195,8 @@ class AddTransactionViewModel @Inject constructor(
             amount = amount,
             sourceAccountId = f.sourceId.takeIf { f.type != TransactionType.INCOME },
             destinationAccountId = f.destinationId.takeIf { f.type != TransactionType.EXPENSE },
-            categoryId = f.categoryId,
+            // Every expense and income gets a category: none picked means "Other expense" / "Other income".
+            categoryId = f.categoryId ?: fallbackFor(f.type),
             occurredAt = at,
             note = f.note,
         )
@@ -199,6 +207,13 @@ class AddTransactionViewModel @Inject constructor(
             form.update { it.copy(error = e.reason) }
         }
     }
+}
+
+internal fun TransactionType.categoryType(): CategoryType = when (this) {
+    TransactionType.INCOME -> CategoryType.INCOME
+    TransactionType.EXPENSE -> CategoryType.EXPENSE
+    TransactionType.TRANSFER -> CategoryType.TRANSFER
+    TransactionType.LEND, TransactionType.BORROW -> CategoryType.DEBT
 }
 
 /** Pre-fills sources from the user's defaults: the default source pays, the default destination receives. */

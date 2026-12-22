@@ -32,6 +32,9 @@
     <string name="feature_transactions_all_categories">All (%1$d)</string>
     <string name="feature_transactions_choose_category">Choose a category</string>
     <string name="feature_transactions_search_categories">Search categories</string>
+    <string name="feature_transactions_add_note">Add a note</string>
+    <string name="feature_transactions_note_always">Always show the note box</string>
+    <string name="feature_transactions_category_fallback">None picked: it goes under %1$s.</string>
     <string name="feature_transactions_pin_hint">Long-press a category to pin it to the front.</string>
     <string name="feature_transactions_hidden_title">Hidden (%1$d)</string>
     <string name="feature_transactions_unhide_hint">These stay out of the quick row. Long-press one to show it there again.</string>

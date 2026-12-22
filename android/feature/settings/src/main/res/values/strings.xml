@@ -110,4 +110,7 @@
     <string name="feature_settings_saved">Saved</string>
     <string name="feature_settings_password_changed">Password changed. Other phones are signed out.</string>
     <string name="feature_settings_offline">Can\'t reach the server. Check your connection and try again.</string>
+    <string name="feature_settings_add_form">Adding entries</string>
+    <string name="feature_settings_note_always">Always show the note box</string>
+    <string name="feature_settings_note_always_sub">Off: tap the note button in the add form when you want one.</string>
 </resources>

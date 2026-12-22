@@ -147,6 +147,7 @@ fun AddTransactionContent(
         onAddSource = onAddSource,
         onTogglePin = viewModel::togglePin,
         onUnhide = viewModel::unhide,
+        onNoteAlwaysShown = viewModel::setNoteAlwaysShown,
         onPerson = viewModel::setPerson,
         onMovesMoney = viewModel::setMovesMoney,
     )
@@ -180,6 +181,7 @@ internal fun AddTransactionForm(
     onAddSource: () -> Unit = {},
     onTogglePin: (Category) -> Unit = {},
     onUnhide: (Category) -> Unit = {},
+    onNoteAlwaysShown: (Boolean) -> Unit = {},
     onPerson: (String) -> Unit = {},
     onMovesMoney: (Boolean) -> Unit = {},
     /** Opens the phone keyboard on the amount for a new entry. Off in screenshot tests. */
@@ -190,6 +192,10 @@ internal fun AddTransactionForm(
     val types = if (form.editingId == null) TransactionType.everyday + listOf(TransactionType.LEND, TransactionType.BORROW) else TransactionType.everyday
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var pickingCategory by rememberSaveable { mutableStateOf(false) }
+    var noteOpened by rememberSaveable { mutableStateOf(false) }
+    val showNote = state.noteAlwaysShown || noteOpened || form.note.isNotEmpty()
+    val noteFocus = remember { FocusRequester() }
+    LaunchedEffect(noteOpened) { if (noteOpened && !state.noteAlwaysShown) noteFocus.requestFocus() }
     val accent by animateColorAsState(
         when (form.type) {
             TransactionType.EXPENSE -> MoneyTheme.money.expense
@@ -204,11 +210,28 @@ internal fun AddTransactionForm(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Text(
-                stringResource(if (form.editingId == null) R.string.feature_transactions_new else R.string.feature_transactions_edit),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = Spacing.lg),
-            )
+            // Date (and the note button) sit up top, so the keyboard never covers them.
+            Row(
+                Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                Text(
+                    stringResource(if (form.editingId == null) R.string.feature_transactions_new else R.string.feature_transactions_edit),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!showNote) {
+                    IconButton(onClick = { noteOpened = true }) {
+                        ScribbleIcon(ScribbleIcons.Note, stringResource(R.string.feature_transactions_add_note))
+                    }
+                }
+                AssistChip(
+                    onClick = { pickingDate = true },
+                    label = { Text(form.date.label()) },
+                    leadingIcon = { ScribbleIcon(ScribbleIcons.Calendar, stringResource(R.string.feature_transactions_date), size = 18.dp) },
+                )
+            }
             SecondaryScrollableTabRow(selectedTabIndex = types.indexOf(form.type).coerceAtLeast(0), edgePadding = Spacing.sm, minTabWidth = 64.dp) {
                 types.forEach { t ->
                     Tab(selected = form.type == t, onClick = { onType(t) }, text = { Text(stringResource(t.label), maxLines = 1, softWrap = false) })
@@ -217,15 +240,25 @@ internal fun AddTransactionForm(
 
             AmountField(form.amountText, form.amount, accent, onAmount, focusAmount && form.editingId == null)
 
-            OutlinedTextField(
-                value = form.note,
-                onValueChange = onNote,
-                label = { Text(stringResource(R.string.feature_transactions_note_label)) },
-                placeholder = { Text(stringResource(R.string.feature_transactions_note_hint)) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-            )
+            if (showNote) {
+                Column {
+                    OutlinedTextField(
+                        value = form.note,
+                        onValueChange = onNote,
+                        label = { Text(stringResource(R.string.feature_transactions_note_label)) },
+                        placeholder = { Text(stringResource(R.string.feature_transactions_note_hint)) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md).focusRequester(noteFocus),
+                    )
+                    // Offered right after the note button was used, for people who want it every time.
+                    if (noteOpened && !state.noteAlwaysShown) {
+                        TextButton(onClick = { onNoteAlwaysShown(true) }, modifier = Modifier.padding(horizontal = Spacing.xs)) {
+                            Text(stringResource(R.string.feature_transactions_note_always))
+                        }
+                    }
+                }
+            }
 
             if (form.type.isDebtMove) {
                 Section(stringResource(if (form.type == TransactionType.LEND) R.string.feature_transactions_to_whom else R.string.feature_transactions_from_whom)) {
@@ -242,7 +275,16 @@ internal fun AddTransactionForm(
 
             if (state.categories.isNotEmpty()) {
                 Section(stringResource(R.string.feature_transactions_category)) {
-                    CategoryRow(state.categories, form.categoryId, onCategory, onShowAll = { pickingCategory = true })
+                    CategoryRow(state.categories, form.categoryId, state.fallbackCategoryId, onCategory, onShowAll = { pickingCategory = true })
+                    val fallback = state.fallbackCategory
+                    if (form.categoryId == null && fallback != null) {
+                        Text(
+                            stringResource(R.string.feature_transactions_category_fallback, fallback.name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = Spacing.md),
+                        )
+                    }
                 }
             }
 
@@ -260,16 +302,6 @@ internal fun AddTransactionForm(
                 TransactionType.TRANSFER -> {
                     SourceRow(R.string.feature_transactions_from, state.accounts, form.sourceId, null, onSource, onAddSource)
                     SourceRow(R.string.feature_transactions_to, state.accounts, form.destinationId, form.sourceId, onDestination, onAddSource)
-                }
-            }
-
-            Section(stringResource(R.string.feature_transactions_date)) {
-                Row(Modifier.padding(horizontal = Spacing.md)) {
-                    AssistChip(
-                        onClick = { pickingDate = true },
-                        label = { Text(form.date.label()) },
-                        leadingIcon = { ScribbleIcon(ScribbleIcons.Calendar, null, size = 18.dp) },
-                    )
                 }
             }
 
@@ -383,9 +415,13 @@ private fun AmountField(text: String, amount: Long?, accent: androidx.compose.ui
  * (hidden ones left out). "All" opens every category in a sheet with space to breathe.
  */
 @Composable
-private fun CategoryRow(categories: List<Category>, selected: UUID?, onPick: (UUID) -> Unit, onShowAll: () -> Unit) {
-    val visible = categories.filter { !it.hidden || it.id == selected }.pinnedFirst()
-    val ordered = visible.filter { it.id == selected } + visible.filter { it.id != selected }
+private fun CategoryRow(categories: List<Category>, selected: UUID?, fallback: UUID?, onPick: (UUID) -> Unit, onShowAll: () -> Unit) {
+    // The chosen one, then pinned, then "Other expense"/"Other income" (where an unpicked entry goes), then the rest.
+    val visible = categories.filter { !it.hidden || it.id == selected || it.id == fallback }.pinnedFirst()
+    val pinned = visible.filter { it.pinned && it.id != selected }
+    val ordered = visible.filter { it.id == selected } + pinned +
+        visible.filter { it.id == fallback && it.id != selected && !it.pinned } +
+        visible.filter { it.id != selected && !it.pinned && it.id != fallback }
     val rowState = rememberLazyListState()
     // A list keeps its first item in place when items move; start from the front when the order changes.
     LaunchedEffect(ordered.firstOrNull()?.id) { rowState.scrollToItem(0) }

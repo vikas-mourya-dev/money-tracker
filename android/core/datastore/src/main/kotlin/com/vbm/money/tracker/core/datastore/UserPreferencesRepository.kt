@@ -116,6 +116,11 @@ class UserPreferencesRepository @Inject constructor(
         prefs[NO_SPEND_DAYS] = (prefs[NO_SPEND_DAYS].orEmpty() + date).sortedDescending().take(400).toSet()
     }
 
+    /** Add form: true shows the note box all the time, false keeps it behind a note button. */
+    val noteAlwaysShown: Flow<Boolean> = dataStore.data.map { it[NOTE_ALWAYS_SHOWN] ?: false }.distinctUntilChanged()
+
+    suspend fun setNoteAlwaysShown(on: Boolean) = dataStore.edit { it[NOTE_ALWAYS_SHOWN] = on }
+
     /** How often this phone syncs; kept per phone. */
     val syncFrequency: Flow<SyncFrequency> = dataStore.data
         .map { SyncFrequency.fromName(it[SYNC_FREQUENCY]) }
@@ -131,6 +136,7 @@ class UserPreferencesRepository @Inject constructor(
     private companion object {
         val CURRENCY = stringPreferencesKey("currency")
         val SYNC_FREQUENCY = stringPreferencesKey("sync_frequency")
+        val NOTE_ALWAYS_SHOWN = booleanPreferencesKey("note_always_shown")
         val QUICK_ADD = booleanPreferencesKey("quick_add_notification")
         val QUICK_ADD_ASKED = booleanPreferencesKey("quick_add_asked")
         val DAILY_REMINDER = booleanPreferencesKey("daily_reminder")

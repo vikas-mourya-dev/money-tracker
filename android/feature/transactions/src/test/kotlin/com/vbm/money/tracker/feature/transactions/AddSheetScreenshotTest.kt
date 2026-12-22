@@ -52,6 +52,10 @@ class AddSheetScreenshotTest {
         Category(id(18), "Subscriptions", CategoryType.EXPENSE, "repeat", "#6D4C41", true, null, false),
         Category(id(19), "Entertainment", CategoryType.EXPENSE, "film", "#FB8C00", true, null, false),
         Category(id(17), "Health", CategoryType.EXPENSE, "heart-pulse", "#00ACC1", true, null, false, hidden = true),
+        Category(
+            com.vbm.money.tracker.core.data.CategoryRepository.fallbackId(CategoryType.EXPENSE)!!, "Other expense",
+            CategoryType.EXPENSE, "ellipsis", "#9E9E9E", true, null, false,
+        ),
     )
 
     private fun shot(name: String, form: AddForm, dark: Boolean) {
@@ -73,6 +77,13 @@ class AddSheetScreenshotTest {
     fun expenseWithSum() = shot(
         "expense_light",
         AddForm(amountText = "120+45.5", categoryId = id(10), sourceId = id(1), date = LocalDate.of(2026, 12, 15), note = "Lunch"),
+        dark = false,
+    )
+
+    @Test
+    fun newExpenseNoNoteNoCategory() = shot(
+        "new_expense_light",
+        AddForm(amountText = "250", sourceId = id(1), date = LocalDate.of(2026, 12, 15)),
         dark = false,
     )
 
