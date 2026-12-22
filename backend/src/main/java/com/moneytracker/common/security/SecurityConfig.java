@@ -50,7 +50,10 @@ public class SecurityConfig {
                         .antMatchers(HttpMethod.POST, PUBLIC_POST).permitAll()
                         .antMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(rs -> rs.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+                .oauth2ResourceServer(rs -> rs
+                        // A bad or expired token gets the same problem-details 401 (and log line) as a missing one.
+                        .authenticationEntryPoint(new ProblemAuthenticationEntryPoint())
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new ProblemAuthenticationEntryPoint())
                         .accessDeniedHandler(new ProblemAccessDeniedHandler()));

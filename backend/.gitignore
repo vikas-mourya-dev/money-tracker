@@ -17,7 +17,7 @@ data/
 .env.prod
 backups/
 # Private local settings (passwords, keys)
-config/
+/config/
 
 # Log files written when the app runs from Eclipse or java -jar
 logs/

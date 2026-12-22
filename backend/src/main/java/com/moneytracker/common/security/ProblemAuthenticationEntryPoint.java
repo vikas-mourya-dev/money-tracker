@@ -13,6 +13,9 @@ class ProblemAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException ex)
             throws IOException {
+        // Why the token was refused (expired, bad signature, revoked...), for the log only.
+        org.slf4j.LoggerFactory.getLogger(ProblemAuthenticationEntryPoint.class)
+                .info("401 on {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
         ProblemResponses.write(response, 401, "unauthorized", "Unauthorized",
                 "A valid access token is required.");
     }
