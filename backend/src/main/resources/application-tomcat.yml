@@ -24,3 +24,16 @@ app:
     local-dir: ${APP_STORAGE_DIR:C:/default-studio/personal/money-tracker/data/files}
   links:
     verify-email-url: ${APP_VERIFY_EMAIL_URL:http://localhost:8080/money-tracker/api/v1/auth/verify-email?token={token}}
+
+logging:
+  file:
+    # Under Tomcat: <Tomcat>\logs\money-tracker.log. Run from Eclipse or java -jar: backend\logs\money-tracker.log.
+    # Override with -Dlogging.file.name=C:/some/folder/money-tracker.log
+    name: ${catalina.base:.}/logs/money-tracker.log
+  logback:
+    rollingpolicy:
+      # A new file each day and at 10 MB; files older than 30 days are deleted.
+      file-name-pattern: ${catalina.base:.}/logs/money-tracker-%d{yyyy-MM-dd}.%i.log
+      max-file-size: 10MB
+      max-history: 30
+      total-size-cap: 500MB

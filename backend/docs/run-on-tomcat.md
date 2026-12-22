@@ -79,8 +79,9 @@ copy target\money-tracker.war "<Tomcat folder>\webapps\"
 "<Tomcat folder>\bin\startup.bat"
 ```
 
-Check http://localhost:8080/money-tracker/actuator/health shows `{"status":"UP"}`. Errors go to
-`<Tomcat folder>\logs\catalina.<date>.log`.
+Check http://localhost:8080/money-tracker/actuator/health shows `{"status":"UP"}`. The app's log is
+`<Tomcat folder>\logs\money-tracker.log` (a new file each day, kept 30 days); Tomcat's own startup errors go to
+`<Tomcat folder>\logs\catalina.<date>.log`. Run from Eclipse, the log is `backend\logs\money-tracker.log`.
 
 To update: build again and copy the new war over the old one; Tomcat redeploys it by itself.
 
