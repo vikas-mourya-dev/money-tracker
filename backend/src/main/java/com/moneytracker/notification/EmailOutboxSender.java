@@ -50,6 +50,7 @@ public class EmailOutboxSender {
             try {
                 Map<String, Object> payload = json.readValue(n.getPayload(), new TypeReference<>() {});
                 send(n, payload);
+                log.info("Email {} ({}) sent", n.getId(), n.getType());
                 n.markSent(json.writeValueAsString(redact(payload)), Instant.now());
                 sent++;
             } catch (Exception e) {

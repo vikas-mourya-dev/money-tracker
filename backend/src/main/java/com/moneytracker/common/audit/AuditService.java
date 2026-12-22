@@ -1,5 +1,7 @@
 package com.moneytracker.common.audit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.Map;
 import java.util.UUID;
 
@@ -16,6 +18,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class AuditService {
 
+    private static final Logger log = LoggerFactory.getLogger(AuditService.class);
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final EntityManager entityManager;
@@ -27,6 +31,8 @@ public class AuditService {
     }
 
     public void record(UUID actorId, String action, String entity, Object entityId, Map<String, ?> details) {
+        log.info("Audit {}: {} {} by {}{}", action, entity, entityId, actorId,
+                details == null || details.isEmpty() ? "" : " " + details);
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             entityManager.flush(); // the row may point at a user that is not written yet
         }

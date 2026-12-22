@@ -1,5 +1,7 @@
 package com.moneytracker.notification;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -17,6 +19,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class NotificationService {
 
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+
     /** Template variables with this prefix hold secrets (links with tokens) and are removed once the email is sent. */
     public static final String SECRET_PREFIX = "secret_";
 
@@ -33,6 +37,7 @@ public class NotificationService {
     /** Adds a message to the user's in-app list. */
     @Transactional
     public Notification addInApp(UUID userId, String type, Map<String, Object> data) {
+        log.info("In-app notification {} for user {}", type, userId);
         Notification n = new Notification(userId, type, Notification.IN_APP, com.moneytracker.common.JsonText.write(json, data));
         n.markDelivered();
         return repository.save(n);
@@ -74,6 +79,7 @@ public class NotificationService {
         if (dedupeKey != null) {
             payload.put("dedupeKey", dedupeKey);
         }
+        log.info("Email {} queued for user {}", type, userId);
         return repository.save(new Notification(userId, type.name(), Notification.EMAIL,
                 com.moneytracker.common.JsonText.write(json, payload)));
     }

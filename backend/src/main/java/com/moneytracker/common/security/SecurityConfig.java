@@ -81,6 +81,7 @@ public class SecurityConfig {
     }
 
     private static Collection<GrantedAuthority> authorities(Jwt jwt) {
+        org.slf4j.MDC.put(com.moneytracker.common.web.RequestIdFilter.USER_KEY, jwt.getSubject());
         List<GrantedAuthority> out = new ArrayList<>();
         List<String> perms = jwt.getClaimAsStringList(JwtClaims.PERMISSIONS);
         List<String> roles = jwt.getClaimAsStringList(JwtClaims.ROLES);

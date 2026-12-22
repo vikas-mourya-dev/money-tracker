@@ -1,5 +1,7 @@
 package com.moneytracker.sync;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.ResultSet;
@@ -67,6 +69,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 public class SyncService {
+
+    private static final Logger log = LoggerFactory.getLogger(SyncService.class);
 
     static final int MAX_PULL = 1000;
 
@@ -155,7 +159,32 @@ public class SyncService {
                 accRes.set(i, account(userId, acc.get(i), importing));
             }
         }
-        return new PushResponse(accRes, catRes, txRes, dbtRes, prfRes);
+        PushResponse response = new PushResponse(accRes, catRes, txRes, dbtRes, prfRes);
+        logPush(userId, importing, response);
+        return response;
+    }
+
+    /** One summary line per push or import, plus a line for each item that did not apply. */
+    private static void logPush(UUID userId, boolean importing, PushResponse r) {
+        Map<String, Integer> counts = new java.util.TreeMap<>();
+        List<List<? extends ItemResult<?>>> all = List.of(r.accounts(), r.categories(), r.transactions(), r.debts(),
+                r.categoryPrefs());
+        String[] names = {"account", "category", "transaction", "debt", "categoryPref"};
+        for (int k = 0; k < all.size(); k++) {
+            for (ItemResult<?> res : all.get(k)) {
+                if (res == null) {
+                    continue;
+                }
+                counts.merge(res.status().name(), 1, Integer::sum);
+                if (res.status() == Status.REJECTED || res.status() == Status.CONFLICT) {
+                    log.warn("Sync {} {} {}: {} {}", names[k], res.id(), res.status(), res.code(),
+                            res.message() == null ? "" : res.message());
+                }
+            }
+        }
+        log.info("{} for user {}: {} accounts, {} categories, {} transactions, {} debts, {} category settings -> {}",
+                importing ? "Guest import" : "Sync push", userId, r.accounts().size(), r.categories().size(),
+                r.transactions().size(), r.debts().size(), r.categoryPrefs().size(), counts);
     }
 
     private ItemResult<AccountItem> account(UUID userId, AccountItem item, boolean importing) {
@@ -392,6 +421,7 @@ public class SyncService {
         } catch (IllegalArgumentException e) {
             return rejected(id, "invalid", e.getMessage(), current);
         } catch (DataIntegrityViolationException e) {
+            log.warn("Sync item {} broke a database rule: {}", id, e.getMostSpecificCause().getMessage());
             return rejected(id, "invalid", "The change breaks a database rule.", current);
         }
     }
@@ -581,6 +611,8 @@ public class SyncService {
             // Everything before the oldest running transaction has been sent.
             next = new BigDecimal(xmin).compareTo(new BigDecimal(parts[0])) > 0 ? xmin + ":0" : parts[0] + ":" + parts[1];
         }
+        log.info("Sync pull for user {}: {} changes{}, cursor {} -> {}", userId, changes.size(),
+                more ? " (more to come)" : "", initial ? "start" : cursor, next);
         List<UUID> acc = ids(changes, "account");
         List<UUID> cat = ids(changes, "category");
         List<UUID> tx = ids(changes, "transaction");

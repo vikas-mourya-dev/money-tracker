@@ -1,5 +1,7 @@
 package com.moneytracker.transaction;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -33,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class TransactionService {
+
+    private static final Logger log = LoggerFactory.getLogger(TransactionService.class);
 
     private final TransactionRepository transactions;
     private final TagRepository tags;
@@ -132,6 +136,7 @@ public class TransactionService {
 
     @Transactional
     public void delete(UUID userId, UUID id) {
+        log.info("Transaction {} deleted by user {}", id, userId);
         Transaction t = owned(userId, id);
         Snapshot before = Snapshot.of(t);
         t.markDeleted(Instant.now());

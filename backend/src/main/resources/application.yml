@@ -33,8 +33,12 @@ server:
 
 logging:
   pattern:
-    # Every line carries the request id (also returned as the X-Request-Id header).
-    level: "%5p [%X{requestId:-}]"
+    # Every line carries the request id (also returned as the X-Request-Id header) and the signed-in user's id.
+    level: "%5p [%X{requestId:-}] [%X{userId:-}]"
+  level:
+    # INFO: one line per request, sign-ins, money and sync changes, emails, errors. For more detail (SQL is
+    # separate), start with -Dlogging.level.com.moneytracker=DEBUG; for SQL add -Dlogging.level.org.hibernate.SQL=DEBUG
+    com.moneytracker: INFO
 
 management:
   health:

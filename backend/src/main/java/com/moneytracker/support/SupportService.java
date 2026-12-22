@@ -1,5 +1,7 @@
 package com.moneytracker.support;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -24,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** Stores tickets and emails every admin through the outbox. */
 @Service
 public class SupportService {
+
+    private static final Logger log = LoggerFactory.getLogger(SupportService.class);
 
     static final int MAX_PER_HOUR = 10;
 
@@ -77,6 +81,8 @@ public class SupportService {
                 RETURNING id, created_at""", p);
         UUID id = (UUID) row.get("id");
         Instant createdAt = ((java.sql.Timestamp) row.get("created_at")).toInstant();
+        log.info("Support ticket {} ({}) from user {}, app {}, device {}", id, req.kind(), userId, req.appVersion(),
+                req.device());
         emailAdmins(userId, id, req);
         return new Created(id, createdAt);
     }

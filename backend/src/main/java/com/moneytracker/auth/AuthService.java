@@ -1,5 +1,7 @@
 package com.moneytracker.auth;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     static final Duration VERIFY_TTL = Duration.ofHours(24);
     static final Duration RESET_TTL = Duration.ofMinutes(10);
@@ -88,16 +92,20 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse login(String email, String password, String deviceName) {
         Instant now = Instant.now();
-        User user = users.findActiveByEmail(email.trim())
-                .orElseThrow(() -> ApiException.unauthorized("invalid-credentials", INVALID_CREDENTIALS));
+        User user = users.findActiveByEmail(email.trim()).orElseThrow(() -> {
+            log.info("Login failed: no active account for that email");
+            return ApiException.unauthorized("invalid-credentials", INVALID_CREDENTIALS);
+        });
         if (user.getStatus() == UserStatus.DISABLED) {
             throw ApiException.forbidden("account-disabled", "This account has been disabled.");
         }
         if (user.isLockedAt(now)) {
+            log.info("Login refused: user {} is locked until {}", user.getId(), user.getLockedUntil());
             throw new ApiException(HttpStatus.LOCKED, "account-locked",
                     "Too many failed attempts. Try again after " + user.getLockedUntil() + ".");
         }
         if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            log.info("Login failed: wrong password for user {} (attempt {})", user.getId(), user.getFailedLogins() + 1);
             registerFailedLogin(user, now);
             throw ApiException.unauthorized("invalid-credentials", INVALID_CREDENTIALS);
         }

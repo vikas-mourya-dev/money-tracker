@@ -1,5 +1,7 @@
 package com.moneytracker.common.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.time.Clock;
 
@@ -22,6 +24,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 @EnableConfigurationProperties(RateLimitProperties.class)
 class RateLimitFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
 
     private final RateLimitProperties props;
     private final RateLimiter limiter = new RateLimiter(Clock.systemUTC());
@@ -51,6 +55,8 @@ class RateLimitFilter extends OncePerRequestFilter {
                 ? limiter.check("auth|" + ip + "|" + path, props.authPerMinute())
                 : limiter.check("api|" + ip, props.apiPerMinute());
         if (!d.allowed()) {
+            log.warn("Rate limit hit: {} {} from {} ({} requests a minute allowed)", request.getMethod(), path, ip,
+                    auth ? props.authPerMinute() : props.apiPerMinute());
             response.setStatus(429);
             response.setHeader("Retry-After", Long.toString(d.retryAfterSeconds()));
             response.setContentType("application/problem+json");

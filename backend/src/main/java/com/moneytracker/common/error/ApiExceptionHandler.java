@@ -28,11 +28,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
     ResponseEntity<Object> handleNotFound(NotFoundException ex) {
+        log.info("404 not-found: {}", ex.getMessage());
         return send(problem(HttpStatus.NOT_FOUND, "not-found", "Not found", ex.getMessage()));
     }
 
     @ExceptionHandler(BusinessRuleException.class)
     ResponseEntity<Object> handleBusinessRule(BusinessRuleException ex) {
+        log.info("422 {}: {}", ex.getCode(), ex.getMessage());
         ProblemDetail pd = problem(HttpStatus.UNPROCESSABLE_ENTITY, ex.getCode(), "Request breaks a rule", ex.getMessage());
         pd.setProperty("code", ex.getCode());
         return send(pd);
@@ -40,6 +42,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Object> handleApi(ApiException ex) {
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("{} {}: {}", ex.getStatus().value(), ex.getCode(), ex.getMessage(), ex);
+        } else {
+            log.info("{} {}: {}", ex.getStatus().value(), ex.getCode(), ex.getMessage());
+        }
         ProblemDetail pd = problem(ex.getStatus(), ex.getCode(), ex.getStatus().getReasonPhrase(), ex.getMessage());
         pd.setProperty("code", ex.getCode());
         return send(pd);
@@ -47,6 +54,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex) {
+        log.warn("403 forbidden: missing permission ({})", ex.getMessage());
         ProblemDetail pd = problem(HttpStatus.FORBIDDEN, "forbidden", "Forbidden",
                 "You do not have permission to do this.");
         pd.setProperty("code", "forbidden");
@@ -69,6 +77,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
             HttpStatus status, WebRequest request) {
+        if (status.is5xxServerError()) {
+            log.error("{} from Spring MVC", status.value(), ex);
+        } else {
+            log.info("{} {}: {}", status.value(), ex.getClass().getSimpleName(), ex.getMessage());
+        }
         ProblemDetail pd = body instanceof ProblemDetail p ? p
                 : problem(status, status.is4xxClientError() ? "bad-request" : "internal-error",
                         status.getReasonPhrase(), ex.getMessage());
@@ -87,6 +100,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         Map<String, String> errors = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors()
                 .forEach(fe -> errors.putIfAbsent(fe.getField(), fe.getDefaultMessage()));
+        log.info("400 validation-failed: {}", errors);
         ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Validation failed",
                 "One or more fields are invalid.");
         pd.setProperty("errors", errors);

@@ -1,5 +1,7 @@
 package com.moneytracker.transaction;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -43,6 +45,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class CsvService {
+
+    private static final Logger log = LoggerFactory.getLogger(CsvService.class);
 
     static final int MAX_ROWS = 5000;
     private static final DateTimeFormatter OUT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -138,6 +142,9 @@ public class CsvService {
             }
         }
         errors.sort((a, b) -> Long.compare(a.line(), b.line()));
+        log.info("CSV import{} for user {}: {} rows, {} imported, {} errors{}", dryRun ? " (dry run)" : "", userId,
+                rows, dryRun ? valid.size() : imported, errors.size(),
+                errors.isEmpty() ? "" : ", first: line " + errors.get(0).line() + " " + errors.get(0).message());
         return new ImportResult(dryRun, rows, dryRun ? valid.size() : imported, errors);
     }
 

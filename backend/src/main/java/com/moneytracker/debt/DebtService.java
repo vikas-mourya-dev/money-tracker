@@ -1,5 +1,7 @@
 package com.moneytracker.debt;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -32,6 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class DebtService {
+
+    private static final Logger log = LoggerFactory.getLogger(DebtService.class);
 
     private final NamedParameterJdbcTemplate jdbc;
     private final CategoryService categories;
@@ -108,6 +112,7 @@ public class DebtService {
                 VALUES (:id, :user, :person, :direction, :amount, :currency, :category, :occurredAt, :dueDate, :note,
                         :settledAt)
                 RETURNING id""", p, UUID.class);
+        log.info("Debt {} ({}) created by user {}", id, req.direction(), userId);
         return get(userId, id);
     }
 
@@ -138,6 +143,7 @@ public class DebtService {
             throw ApiException.conflict("debt-in-use",
                     "Delete the lending and repayment transactions of this debt first.");
         }
+        log.info("Debt {} deleted by user {}", id, userId);
         jdbc.update("UPDATE debts SET deleted_at = now(), updated_at = now() WHERE id = :id AND user_id = :user",
                 Map.of("id", id, "user", userId));
     }

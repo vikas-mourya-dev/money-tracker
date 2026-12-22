@@ -11,6 +11,7 @@ final class ProblemResponses {
 
     static void write(HttpServletResponse response, int status, String code, String title, String detail)
             throws IOException {
+        org.slf4j.LoggerFactory.getLogger(ProblemResponses.class).info("{} {}: {}", status, code, detail);
         response.setStatus(status);
         response.setContentType("application/problem+json");
         response.getWriter().write("""

@@ -122,9 +122,13 @@ public class RecurringService {
     /** Creates the transactions of every due rule; each rule runs in its own database transaction. */
     public int runDue(Instant now) {
         int created = 0;
+        log.debug("Recurring run at {}", now);
         for (UUID id : rules.findDueIds(now, 200)) {
             Integer n = perRule.execute(status -> runOne(id, now));
             created += n == null ? 0 : n;
+        }
+        if (created > 0) {
+            log.info("Recurring run: {} transactions created", created);
         }
         return created;
     }
