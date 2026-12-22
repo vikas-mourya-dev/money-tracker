@@ -82,9 +82,11 @@ class BudgetsViewModel @Inject constructor(
         )
     }
 
-    fun change(f: (BudgetEditor) -> BudgetEditor) = local.update { s -> s.copy(editor = s.editor?.let(f)) }
+    fun change(f: (BudgetEditor) -> BudgetEditor) = local.update { s ->
+        s.copy(editor = s.editor?.let(f), serverMessage = null, problem = s.problem.takeIf { it != PlanningProblem.OFFLINE })
+    }
 
-    fun close() = local.update { it.copy(editor = null) }
+    fun close() = local.update { it.copy(editor = null, serverMessage = null, problem = null) }
 
     fun save() {
         val e = local.value.editor ?: return
@@ -110,6 +112,12 @@ class BudgetsViewModel @Inject constructor(
             local.update { it.copy(busy = false, serverMessage = e.message) }
         } catch (e: ApiError) {
             local.update { it.copy(busy = false, problem = PlanningProblem.OFFLINE) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Anything else (a bad reply, a local database problem): say so instead of failing silently.
+            android.util.Log.e("Budgets", "Saving the budget failed", e)
+            local.update { it.copy(busy = false, serverMessage = e.message ?: e.javaClass.simpleName) }
         }
     }
 }
