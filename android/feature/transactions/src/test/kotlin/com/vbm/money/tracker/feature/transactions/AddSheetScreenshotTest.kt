@@ -60,8 +60,8 @@ class AddSheetScreenshotTest {
                 Surface {
                     AddTransactionForm(
                         state = AddUiState(form, accounts, if (form.type == TransactionType.TRANSFER) transferCategories else categories, true),
-                        onType = {}, onKey = {}, onBackspace = {}, onClear = {}, onCategory = {}, onSource = {},
-                        onDestination = {}, onDate = {}, onNote = {}, onSave = {},
+                        onType = {}, onAmount = {}, onCategory = {}, onSource = {},
+                        onDestination = {}, onDate = {}, onNote = {}, onSave = {}, focusAmount = false,
                     )
                 }
             }

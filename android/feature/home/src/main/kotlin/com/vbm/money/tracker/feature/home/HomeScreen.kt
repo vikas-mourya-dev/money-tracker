@@ -140,7 +140,6 @@ internal fun HomeContent(
         item(key = "balance", contentType = "header") {
             BalanceCard(state, Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm))
         }
-        item(key = "quick", contentType = "header") { QuickAdd(state.quickAdd, onAdd) }
 
         if (state.transactionCount == 0 && filter == HomeFilter()) {
             item(key = "empty", contentType = "empty") {
@@ -236,24 +235,6 @@ private fun MonthFigure(label: String, amount: Long, color: Color) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         AmountText(minorUnits = amount, style = MaterialTheme.typography.titleMedium, color = color)
-    }
-}
-
-@Composable
-private fun QuickAdd(categories: List<Category>, onAdd: (UUID?) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        items(categories, key = { it.id }) { c ->
-            AssistChip(
-                onClick = { onAdd(c.id) },
-                label = { Text(c.name) },
-                leadingIcon = {
-                    ScribbleIcon(ScribbleIcons.forKey(c.icon), contentDescription = null, size = AssistChipDefaults.IconSize)
-                },
-            )
-        }
     }
 }
 

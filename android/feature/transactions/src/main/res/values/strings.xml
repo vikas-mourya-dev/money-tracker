@@ -22,7 +22,16 @@
     <string name="feature_transactions_error_same">From and To must be different sources.</string>
     <string name="feature_transactions_error_category">That category doesn\'t fit this type.</string>
     <string name="feature_transactions_error_generic">This can\'t be saved. Check the details.</string>
-    <string name="feature_transactions_amount_hint">Type the amount on the keypad below</string>
+    <string name="feature_transactions_amount">Amount</string>
+    <string name="feature_transactions_category">Category</string>
+    <string name="feature_transactions_date">Date</string>
+    <string name="feature_transactions_note_label">Note (optional)</string>
+    <string name="feature_transactions_note_hint">What was it for?</string>
+    <string name="feature_transactions_person_hint">Name</string>
+    <string name="feature_transactions_all_categories">All (%1$d)</string>
+    <string name="feature_transactions_choose_category">Choose a category</string>
+    <string name="feature_transactions_search_categories">Search categories</string>
+    <string name="feature_transactions_pin_hint">Long-press a category to pin it to the front.</string>
     <string name="feature_transactions_new_source">New source</string>
     <string name="feature_transactions_pin">Pin to the front</string>
     <string name="feature_transactions_unpin">Unpin</string>
