@@ -1,5 +1,7 @@
 package com.vbm.money.tracker.feature.transactions
 
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.focus.focusRequester
@@ -209,6 +211,16 @@ internal fun AddTransactionForm(
 
             AmountField(form.amountText, form.amount, accent, onAmount, focusAmount && form.editingId == null)
 
+            OutlinedTextField(
+                value = form.note,
+                onValueChange = onNote,
+                label = { Text(stringResource(R.string.feature_transactions_note_label)) },
+                placeholder = { Text(stringResource(R.string.feature_transactions_note_hint)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+            )
+
             if (form.type.isDebtMove) {
                 Section(stringResource(if (form.type == TransactionType.LEND) R.string.feature_transactions_to_whom else R.string.feature_transactions_from_whom)) {
                     OutlinedTextField(
@@ -255,15 +267,6 @@ internal fun AddTransactionForm(
                 }
             }
 
-            OutlinedTextField(
-                value = form.note,
-                onValueChange = onNote,
-                label = { Text(stringResource(R.string.feature_transactions_note_label)) },
-                placeholder = { Text(stringResource(R.string.feature_transactions_note_hint)) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-            )
 
             form.error?.let {
                 Text(
@@ -348,6 +351,12 @@ private fun AmountField(text: String, amount: Long?, accent: androidx.compose.ui
             textStyle = MaterialTheme.typography.headlineLarge.tabular().copy(color = accent),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            // Many number keyboards have "-" but no "+": this adds one, for sums like 120+45.
+            trailingIcon = {
+                IconButton(onClick = { onAmount("$text+") }, enabled = text.isNotEmpty()) {
+                    ScribbleIcon(ScribbleIcons.Add, stringResource(R.string.feature_transactions_add_another))
+                }
+            },
             supportingText = if (AmountExpression.hasOperator(text)) {
                 { Text("= " + formatMoney(amount ?: 0), style = MaterialTheme.typography.titleSmall.tabular()) }
             } else {
@@ -366,7 +375,11 @@ private fun AmountField(text: String, amount: Long?, accent: androidx.compose.ui
 private fun CategoryRow(categories: List<Category>, selected: UUID?, onPick: (UUID) -> Unit, onShowAll: () -> Unit) {
     val visible = categories.filter { !it.hidden || it.id == selected }.pinnedFirst()
     val ordered = visible.filter { it.id == selected } + visible.filter { it.id != selected }
+    val rowState = rememberLazyListState()
+    // A list keeps its first item in place when items move; start from the front when the order changes.
+    LaunchedEffect(ordered.firstOrNull()?.id) { rowState.scrollToItem(0) }
     LazyRow(
+        state = rowState,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         contentPadding = PaddingValues(horizontal = Spacing.md),
     ) {
