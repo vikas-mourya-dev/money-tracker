@@ -1,5 +1,16 @@
 package com.vbm.money.tracker.feature.transactions
 
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.imePadding
 import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -120,9 +131,7 @@ fun AddTransactionContent(
     AddTransactionForm(
         state = state,
         onType = viewModel::setType,
-        onKey = { haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap); viewModel.press(it) },
-        onBackspace = viewModel::backspace,
-        onClear = viewModel::clearAmount,
+        onAmount = viewModel::setAmountText,
         onCategory = viewModel::pickCategory,
         onSource = viewModel::pickSource,
         onDestination = viewModel::pickDestination,
@@ -154,9 +163,7 @@ private fun NoSourcesYet(onAddSource: () -> Unit) {
 internal fun AddTransactionForm(
     state: AddUiState,
     onType: (TransactionType) -> Unit,
-    onKey: (Char) -> Unit,
-    onBackspace: () -> Unit,
-    onClear: () -> Unit,
+    onAmount: (String) -> Unit,
     onCategory: (UUID) -> Unit,
     onSource: (UUID) -> Unit,
     onDestination: (UUID) -> Unit,
@@ -167,11 +174,14 @@ internal fun AddTransactionForm(
     onTogglePin: (Category) -> Unit = {},
     onPerson: (String) -> Unit = {},
     onMovesMoney: (Boolean) -> Unit = {},
+    /** Opens the phone keyboard on the amount for a new entry. Off in screenshot tests. */
+    focusAmount: Boolean = true,
 ) {
     val form = state.form
     // New entries can also be money lent or borrowed; those open as a debt in "Lent and borrowed".
     val types = if (form.editingId == null) TransactionType.everyday + listOf(TransactionType.LEND, TransactionType.BORROW) else TransactionType.everyday
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var pickingCategory by rememberSaveable { mutableStateOf(false) }
     val accent by animateColorAsState(
         when (form.type) {
             TransactionType.EXPENSE -> MoneyTheme.money.expense
@@ -181,112 +191,110 @@ internal fun AddTransactionForm(
         label = "type colour",
     )
 
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(
-            stringResource(if (form.editingId == null) R.string.feature_transactions_new else R.string.feature_transactions_edit),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(horizontal = Spacing.lg),
-        )
-        SecondaryScrollableTabRow(selectedTabIndex = types.indexOf(form.type).coerceAtLeast(0), edgePadding = Spacing.sm, minTabWidth = 64.dp) {
-            types.forEach { t ->
-                Tab(selected = form.type == t, onClick = { onType(t) }, text = { Text(stringResource(t.label), maxLines = 1, softWrap = false) })
-            }
-        }
-        if (form.type.isDebtMove) {
-            OutlinedTextField(
-                value = form.person,
-                onValueChange = onPerson,
-                label = { Text(stringResource(if (form.type == TransactionType.LEND) R.string.feature_transactions_to_whom else R.string.feature_transactions_from_whom)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-            )
-        }
-
-        // Amount, big and in the type's colour; the sum shows under it while typing "120+45".
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg), horizontalAlignment = Alignment.End) {
-            Text(
-                text = if (form.amountText.isEmpty()) formatMoney(0) else MoneyFormat.symbol + form.amountText,
-                style = MaterialTheme.typography.displayMedium.tabular(),
-                color = if (form.amountText.isEmpty()) MaterialTheme.colorScheme.outline else accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (form.amountText.isEmpty()) {
-                Text(
-                    stringResource(R.string.feature_transactions_amount_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (AmountExpression.hasOperator(form.amountText)) {
-                Text(
-                    "= " + formatMoney(form.amount ?: 0),
-                    style = MaterialTheme.typography.titleMedium.tabular(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (state.categories.isNotEmpty()) {
-            CategoryGrid(state.categories, form.categoryId, onCategory, onTogglePin)
-        }
-        when (form.type) {
-            TransactionType.EXPENSE -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
-            TransactionType.INCOME -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
-            TransactionType.LEND -> {
-                BalanceSwitch(form.movesMoney, onMovesMoney)
-                if (form.movesMoney) SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
-            }
-            TransactionType.BORROW -> {
-                BalanceSwitch(form.movesMoney, onMovesMoney)
-                if (form.movesMoney) SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
-            }
-            TransactionType.TRANSFER -> {
-                SourceRow(R.string.feature_transactions_from, state.accounts, form.sourceId, null, onSource, onAddSource)
-                SourceRow(R.string.feature_transactions_to, state.accounts, form.destinationId, form.sourceId, onDestination, onAddSource)
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            FilterChip(
-                selected = false,
-                onClick = { pickingDate = true },
-                label = { Text(form.date.label()) },
+            Text(
+                stringResource(if (form.editingId == null) R.string.feature_transactions_new else R.string.feature_transactions_edit),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
             )
+            SecondaryScrollableTabRow(selectedTabIndex = types.indexOf(form.type).coerceAtLeast(0), edgePadding = Spacing.sm, minTabWidth = 64.dp) {
+                types.forEach { t ->
+                    Tab(selected = form.type == t, onClick = { onType(t) }, text = { Text(stringResource(t.label), maxLines = 1, softWrap = false) })
+                }
+            }
+
+            AmountField(form.amountText, form.amount, accent, onAmount, focusAmount && form.editingId == null)
+
+            if (form.type.isDebtMove) {
+                Section(stringResource(if (form.type == TransactionType.LEND) R.string.feature_transactions_to_whom else R.string.feature_transactions_from_whom)) {
+                    OutlinedTextField(
+                        value = form.person,
+                        onValueChange = onPerson,
+                        placeholder = { Text(stringResource(R.string.feature_transactions_person_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+                    )
+                }
+            }
+
+            if (state.categories.isNotEmpty()) {
+                Section(stringResource(R.string.feature_transactions_category)) {
+                    CategoryRow(state.categories, form.categoryId, onCategory, onShowAll = { pickingCategory = true })
+                }
+            }
+
+            when (form.type) {
+                TransactionType.EXPENSE -> SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+                TransactionType.INCOME -> SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+                TransactionType.LEND -> {
+                    BalanceSwitch(form.movesMoney, onMovesMoney)
+                    if (form.movesMoney) SourceRow(R.string.feature_transactions_paid_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+                }
+                TransactionType.BORROW -> {
+                    BalanceSwitch(form.movesMoney, onMovesMoney)
+                    if (form.movesMoney) SourceRow(R.string.feature_transactions_received_in, state.accounts, form.destinationId, null, onDestination, onAddSource)
+                }
+                TransactionType.TRANSFER -> {
+                    SourceRow(R.string.feature_transactions_from, state.accounts, form.sourceId, null, onSource, onAddSource)
+                    SourceRow(R.string.feature_transactions_to, state.accounts, form.destinationId, form.sourceId, onDestination, onAddSource)
+                }
+            }
+
+            Section(stringResource(R.string.feature_transactions_date)) {
+                Row(Modifier.padding(horizontal = Spacing.md)) {
+                    AssistChip(
+                        onClick = { pickingDate = true },
+                        label = { Text(form.date.label()) },
+                        leadingIcon = { ScribbleIcon(ScribbleIcons.Calendar, null, size = 18.dp) },
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = form.note,
                 onValueChange = onNote,
-                placeholder = { Text(stringResource(R.string.feature_transactions_note)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.weight(1f),
+                label = { Text(stringResource(R.string.feature_transactions_note_label)) },
+                placeholder = { Text(stringResource(R.string.feature_transactions_note_hint)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
             )
+
+            form.error?.let {
+                Text(
+                    stringResource(it.message),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
+            }
+            Spacer(Modifier.height(Spacing.xs))
         }
 
-        form.error?.let {
-            Text(
-                stringResource(it.message),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = Spacing.lg),
-            )
-        }
-
-        Keypad(onKey, onBackspace, onClear, Modifier.padding(horizontal = Spacing.md))
-
+        // Always in view, above the keyboard when it is open.
         Button(
             onClick = onSave,
             enabled = state.canSave,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md).height(52.dp),
+            modifier = Modifier.fillMaxWidth().padding(Spacing.md).height(52.dp),
         ) { Text(stringResource(R.string.feature_transactions_save)) }
-        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.sm))
+    }
+
+    if (pickingCategory) {
+        CategoryPicker(
+            categories = state.categories,
+            selected = form.categoryId,
+            onPick = {
+                onCategory(it)
+                pickingCategory = false
+            },
+            onTogglePin = onTogglePin,
+            onDismiss = { pickingCategory = false },
+        )
     }
 
     if (pickingDate) {
@@ -308,41 +316,123 @@ internal fun AddTransactionForm(
     }
 }
 
+/** A small label over each part of the form, so it is clear what goes where. */
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = Spacing.md),
+        )
+        content()
+    }
+}
+
 /**
- * Categories in three rows that scroll sideways: pinned ones first (with a pin), then the rest.
- * Hidden ones wait behind "Show all". A long press pins or unpins.
+ * The amount, typed with the phone's own number keyboard. Big, in the type's colour, with the
+ * currency symbol in front. "120+45" still works where the keyboard has + and -; the sum shows
+ * underneath.
  */
 @Composable
-private fun CategoryGrid(categories: List<Category>, selected: UUID?, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
-    var showAll by rememberSaveable { mutableStateOf(false) }
-    val hiddenCount = categories.count { it.hidden }
-    val shown = categories.filter { showAll || !it.hidden || it.id == selected }.pinnedFirst()
-    // A grid that wraps: 5 to 8 a row depending on the screen, as many rows as needed. Past three
-    // rows it scrolls inside, so the keypad stays in view. Pinned ones fill the first row.
-    val tiles: List<Category?> = shown + if (hiddenCount > 0) listOf(null) else emptyList()
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.md)) {
-        val gap = Spacing.xs
-        val columns = ((maxWidth + gap) / (CATEGORY_TILE_MIN_WIDTH + gap)).toInt().coerceIn(5, 8)
-        val tileWidth = (maxWidth - gap * (columns - 1)) / columns
-        val rows = tiles.chunked(columns)
-        val maxHeight = CATEGORY_TILE_HEIGHT * 3 + gap * 2
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(max = maxHeight)
-                .then(if (rows.size > 3) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-            verticalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            rows.forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { c ->
-                        if (c == null) {
-                            ShowAllTile(showAll, hiddenCount, tileWidth) { showAll = !showAll }
-                        } else {
-                            CategoryTile(c, c.id == selected, tileWidth, onPick, onTogglePin)
-                        }
-                    }
-                }
+private fun AmountField(text: String, amount: Long?, accent: androidx.compose.ui.graphics.Color, onAmount: (String) -> Unit, autoFocus: Boolean) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(autoFocus) { if (autoFocus) focus.requestFocus() }
+    Section(stringResource(R.string.feature_transactions_amount)) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = onAmount,
+            placeholder = { Text("0", style = MaterialTheme.typography.headlineLarge.tabular()) },
+            prefix = { Text(MoneyFormat.symbol, style = MaterialTheme.typography.headlineLarge, color = accent) },
+            textStyle = MaterialTheme.typography.headlineLarge.tabular().copy(color = accent),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            supportingText = if (AmountExpression.hasOperator(text)) {
+                { Text("= " + formatMoney(amount ?: 0), style = MaterialTheme.typography.titleSmall.tabular()) }
+            } else {
+                null
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md).focusRequester(focus),
+        )
+    }
+}
+
+/**
+ * One roomy row of categories that scrolls sideways: the chosen one, then pinned, then the rest
+ * (hidden ones left out). "All" opens every category in a sheet with space to breathe.
+ */
+@Composable
+private fun CategoryRow(categories: List<Category>, selected: UUID?, onPick: (UUID) -> Unit, onShowAll: () -> Unit) {
+    val visible = categories.filter { !it.hidden || it.id == selected }.pinnedFirst()
+    val ordered = visible.filter { it.id == selected } + visible.filter { it.id != selected }
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        contentPadding = PaddingValues(horizontal = Spacing.md),
+    ) {
+        items(ordered.take(CATEGORY_ROW_MAX), key = { it.id }) { c ->
+            FilterChip(
+                selected = c.id == selected,
+                onClick = { onPick(c.id) },
+                label = { Text(c.name, maxLines = 1) },
+                leadingIcon = { CategoryIcon(c.icon, c.color, size = 22.dp) },
+                modifier = Modifier.height(40.dp),
+            )
+        }
+        item(key = "all") {
+            AssistChip(
+                onClick = onShowAll,
+                label = { Text(stringResource(R.string.feature_transactions_all_categories, categories.size)) },
+                leadingIcon = { ScribbleIcon(ScribbleIcons.More, null, size = 18.dp) },
+                modifier = Modifier.height(40.dp),
+            )
+        }
+    }
+}
+
+private const val CATEGORY_ROW_MAX = 10
+
+/** Every category in a grid with room around each one. A long press pins or unpins. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryPicker(
+    categories: List<Category>,
+    selected: UUID?,
+    onPick: (UUID) -> Unit,
+    onTogglePin: (Category) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = categories.pinnedFirst().filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(
+                stringResource(R.string.feature_transactions_choose_category),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(R.string.feature_transactions_search_categories)) },
+                leadingIcon = { ScribbleIcon(ScribbleIcons.Search, null, size = 20.dp) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md),
+            )
+            Text(
+                stringResource(R.string.feature_transactions_pin_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(CATEGORY_TILE_MIN_WIDTH),
+                contentPadding = PaddingValues(Spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                modifier = Modifier.heightIn(max = 520.dp),
+            ) {
+                items(shown, key = { it.id }) { c -> CategoryTile(c, c.id == selected, onPick, onTogglePin) }
             }
         }
     }
@@ -350,7 +440,7 @@ private fun CategoryGrid(categories: List<Category>, selected: UUID?, onPick: (U
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
+private fun CategoryTile(c: Category, isSelected: Boolean, onPick: (UUID) -> Unit, onTogglePin: (Category) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val border by animateColorAsState(
         if (isSelected) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent,
@@ -362,7 +452,7 @@ private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (U
         border = BorderStroke(2.dp, border),
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier
-            .width(width)
+            .fillMaxWidth()
             .height(CATEGORY_TILE_HEIGHT)
             .clip(RoundedCornerShape(16.dp))
             .combinedClickable(
@@ -373,22 +463,18 @@ private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (U
     ) {
         Box {
             Column(
-                Modifier.fillMaxSize().padding(vertical = Spacing.xs),
+                Modifier.fillMaxSize().padding(Spacing.xs),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CategoryIcon(c.icon, c.color, size = 30.dp)
-                // Two lines, so names like "Subscriptions" or "Credit card bill" fit at 8 a row.
+                CategoryIcon(c.icon, c.color, size = 34.dp)
                 Text(
                     c.name,
-                    // Break long single words with a hyphen ("Subscrip-tions") rather than anywhere.
-                    style = MaterialTheme.typography.labelSmall.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
-                    lineHeight = 13.sp,
+                    style = MaterialTheme.typography.labelMedium.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
                     maxLines = 2,
-                    minLines = 2,
                     textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(top = Spacing.xs),
                 )
             }
             if (c.pinned) {
@@ -404,32 +490,8 @@ private fun CategoryTile(c: Category, isSelected: Boolean, width: Dp, onPick: (U
     }
 }
 
-@Composable
-private fun ShowAllTile(showingAll: Boolean, hiddenCount: Int, width: Dp, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.width(width).height(CATEGORY_TILE_HEIGHT),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                if (showingAll) stringResource(R.string.feature_transactions_show_less)
-                else stringResource(R.string.feature_transactions_show_all, hiddenCount),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(Spacing.xs),
-            )
-        }
-    }
-}
-
-private val CATEGORY_TILE_HEIGHT = 80.dp
-private val CATEGORY_TILE_MIN_WIDTH = 64.dp
-
-// Keys a little shorter than 52dp, so three category rows, the keypad and Save fit a tablet screen.
-private val KEY_HEIGHT = 46.dp
-
+private val CATEGORY_TILE_HEIGHT = 96.dp
+private val CATEGORY_TILE_MIN_WIDTH = 92.dp
 @Composable
 private fun SourceRow(
     label: Int,
@@ -439,14 +501,8 @@ private fun SourceRow(
     onPick: (UUID) -> Unit,
     onAddSource: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = Spacing.md).width(88.dp),
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), contentPadding = PaddingValues(end = Spacing.md)) {
+    Section(stringResource(label)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), contentPadding = PaddingValues(horizontal = Spacing.md)) {
             items(accounts.filter { it.id != exclude }, key = { it.id }) { a ->
                 FilterChip(
                     selected = a.id == selected,
@@ -463,41 +519,6 @@ private fun SourceRow(
                 )
             }
         }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun Keypad(onKey: (Char) -> Unit, onBackspace: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
-    val rows = listOf("789+", "456-", "123", ".0")
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        rows.forEachIndexed { r, keys ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                keys.forEach { k -> Key(k.toString(), Modifier.weight(1f)) { onKey(k) } }
-                if (r == 2) Key("", Modifier.weight(1f), enabled = false) {}
-                if (r == 3) {
-                    val description = stringResource(R.string.feature_transactions_backspace)
-                    Box(
-                        Modifier.weight(2f).height(KEY_HEIGHT)
-                            .semantics { contentDescription = description }
-                            .combinedClickable(onClick = onBackspace, onLongClick = onClear),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("⌫", style = MaterialTheme.typography.titleLarge) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Key(label: String, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        modifier
-            .height(KEY_HEIGHT)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium))
     }
 }
 

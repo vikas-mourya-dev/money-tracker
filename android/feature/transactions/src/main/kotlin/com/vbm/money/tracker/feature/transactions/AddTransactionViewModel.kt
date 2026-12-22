@@ -143,6 +143,11 @@ class AddTransactionViewModel @Inject constructor(
     }
 
     fun press(key: Char) = form.update { it.copy(amountText = AmountExpression.press(it.amountText, key), error = null) }
+    /** Text from the phone keyboard: kept only as far as it can still become an amount (commas dropped). */
+    fun setAmountText(text: String) = form.update {
+        it.copy(amountText = text.filter { ch -> ch != ',' && ch != ' ' }.fold("") { acc, ch -> AmountExpression.press(acc, ch) }, error = null)
+    }
+
     fun backspace() = form.update { it.copy(amountText = AmountExpression.backspace(it.amountText)) }
     fun clearAmount() = form.update { it.copy(amountText = "") }
     fun pickCategory(id: UUID) = form.update { it.copy(categoryId = if (it.categoryId == id) null else id, error = null) }
