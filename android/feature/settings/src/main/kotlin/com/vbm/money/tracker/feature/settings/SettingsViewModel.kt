@@ -63,6 +63,8 @@ data class SettingsUiState(
     val currency: String = com.vbm.money.tracker.core.model.Currencies.DEFAULT,
     val syncFrequency: SyncFrequency = SyncFrequency.DEFAULT,
     val engagement: EngagementSettings = EngagementSettings(),
+    /** Add form: the note box always shows, rather than behind a note button. */
+    val noteAlwaysShown: Boolean = false,
     val busy: Boolean = false,
     val notice: SettingsNotice? = null,
     /** Set when deleting the account failed because of the password, shown in the dialog. */
@@ -95,8 +97,12 @@ class SettingsViewModel @Inject constructor(
         transient,
         prefs.syncFrequency,
         prefs.engagement,
-    ) { base, t, frequency, engagement ->
-        base.copy(syncFrequency = frequency, engagement = engagement, busy = t.busy, notice = t.notice, deleteError = t.deleteError)
+        prefs.noteAlwaysShown,
+    ) { base, t, frequency, engagement, noteAlways ->
+        base.copy(
+            syncFrequency = frequency, engagement = engagement, noteAlwaysShown = noteAlways,
+            busy = t.busy, notice = t.notice, deleteError = t.deleteError,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     init {
@@ -104,6 +110,8 @@ class SettingsViewModel @Inject constructor(
             sessions.user.distinctUntilChanged { a, b -> a?.id == b?.id }.filterNotNull().collect { load() }
         }
     }
+
+    fun setNoteAlwaysShown(on: Boolean) = viewModelScope.launch { prefs.setNoteAlwaysShown(on) }
 
     fun load() = viewModelScope.launch {
         server.update { it.copy(loading = true, loadFailed = false) }

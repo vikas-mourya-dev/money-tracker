@@ -2,6 +2,7 @@ package com.vbm.money.tracker.core.data
 
 import androidx.room.withTransaction
 import com.vbm.money.tracker.core.database.MoneyDatabase
+import com.vbm.money.tracker.core.database.SystemCategories
 import com.vbm.money.tracker.core.database.entity.CategoryEntity
 import com.vbm.money.tracker.core.database.entity.CategoryPrefEntity
 import com.vbm.money.tracker.core.database.entity.OutboxEntity
@@ -63,6 +64,7 @@ class CategoryRepository @Inject constructor(
     private suspend fun prefOf(id: UUID) = prefs.get(id.toString()) ?: CategoryPrefEntity(categoryId = id.toString(), updatedAt = env.now())
 
     suspend fun get(id: UUID): Category? = dao.getById(id.toString())?.toModel()
+
 
     suspend fun create(name: String, type: CategoryType, icon: String?, color: String?, parentId: UUID? = null): UUID {
         val id = env.newId()
@@ -131,4 +133,16 @@ class CategoryRepository @Inject constructor(
     private suspend fun queue(id: String) = db.outboxDao().enqueue(
         OutboxEntity(entity = OutboxEntity.CATEGORY, entityId = id, createdAt = env.now()),
     )
+
+    companion object {
+        /**
+         * "Other expense" or "Other income": where an entry goes when no category was picked. Found by
+         * its fixed system id, so it works even if renamed or hidden. Null for other types.
+         */
+        fun fallbackId(type: CategoryType): UUID? = when (type) {
+            CategoryType.EXPENSE -> UUID.fromString(SystemCategories.idFor("EXPENSE", "Other expense"))
+            CategoryType.INCOME -> UUID.fromString(SystemCategories.idFor("INCOME", "Other income"))
+            else -> null
+        }
+    }
 }

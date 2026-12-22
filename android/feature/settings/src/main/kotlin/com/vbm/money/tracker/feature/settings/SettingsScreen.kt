@@ -105,6 +105,7 @@ data class SettingsActions(
     val onQuickAdd: (Boolean) -> Unit = {},
     val onDailyReminder: (Boolean) -> Unit = {},
     val onReminderHour: (Int) -> Unit = {},
+    val onNoteAlwaysShown: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -168,6 +169,7 @@ fun SettingsScreen(onBack: () -> Unit, onStartOver: () -> Unit, viewModel: Setti
                 if (on && !abilities.notificationsAllowed) allow()
             },
             onReminderHour = viewModel::setReminderHour,
+            onNoteAlwaysShown = viewModel::setNoteAlwaysShown,
         ),
         onNoticeShown = viewModel::noticeShown,
     )
@@ -278,6 +280,17 @@ internal fun SettingsContent(
                 if (state.syncFrequency.isLongGap) {
                     item { Note(stringResource(R.string.feature_settings_sync_long_gap)) }
                 }
+            }
+
+            item { SectionTitle(stringResource(R.string.feature_settings_add_form)) }
+            item {
+                SwitchRow(
+                    ScribbleIcons.Note,
+                    stringResource(R.string.feature_settings_note_always),
+                    stringResource(R.string.feature_settings_note_always_sub),
+                    checked = state.noteAlwaysShown,
+                    onChange = actions.onNoteAlwaysShown,
+                )
             }
 
             item { SectionTitle(stringResource(R.string.feature_settings_security)) }
