@@ -1,5 +1,8 @@
 package com.vbm.money.tracker.feature.planning
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.vbm.money.tracker.core.designsystem.component.MoneyFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -104,9 +107,10 @@ data class BudgetActions(
 internal fun BudgetsContent(state: BudgetsUiState, actions: BudgetActions) {
     val snackbar = remember { SnackbarHostState() }
     val offline = stringResource(R.string.feature_planning_offline)
-    LaunchedEffect(state.problem, state.serverMessage) {
+    LaunchedEffect(state.problem, state.serverMessage, state.editor == null) {
         val text = state.serverMessage ?: offline.takeIf { state.problem == PlanningProblem.OFFLINE }
-        if (text != null) {
+        // While the budget form is open, it shows the problem itself.
+        if (text != null && state.editor == null) {
             snackbar.showSnackbar(text)
             actions.onProblemShown()
         }
@@ -207,7 +211,9 @@ fun BudgetCard(p: BudgetProgress, onClick: (() -> Unit)? = null, modifier: Modif
 private fun BudgetEditorSheet(editor: BudgetEditor, state: BudgetsUiState, actions: BudgetActions) {
     ModalBottomSheet(onDismissRequest = actions.onClose) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.lg).navigationBarsPadding().padding(bottom = Spacing.md),
+            // Scrolls and sits above the keyboard, so Save is always reachable while typing the amount.
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.lg)
+                .navigationBarsPadding().imePadding().padding(bottom = Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Text(
@@ -250,6 +256,12 @@ private fun BudgetEditorSheet(editor: BudgetEditor, state: BudgetsUiState, actio
                 valueRange = 50f..100f,
                 steps = 9,
             )
+            // The page's snackbar sits behind this sheet, so a failed save is shown here.
+            val failure = state.serverMessage
+                ?: stringResource(R.string.feature_planning_offline).takeIf { state.problem == PlanningProblem.OFFLINE }
+            if (failure != null) {
+                Text(failure, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (editor.id != null) {
                     TextButton(onClick = actions.onDelete, enabled = !state.busy) {
